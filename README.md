@@ -479,6 +479,16 @@ comments remain beside the unchanged selectors and declarations.
 
 The quiet version label appears in the desktop service block and the compact
 main menu. Both copies are static HTML and are updated together at release.
+
+Use the standard `pnpm release` command for tooling changes too, including
+pnpm, dependencies and GitHub Actions. Start with the intended files in the
+working tree so the command can put the next site number in the same candidate
+before sending it to Quality. If a tooling commit with the old site number is already on
+`main` and awaiting publication, run
+`pnpm release --include-unpublished --message "Advance site version" --file index.html`
+to create a versioned candidate with its own Quality run. If that tooling commit
+is already on Pages, use `pnpm release --message "Advance site version" --file index.html`.
+
 Version **2.0** starts with the first successful publication of the open Index
 panel on **6 October 2026, 16:48:57 Moscow**: commit `dee7bf12`,
 [Pages run 37473662478](https://github.com/anton-gorokhovatsky/design/actions/runs/37473662478).
