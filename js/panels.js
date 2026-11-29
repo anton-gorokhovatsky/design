@@ -1015,6 +1015,7 @@ const commandViews = [
   {
     type: "panel",
     id: "principles",
+    searchOnly: true,
     title: panelViews.principles.title,
     meta: "ПОДХОД К РАБОТЕ",
     intents: "принципы",
@@ -1141,7 +1142,7 @@ const getCommandResults = (query) => {
     const garage = mapItems.find((item) => item.id === "garage");
     return [
       ...(garage ? [makeNodeCommandResult(garage)] : []),
-      ...commandViews,
+      ...commandViews.filter(view => !view.searchOnly),
     ];
   }
 
