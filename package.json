@@ -7,7 +7,7 @@
   "engines": {
     "node": ">=22.13"
   },
-  "packageManager": "pnpm@11.9.0",
+  "packageManager": "pnpm@11.29.0",
   "scripts": {
     "build:map-story": "node scripts/build-map-story.mjs",
     "cache": "node scripts/cache-versions.mjs --write",
