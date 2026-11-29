@@ -9,6 +9,7 @@
   },
   "packageManager": "pnpm@11.9.0",
   "scripts": {
+    "build:map-story": "node scripts/build-map-story.mjs",
     "cache": "node scripts/cache-versions.mjs --write",
     "cache:check": "node scripts/cache-versions.mjs --check",
     "check": "node scripts/check-project.mjs",
@@ -30,6 +31,7 @@
     "parse5": "8.0.1",
     "playwright": "1.61.1",
     "postcss": "8.5.28",
-    "postcss-selector-parser": "7.1.6"
+    "postcss-selector-parser": "7.1.6",
+    "terser": "5.44.0"
   }
 }

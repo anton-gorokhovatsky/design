@@ -135,6 +135,11 @@ const staticContractSteps = [
     args: ["scripts/check-release-quality.mjs"],
   },
   {
+    label: "Reproducible map story build",
+    command: process.execPath,
+    args: ["scripts/build-map-story.mjs", "--check"],
+  },
+  {
     label: "Cache-busting contract",
     command: process.execPath,
     args: ["scripts/cache-versions.mjs", "--check"],

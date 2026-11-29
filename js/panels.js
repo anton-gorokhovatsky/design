@@ -921,6 +921,7 @@ const getMapItemSearchFields = (item) => {
 
   return [
     item.label,
+    ...(item.searchAliases || []),
     item.mapLabel,
     item.title,
     item.caseStudy?.title,
@@ -1010,6 +1011,14 @@ const commandViews = [
     meta: "ИССЛЕДОВАНИЕ → ФОРМА → КООРДИНАЦИЯ → РЕАЛИЗАЦИЯ",
     intents: "подход метод процесс",
     keywords: "подход метод процесс принципы работа approach how",
+  },
+  {
+    type: "panel",
+    id: "principles",
+    title: panelViews.principles.title,
+    meta: "ПОДХОД К РАБОТЕ",
+    intents: "принципы",
+    keywords: "список принципов",
   },
   {
     type: "panel",
@@ -1141,7 +1150,7 @@ const getCommandResults = (query) => {
       result: makeNodeCommandResult(item),
       order: index,
       score: scoreSearchCandidate({
-        primary: [item.label, item.mapLabel, item.title],
+        primary: [item.label, item.mapLabel, item.title, ...(item.searchAliases || [])],
         fields: getMapItemSearchFields(item),
       }, normalizedQuery),
     })),
@@ -1163,7 +1172,7 @@ const getCommandResults = (query) => {
     .map(({ result }) => result);
 };
 
-const renderCommandResults = (query = "") => {
+const renderCommandResults = (query = "", selected = null) => {
   if (!commandResults) {
     return;
   }
@@ -1224,7 +1233,9 @@ const renderCommandResults = (query = "") => {
     (resultGroups.get(group) || commandResults).append(button);
   });
 
-  setActiveCommandResult(0);
+  const selectedIndex = selected ? currentCommandResults.findIndex(result =>
+    result.type === selected.type && result.id === selected.id) : -1;
+  setActiveCommandResult(Math.max(0, selectedIndex));
   setCommandOpen(true);
 };
 
@@ -1290,24 +1301,34 @@ const refreshCommandSearch = async () => {
   applySearchHighlight(commandInput.value);
   renderCommandResults(commandInput.value);
   if (getCaseContent()) return true;
-  setCommandStatus("Загружается поиск…");
+  if (!currentCommandResults.length) setCommandStatus("Загружается поиск…");
   try { await loadCaseContent(); }
   catch {
-    if (request === searchRequest && commandForm.classList.contains("is-open"))
+    if (request === searchRequest && commandForm.classList.contains("is-open") && !currentCommandResults.length)
       setCommandStatus("Не удалось загрузить поиск по описаниям. Повторите запрос.");
     return false;
   }
   if (request !== searchRequest || !commandForm.classList.contains("is-open")) return false;
+  const selected = currentCommandResults[activeCommandIndex];
   applySearchHighlight(commandInput.value);
-  renderCommandResults(commandInput.value);
+  renderCommandResults(commandInput.value, selected);
   return true;
+};
+
+const openSelectedCommand = async () => {
+  if (!commandForm.classList.contains("is-open")) renderCommandResults(commandInput.value);
+  const selected = currentCommandResults[activeCommandIndex] || currentCommandResults[0];
+  if (selected) {
+    runCommandResult(selected);
+  } else if (!getCaseContent() && await refreshCommandSearch()) {
+    runCommandResult(currentCommandResults[activeCommandIndex] || currentCommandResults[0]);
+  }
 };
 
 commandInput?.addEventListener("focus", () => {
   if (observationRoute.active) stopObservation();
   hideMapPreview({ immediate: true });
   setInspectorOpen(false);
-  renderCommandResults(commandInput.value);
   refreshCommandSearch();
 });
 
@@ -1316,12 +1337,7 @@ commandInput?.addEventListener("input", refreshCommandSearch);
 commandInput?.addEventListener("keydown", async (event) => {
   if (event.key === "Enter" && !event.isComposing) {
     event.preventDefault();
-    if (!getCaseContent() && !await refreshCommandSearch()) return;
-    runCommandResult(
-      currentCommandResults[activeCommandIndex]
-      || currentCommandResults[0]
-      || getCommandResults(commandInput.value)[0],
-    );
+    await openSelectedCommand();
     return;
   }
 
@@ -1407,12 +1423,7 @@ commandResults?.addEventListener("click", (event) => {
 
 commandForm?.addEventListener("submit", async (event) => {
   event.preventDefault();
-  if (!getCaseContent() && !await refreshCommandSearch()) return;
-  runCommandResult(
-    currentCommandResults[activeCommandIndex]
-    || currentCommandResults[0]
-    || getCommandResults(commandInput?.value || "")[0],
-  );
+  await openSelectedCommand();
 });
 
 document.addEventListener("keydown", (event) => {

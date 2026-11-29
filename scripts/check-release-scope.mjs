@@ -1429,6 +1429,18 @@ for (const after of [
   movedCaption + '\nwindow.addEventListener("resize", () => {});',
   movedCaption + '\nconst broken = ;',
 ]) scoped('js/map-engine.js', mapEngine, after, 'full');
+// Both representations give the same rest-label edit the same browser coverage.
+for (const path of ["js/map-engine.js","rendering/js/map-engine.js"]) {
+  const source=read(path);
+  const edit=source.replace('const sides=item.x>=72','const sides=item.x>=70');
+  assert.notEqual(edit,source);
+  scoped(path,source,edit,'components',['map-labels']);
+  scoped(path,source,edit+'\nwindow.addEventListener("resize", updateAll);','full');
+  scoped(path,source,edit.replace('glyphDiameter * .65 + 12','moveNodes()'),'full');
+  for (const extra of ['window.addEventListener("resize", updateAll);','selectedMapId="a-house";','delete signalField.dataset.selectedKind;','import("./other.js");']) {
+    scoped(path,source,edit.replace('let placed=0;',extra+'let placed=0;'),'full');
+  }
+}
 const dismissalChecks = ['check:hover-layout', 'check:case-flow', 'check:case-view', 'check:point-address'];
 const adjustedDismissal = mapEngine.replace('event.clientY - mapDismissPointer.y) > 8', 'event.clientY - mapDismissPointer.y) > 10');
 assert.notEqual(adjustedDismissal, mapEngine);

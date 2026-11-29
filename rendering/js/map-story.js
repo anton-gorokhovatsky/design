@@ -45,30 +45,77 @@ function sync(){
   for(const entry of document.querySelectorAll('.map-about-trigger,[data-map-story],.map-story-link')){
     entry.setAttribute('aria-expanded',String(opened));entry.setAttribute('aria-controls','story-pane');
   }
+  window.dispatchEvent(new Event('map-story-change'));
   const inspector=map.querySelector('.map-inspector.is-case-view');
   inspector?.setAttribute('aria-modal',String(!(opened&&!compact.matches)));
 }
+function storyFromAddress(){
+  const url=new URL(location.href);
+  const panel=document.getElementById('panel-'+url.hash.slice(1));
+  if(compact.matches && url.searchParams.has('story')
+    && (panel?.hasAttribute('data-panel-section') || mapButtons.has(url.searchParams.get('point')))){
+    url.searchParams.delete('story');
+    history.replaceState(history.state,'',url);
+  }
+  return url.searchParams.has('story');
+}
 function renderStory(html){
   story.innerHTML='<div class="story-actions"><button type="button" class="ui-close" data-close-story data-material-surface="story-close" data-material-active="always" aria-label="Закрыть рассказ и вернуться к карте"><svg class="ui-close__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 7 17 17M17 7 7 17"/></svg></button></div>'+html;
+}
+let storyStyle, failedModule=false;
+function loadStoryStyle(){
+  if(storyStyle)return storyStyle;
+  const link=document.createElement('link');
+  link.rel='stylesheet';
+  link.href=import.meta.resolve('../assets/map-story/story.css');
+  link.dataset.storyStyle='';
+  storyStyle=new Promise((resolve,reject)=>{
+    link.onload=resolve;
+    link.onerror=()=>{
+      link.remove();
+      storyStyle=null;
+      reject(new Error('story-stylesheet'));
+    };
+    document.head.append(link);
+  });
+  return storyStyle;
+}
+async function fetchStoryHtml(){
+  const response=await fetch(import.meta.resolve('../assets/map-story/content.html'));
+  if(!response.ok)throw new Error('story-content-'+response.status);
+  return response.text();
+}
+function moduleFailed(error){
+  // A failed import, including one of its dependencies, can remain in the document's module map.
+  failedModule=true;
+  throw error;
 }
 async function prepareStory(){
   if(contentReady)return;
   if(contentLoading)return contentLoading;
   renderStory('<div class="page"><p class="story-loading" role="status">Открываю рассказ…</p></div>');
   contentLoading=(async()=>{
-    let style=document.querySelector('[data-story-style]'),styleReady=Promise.resolve();
-    if(!style){style=document.createElement('link');style.rel='stylesheet';style.href=import.meta.resolve('../assets/map-story/story.css');style.dataset.storyStyle='';styleReady=new Promise((resolve,reject)=>{style.addEventListener('load',resolve,{once:true});style.addEventListener('error',reject,{once:true});});document.head.append(style);}
-    const response=await fetch(import.meta.resolve('../assets/map-story/content.html'));
-    if(!response.ok)throw new Error('story-content-'+response.status);
-    const html=await response.text();await Promise.all([styleReady,import('../assets/map-story/focus.js').then(module=>{focusPlane=module.focusPlane;})]);renderStory(html);contentReady=true;
+    const [html,focus]=await Promise.all([
+      fetchStoryHtml(),import('../assets/map-story/focus.js').catch(moduleFailed),loadStoryStyle(),
+    ]);
+    focusPlane=focus.focusPlane;
+    renderStory(html);
+    contentReady=true;
   })();
   try{await contentLoading;}finally{contentLoading=null;}
 }
 async function loadStory(transition,content){
   if(loaded)return;
   if(loading)return loading;
-  loading=(async()=>{await content;await transition;await import('../assets/map-story/story.js');loaded=true;story.dataset.ready='true';})();
+  loading=(async()=>{
+    await content;
+    await transition;
+    await import('../assets/map-story/story.js').catch(moduleFailed);
+    loaded=true;
+    story.dataset.ready='true';
+  })();
   try{await loading;}catch(error){
+    contentReady=false;
     renderStory('<div class="page"><p role="alert">Рассказ не загрузился. Можно попробовать ещё раз.</p><button type="button" class="text-link" data-story-retry>Повторить</button></div>');
     throw error;
   }finally{loading=null;}
@@ -117,7 +164,7 @@ function unfold(apply,value){
   activeTransition={skipTransition:cleanup};
   return Promise.all(animations.map(a=>a.finished.catch(()=>{}))).then(()=>{if(svg.isConnected)cleanup();});
 }
-async function show(value,{write=true,focus=true,animate=false}={}){
+async function show(value,{write=true,focus=true,animate=false,returnUrl=null}={}){
   const revision=++showRevision;
   if(!value&&opened){rememberReading();readingPosition=story.scrollTop;}
   const changed=opened!==value;opened=value;
@@ -130,7 +177,13 @@ async function show(value,{write=true,focus=true,animate=false}={}){
   let transition;
   if(moving&&contentReady)transition=!compact.matches&&typeof document.startViewTransition==='function'?snapshotUnfold(apply):unfold(apply,value);
   else{apply();transition=Promise.resolve();}
-  if(write&&changed){const url=new URL(location.href);if(value)url.searchParams.set('story','1');else url.searchParams.delete('story');history.pushState(history.state,'',url);}
+  if(write&&changed){
+    const url=new URL(returnUrl||location.href);
+    if(value)url.searchParams.set('story','1');else url.searchParams.delete('story');
+    const state=returnUrl?{...history.state,point:null,route:null,step:null,inspectorPanelOrigin:null,inspectorOverviewStep:null}:history.state;
+    history.pushState(state,'',url);
+    window.dispatchEvent(new Event('portfolio-url-change'));
+  }
   if(value){
     document.querySelector('[data-constellation-nav-toggle][aria-expanded="true"]')?.click();
     window.dispatchEvent(new CustomEvent('reading-surface-change'));
@@ -144,18 +197,28 @@ async function show(value,{write=true,focus=true,animate=false}={}){
     await transition;if(opened||revision!==showRevision)return;pane.refresh();
     requestAnimationFrame(()=>requestAnimationFrame(()=>{
       if(opened||revision!==showRevision)return;
-      const modal=map.querySelector('.map-inspector.is-case-view.is-open');
+      const inspector=map.querySelector('.map-inspector.is-open');
       const menuToggle=map.querySelector('[data-constellation-nav-toggle]');
       const entry=compact.matches?menuToggle:map.querySelector('.map-about-trigger');
       const origin=opener?.closest('[data-constellation-nav]')?menuToggle:opener;
-      const target=modal?.querySelector('[data-close-inspector]')||(origin?.getClientRects().length&&getComputedStyle(origin).visibility!=='hidden'?origin:entry);
+      const target=returnUrl?map.querySelector('#map')
+        :document.querySelector('[data-content-panel].is-open [data-close-panel]')
+          ||inspector?.querySelector('[data-close-inspector]')
+          ||(origin?.getClientRects().length&&!origin.closest('[inert]')&&getComputedStyle(origin).visibility!=='hidden'?origin:entry);
       target?.focus({preventScroll:true});
     }));
   }
 }
 document.addEventListener('click',event=>{
   const entry=event.target.closest('.map-about-trigger,[data-map-story],.map-story-link');
-  if(entry&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey){event.preventDefault();event.stopImmediatePropagation();opener=entry;void show(true,{animate:event.detail>0});return;}
+  if(entry&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey){
+    event.preventDefault();event.stopImmediatePropagation();opener=entry;
+    if(opened&&loaded&&!document.body.classList.contains('story-is-moving')){
+      document.querySelector('[data-constellation-nav-toggle][aria-expanded="true"]')?.click();
+      sync();story.focus({preventScroll:true});
+    }else void show(true,{animate:event.detail>0});
+    return;
+  }
   if(event.target.closest('[data-close-story]')){event.preventDefault();void show(false,{animate:event.detail>0});return;}
   if(opened&&compact.matches&&map.contains(event.target)
     &&!event.target.closest('[data-open-settings]')
@@ -164,7 +227,13 @@ document.addEventListener('click',event=>{
     return;
   }
   if(!story.contains(event.target))return;
-  if(event.target.closest('[data-story-retry]')){void show(true,{write:false});return;}
+  if(event.target.closest('[data-story-retry]')){
+    if(failedModule){
+      history.replaceState({...history.state,retryMapStory:true},'');
+      location.reload();
+    }else void show(true,{write:false});
+    return;
+  }
   if(event.target.closest('[data-close-story],a[href="/?scene=map"]')){event.preventDefault();void show(false,{animate:event.detail>0});return;}
   const link=event.target.closest('a');if(!link||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
   const url=new URL(link.href),point=url.searchParams.get('point');
@@ -172,8 +241,19 @@ document.addEventListener('click',event=>{
 },true);
 bridge.addEventListener('keydown',event=>{if(opened&&event.key==='Escape'){event.preventDefault();void show(false);}});
 story.addEventListener('keydown',event=>{if(opened&&event.key==='Escape'&&!event.defaultPrevented){event.stopPropagation();if(event.target.closest('.scene-target,.scene-readout'))return;event.preventDefault();void show(false);}});
-window.addEventListener('popstate',()=>{void show(new URL(location.href).searchParams.has('story'),{write:false});});
-compact.addEventListener('change',()=>{activeTransition?.skipTransition();document.body.classList.remove('story-is-moving','story-is-closing','story-uses-snapshot');sync();});
+window.addEventListener('map-story-map-return',event=>{
+  opener=event.detail.trigger;
+  void show(false,{animate:event.detail.animate,returnUrl:event.detail.returnUrl});
+});
+window.addEventListener('portfolio-url-change',()=>{
+  if(opened&&!storyFromAddress())void show(false,{write:false,focus:false});
+});
+window.addEventListener('popstate',()=>{void show(storyFromAddress(),{write:false});});
+compact.addEventListener('change',()=>{
+  activeTransition?.skipTransition();document.body.classList.remove('story-is-moving','story-is-closing','story-uses-snapshot');
+  const next=storyFromAddress();
+  if(opened!==next)void show(next,{write:false,focus:false});else sync();
+});
 new MutationObserver(sync).observe(map.querySelector('.map-inspector'),{attributes:true,attributeFilter:['class']});
 new MutationObserver(sync).observe(menu,{attributes:true,attributeFilter:['class']});
 document.addEventListener('keydown',event=>{
@@ -183,7 +263,12 @@ document.addEventListener('keydown',event=>{
   const next=stops[index+(event.shiftKey?-1:1)];
   if(next&&bridge.contains(next)){event.preventDefault();next.focus({preventScroll:true});}
 },true);
-void show(new URL(location.href).searchParams.has('story'),{write:false,focus:false});
+const retryOpening=history.state?.retryMapStory===true;
+if(retryOpening){
+  const {retryMapStory,...state}=history.state;
+  history.replaceState(state,'');
+}
+void show(retryOpening||storyFromAddress(),{write:false,focus:retryOpening});
 
 
 // Keep the shared glass in its top layer without moving

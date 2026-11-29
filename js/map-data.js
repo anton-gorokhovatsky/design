@@ -42,6 +42,7 @@ const mapItems = [
   },
   {
     id: "a-house",
+    searchAliases: ["эйхаус", "эй-хаус", "ahouse"],
     kind: "company",
     label: "A–House",
     title: "A–House",
@@ -330,6 +331,7 @@ const mapItems = [
   },
   {
     id: "tarski",
+    searchAliases: ["Тарски"],
     parent: "private-practice",
     kind: "project",
     label: "Tarski",
@@ -608,6 +610,7 @@ const mapItems = [
   },
   {
     id: "youtube",
+    searchAliases: ["ютуб", "ютьюб"],
     kind: "personal",
     shape: "sphere",
     label: "YouTube",

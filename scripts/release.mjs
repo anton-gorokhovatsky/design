@@ -5,7 +5,7 @@ import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { waitForQuality } from "./release-quality.mjs";
+import { onlyHostedRunnerShortage, waitForQuality } from "./release-quality.mjs";
 import { readPublishedVersion, prepareSiteVersion, verifyCandidateVersion } from "./release-version.mjs";
 import { onlyIndependentChecks, localScopeFor } from "./check-profiles.mjs";
 import { getPublicationAssets } from "./publication-assets.mjs";
@@ -243,19 +243,33 @@ const publishedVersion = pendingCommit => readPublishedVersion({
   })).stdout),
   readHtml: async commit => (await run("git", ["show", `${commit}:index.html`], { capture: true })).stdout,
 });
-const publishVerifiedCommit = async (commit, publicUrl, localRuntime) => {
-  await waitForQuality({ commit, readRuns: async () => {
-    const { stdout } = await run("gh", [
-      "run", "list", "--workflow", "quality.yml", "--branch", "main",
-      "--event", "push", "--commit", commit, "--limit", "10",
-      "--json", "databaseId,headSha,headBranch,event,workflowName,status,conclusion,url",
-    ], { capture: true, label: "Read Quality for the release commit" });
-    return JSON.parse(stdout);
-  } });
+const ensureMainCandidate = async commit => {
   const [remoteMain] = await readGitLines(["ls-remote", "origin", "refs/heads/main"]);
   if (remoteMain?.split(/\s+/)[0] !== commit) {
     throw new Error("main changed during verification; refusing to publish an older commit.");
   }
+};
+const retryRunnerShortage = async quality => {
+  const get = async path => JSON.parse((await run("gh", ["api", `repos/{owner}/{repo}/${path}?per_page=100`], {
+    capture: true, label: "Check whether GitHub allocated a runner",
+  })).stdout);
+  const attempt = await get(`actions/runs/${quality.databaseId}/attempts/${quality.attempt}/jobs`);
+  if (!await onlyHostedRunnerShortage(attempt, id => get(`check-runs/${id}/annotations`))) return false;
+  await ensureMainCandidate(quality.headSha);
+  // Requeue the workflow so cancelled workers, as well as the failed final job, must run.
+  await run("gh", ["run", "rerun", String(quality.databaseId)]);
+  return true;
+};
+const publishVerifiedCommit = async (commit, publicUrl, localRuntime) => {
+  await waitForQuality({ commit, retryRunnerShortage, readRuns: async () => {
+    const { stdout } = await run("gh", [
+      "run", "list", "--workflow", "quality.yml", "--branch", "main",
+      "--event", "push", "--commit", commit, "--limit", "10",
+      "--json", "databaseId,attempt,headSha,headBranch,event,workflowName,status,conclusion,url",
+    ], { capture: true, label: "Read Quality for the release commit" });
+    return JSON.parse(stdout);
+  } });
+  await ensureMainCandidate(commit);
   const candidateHtml = (await run("git", ["show", `${commit}:index.html`], { capture: true })).stdout;
   verifyCandidateVersion(candidateHtml, commit, await publishedVersion(commit));
   await run("git", ["push", "origin", `${commit}:refs/heads/gh-pages`], {

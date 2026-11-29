@@ -39,6 +39,9 @@ npm exec --yes --package=terser@5.44.0 -- terser rendering/practice-orbits.js --
 в одноимённый путь без префикса `rendering/`. Для `signal-field.js` сохранить
 имена `signalContext,fontSize,signalFont` через `--mangle reserved=[signalContext,fontSize,signalFont]`: статический контракт проверяет назначение общего шрифта canvas.
 
+Рассказ правим в `rendering/js/map-story.js` и собираем командой `pnpm build:map-story`.
+Статическая проверка сравнивает файл сайта с результатом этой сборки побайтно.
+
 `viewport-ui.js` после удаления декоративных линз прокрутки содержит только
 читаемый код. Файл в `rendering/js/viewport-ui.js` соответствует runtime
 `js/viewport-ui.js` без отдельной минификации блока прокрутки.

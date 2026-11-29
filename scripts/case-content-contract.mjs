@@ -113,6 +113,30 @@ export async function checkDeferredCaseContent(browser, origin) {
     assert.ok(await page.locator(".case-figure img").count(), "Figures arrive with complete details");
   } finally { await page.close(); }
 
+  // The map index and navigation remain usable even when descriptions are offline.
+  for (const [width, activation] of [[1440, "click"], [390, "enter"], [390, "submit"]]) {
+    page = await browser.newPage({viewport:{width,height:844},isMobile:width===390,hasTouch:width===390});
+    try {
+      await page.route("**/case-content.json*", route => route.fulfill({status:503,body:"Unavailable"}));
+      await page.goto(origin);
+      if (width===390) await page.locator("[data-spatial-search]").click();
+      const input=page.locator("[data-command-input]");
+      await input.focus();
+      for (const [query,id] of [["эйхаус","a-house"],["Эй-хаус","a-house"],["Тарски","tarski"],["ютуб","youtube"],
+        ["принципы","principles"],["Все принципы","principles"],["Связаться","contact"]]) {
+        await input.fill(query);
+        const row=page.locator(".command-result").first();
+        assert.equal(await row.getAttribute("data-result-id"),id,query);
+        assert.equal(await page.locator("[data-command-status]").isVisible(),false,query+" has usable matches");
+      }
+      if (activation==="click") await page.locator('.command-result[data-result-id="contact"]').click();
+      else if (activation==="enter") await input.press("Enter");
+      else await input.evaluate(el=>el.form.requestSubmit());
+      await page.locator('[data-content-panel].is-open[data-view="contact"]').waitFor();
+      assert.equal(new URL(page.url()).hash,"#contact");
+    } finally { await page.close(); }
+  }
+
   // A stalled response must release the shared request, not keep every reader waiting.
   for (const entry of ["card", "search"]) {
     page = await open();

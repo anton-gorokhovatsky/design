@@ -800,6 +800,29 @@ const practiceCaptionOutside = source => {
 };
 const practiceCaptionBuild = ["00c9771fcb854428009aed1b5d72d06458bc5242f89a1a4ca48fa6aa0cd94b33", "eadacc6d1651ba4a76c55635e9e565a39a261c03dc7b87f90efe53cbbfef9ec0"];
 
+// Widening a label check to the readable source must not classify a new
+// subscription, import or write to shared map state as a placement adjustment.
+const labelOperations = body => {
+  const operations = new Set(), locals = new Set();
+  const visit = node => {
+    if (!node || typeof node !== "object") return;
+    if (node.type === "ImportExpression" || node.type === "NewExpression") throw new Error("Unknown label dependency");
+    if (node.type === "UnaryExpression" && node.operator === "delete") throw new Error("Unexpected deletion in label placement");
+    if (node.type === "VariableDeclarator" && node.id.type === "Identifier") locals.add(node.id.name);
+    if (node.type === "CallExpression") operations.add("call " + astShape(node.callee));
+    if (node.type === "AssignmentExpression" || node.type === "UpdateExpression") {
+      const target = node.left || node.argument;
+      if (target.type !== "Identifier" || !locals.has(target.name)) operations.add("write " + astShape(target));
+    }
+    for (const value of Object.values(node)) {
+      if (Array.isArray(value)) value.forEach(visit);
+      else if (value && typeof value === "object") visit(value);
+    }
+  };
+  visit(body);
+  return [...operations].sort();
+};
+
 // Only an opened label's side choice belongs to the hover contract. Keep rest
 // labels, core geometry, routes, listeners, imports and every other helper equal.
 const mapHoverLabelOutside = source => {
@@ -809,16 +832,7 @@ const mapHoverLabelOutside = source => {
   if (owners.length !== 1) throw new Error("Missing unique hover label owner");
   const init = owners[0].declarations[0].init;
   if (init?.type !== "ArrowFunctionExpression" || init.async || init.body.type !== "BlockStatement") throw new Error("Unknown hover label owner");
-  const inspect = node => {
-    if (!node || typeof node !== "object") return;
-    if (node.type === "ImportExpression") throw new Error("Unknown hover label dependency");
-    for (const value of Object.values(node)) {
-      if (Array.isArray(value)) value.forEach(inspect);
-      else if (value && typeof value === "object") inspect(value);
-    }
-  };
-  inspect(init.body);
-  init.body = { type: "MapHoverLabelPlacement" };
+  init.body = { type: "MapHoverLabelPlacement", operations: labelOperations(init.body) };
   return astShape(tree);
 };
 
@@ -838,7 +852,7 @@ const mapLabelsOutside = source => {
     if (!["placeMapLabel", "placeMapRestLabels"].includes(id.name)) continue;
     if (found.has(id.name) || init?.type !== "ArrowFunctionExpression" || init.async) throw new Error("Unknown label placement owner");
     found.add(id.name);
-    ranges.push([init.body.start, init.body.end]);
+    ranges.push([init.body.start, init.body.end, JSON.stringify(labelOperations(init.body))]);
   }
   const visit = node => {
     if (!node || typeof node !== "object") return;
@@ -858,7 +872,7 @@ const mapLabelsOutside = source => {
   };
   visit(tree);
   if (found.size !== 4) throw new Error("Missing label placement owner");
-  return ranges.sort((a, b) => b[0] - a[0]).reduce((text, [start, end]) => text.slice(0, start) + "\0LABEL\0" + text.slice(end), source);
+  return ranges.sort((a, b) => b[0] - a[0]).reduce((text, [start, end, operations = ""]) => text.slice(0, start) + "\0LABEL\0" + operations + text.slice(end), source);
 };
 
 // Only card dismissal and node hover/focus callbacks use this lane. Selection,
@@ -1336,8 +1350,10 @@ export const affectedComponents = (path, before, after, maskHtmlCopy) => {
     }
     if (["js/spatial-home.js", "rendering/js/spatial-home.js"].includes(path)
       && spatialMapBindings(before) === spatialMapBindings(after)) return ["map-presentation"];
-    if (path === "js/map-engine.js" && mapHoverLabelOutside(before) === mapHoverLabelOutside(after)) return ["check:hover-layout"];
-    if (path === "js/map-engine.js" && mapLabelsOutside(before) === mapLabelsOutside(after)) return ["map-labels"];
+    if (["js/map-engine.js", "rendering/js/map-engine.js"].includes(path)) {
+      if (mapHoverLabelOutside(before) === mapHoverLabelOutside(after)) return ["check:hover-layout"];
+      if (mapLabelsOutside(before) === mapLabelsOutside(after)) return ["map-labels"];
+    }
     if (path === "js/map-engine.js" && mapDismissalOutside(before) === mapDismissalOutside(after)) {
       return ["check:hover-layout", "check:case-flow", "check:case-view", "check:point-address"];
     }

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { selectQualityRun, waitForQuality } from "./release-quality.mjs";
+import { onlyHostedRunnerShortage, selectQualityRun, waitForQuality } from "./release-quality.mjs";
 
 const commit = "a".repeat(40);
 const green = {
@@ -30,6 +30,31 @@ await assert.rejects(check([[]]), /did not succeed/);
 await assert.rejects(check([[{ ...green, status: "in_progress", conclusion: "" }]]), /did not succeed/);
 await assert.rejects(check([[green]], { commit: "short" }), /full commit SHA/);
 await assert.rejects(check([[green]], { readRuns: async () => { throw new Error("GitHub unavailable"); } }), /GitHub unavailable/);
+const queued = {...green, attempt:1, status:"queued", conclusion:""};
+const unavailable = {...green, attempt:1, conclusion:"failure"};
+const recovered = {...green, attempt:2};
+const unassigned = {name:"browser-contracts (webkit-reading)",id:42,conclusion:"cancelled",runner_name:"",steps:[]};
+const aggregate = {name:"browser-contracts (webkit)",conclusion:"failure",steps:[
+  {name:"Set up job",conclusion:"success"},{name:"Require the selected checks",conclusion:"failure"},
+]};
+const jobs = [{name:"static-contracts",conclusion:"success"},unassigned,aggregate];
+const acquisition = {annotation_level:"failure",message:"The job was not acquired by Runner of type hosted even after multiple attempts"};
+const shortage = (rows, annotations=[acquisition]) => onlyHostedRunnerShortage(
+  {jobs:rows,total_count:rows.length}, async()=>annotations);
+assert.equal(await shortage(jobs),true);
+assert.equal(await shortage(jobs,[]),false);
+assert.equal(await shortage(jobs,[{...acquisition,message:"Test failed"}]),false);
+assert.equal(await shortage([...jobs,{...unassigned,runner_name:"GitHub Actions",steps:[{conclusion:"failure"}]}]),false);
+assert.equal(await shortage([jobs[0],aggregate]),false);
+assert.equal(await shortage([...jobs,{...aggregate,steps:[...aggregate.steps,{name:"Other check",conclusion:"failure"}]}]),false);
+assert.equal(await onlyHostedRunnerShortage({jobs,total_count:jobs.length+1},async()=>[acquisition]),false);
+let retries=0;
+assert.equal(await check([[queued],[queued],[unavailable],[unavailable],[recovered]],{
+  timeoutMs:undefined, intervalMs:20*60_000, retryRunnerShortage:async()=>{retries++;return true;},
+}),recovered,"One command survives 80 minutes in the queue, including the stale first-attempt result");
+assert.equal(retries,1);
+await assert.rejects(check([[unavailable],[{...unavailable,attempt:2}]],{retryRunnerShortage:async()=>true}),/gh-pages was not updated/);
+await assert.rejects(check([[unavailable]],{retryRunnerShortage:async()=>false}),/Quality failure/);
 console.log("PASS release barrier: exact SHA, main push, latest run, success only; fail closed on timeout/error.");
 
 // Number only confirmed Pages publications; failed candidates and retries do

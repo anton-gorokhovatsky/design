@@ -451,7 +451,10 @@ Production stays unchanged until the exact commit's GitHub Quality push run succ
 Only then does the script advance `gh-pages` and verify the public HTML and
 byte-identical runtime assets. Failed, cancelled, skipped or timed-out Quality
 runs cannot publish. In copy mode only the unrelated browser jobs are skipped;
-the static checks and final result must succeed. If interrupted after commit,
+the static checks and final result must succeed. The release command waits up to
+two hours. It automatically requeues the first attempt once if GitHub confirms
+a hosted runner was never allocated and every other check passed or reported
+that missing worker. A failed browser test stops publication. If interrupted after commit,
 `node scripts/release.mjs --resume <full-SHA>`
 resumes this barrier from a clean checkout without a second commit
 or a blind rerun of Quality.

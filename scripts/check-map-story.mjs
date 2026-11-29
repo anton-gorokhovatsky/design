@@ -427,13 +427,48 @@ try{
  });
  assert.ok(!largeCaption.covered&&largeCaption.contained&&largeCaption.lines<=3&&largeCaption.gap<68,'At 200% a long caption remains readable beside its own visible point');
  await axisPage.close();
- const failedOpening=await browser.newPage({viewport:{width:390,height:844}});
- const retryErrors=[];failedOpening.on('pageerror',error=>retryErrors.push(error.message));
- let failedOpeningOnce=false;await failedOpening.route('**/assets/map-story/content.html*',route=>{if(!failedOpeningOnce){failedOpeningOnce=true;return route.fulfill({status:503,body:'Unavailable'});}return route.continue();});
- await failedOpening.goto(origin+'/');await declineAnalyticsNotice(failedOpening);await failedOpening.locator('[data-constellation-nav-toggle]').click();await failedOpening.locator('.map-story-link').click();await failedOpening.locator('[data-story-retry]').click();await failedOpening.waitForSelector('#story-pane[data-ready="true"]');
- assert.deepEqual(retryErrors,[],'A failed first opening keeps the retry usable');
- assert.equal(await failedOpening.locator('body').evaluate(e=>e.classList.contains('story-is-moving')),false);
- await failedOpening.close();
+ // The same handoff must survive rebuilding the published reader.
+ for (const width of [390, 1440]) {
+   const handoff = await browser.newPage({viewport:{width,height:844},reducedMotion:'reduce'});
+   await handoff.goto(origin+'/');await declineAnalyticsNotice(handoff);
+   await handoff.goto(origin+'/?story=1#work');
+   await handoff.locator('[data-content-panel].is-open[data-view="work"]').waitFor();
+   if (width===1440) {
+     await handoff.locator('#story-pane[data-ready="true"] [data-close-story]').click();
+     await handoff.waitForFunction(()=>document.activeElement?.matches('[data-close-panel]'));
+   }
+   await handoff.waitForFunction(()=>!new URL(location.href).searchParams.has('story')
+     && !document.body.classList.contains('has-story-pane') && location.hash==='#work');
+   if (width===390) {
+     await handoff.goto(origin+'/?story=1#principles');
+     await handoff.locator('[data-content-panel].is-open[data-view="principles"]').waitFor();
+     await handoff.waitForFunction(()=>!new URL(location.href).searchParams.has('story')
+       && !document.body.classList.contains('has-story-pane') && location.hash==='#principles');
+   }
+   await handoff.close();
+ }
+ for (const asset of ['content.html','story.css','story.js','focus.js','gravity-lens.js']) {
+   const failedOpening=await browser.newPage({viewport:{width:390,height:844}});
+   const errors=[];failedOpening.on('pageerror',error=>errors.push(error.message));
+   let requests=0;
+   await failedOpening.route('**/assets/map-story/'+asset+'*',route=>++requests===1
+     ? route.fulfill({status:503,body:'Unavailable'}) : route.continue());
+   await failedOpening.goto(origin+'/');await declineAnalyticsNotice(failedOpening);
+   await failedOpening.locator('[data-constellation-nav-toggle]').click();
+   await failedOpening.locator('.map-story-link').click();
+   await failedOpening.locator('[data-story-retry]').click();
+   await failedOpening.locator('#story-pane[data-ready="true"] h1').waitFor();
+   assert.ok(await failedOpening.evaluate(()=>document.querySelector('[data-story-style]').sheet.cssRules.length>0),asset);
+   const scene=failedOpening.locator('#scene-practice');
+   await scene.scrollIntoViewIfNeeded();
+   await scene.locator('button[data-point="tarski"]').press('Enter');
+   const link=scene.locator('.scene-readout.is-visible a');
+   await link.waitFor();
+   assert.equal(new URL(await link.getAttribute('href')).searchParams.get('point'),'tarski',asset);
+   assert.ok(requests>=2,asset+' was fetched again');
+   assert.deepEqual(errors,[],asset+' recovers without uncaught errors');
+   await failedOpening.close();
+ }
  const retry=await browser.newPage({viewport:{width:320,height:700},reducedMotion:'reduce'});
  let failed=false;await retry.route('**/assets/map-story/content.html*',route=>{if(!failed){failed=true;return route.fulfill({status:503,body:'Unavailable'});}return route.continue();});
  await retry.goto(origin+'/');await declineAnalyticsNotice(retry);
