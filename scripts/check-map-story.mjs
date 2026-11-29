@@ -151,16 +151,54 @@ async function checkFamilies(page){
    .filter(label=>Number(getComputedStyle(label).opacity)>.9).map(label=>label.dataset.pointLabel).sort());
   assert.deepEqual(visible,expected,'All six dated landmarks are named in the chronology');
  }
- const remote=await page.locator('#scene-time').evaluate(scene=>{
-  return [...scene.querySelectorAll('.scene-label')].flatMap(label=>{
-   const id=label.dataset.pointLabel;
-   if(+getComputedStyle(label).opacity<.9)return [];
-   const a=label.getBoundingClientRect(),b=scene.querySelector(`[data-point="${id}"]`).getBoundingClientRect(),x=b.x+b.width/2,y=b.y+b.height/2;
-   const gap=Math.hypot(Math.max(a.x-x,0,x-a.right),Math.max(a.y-y,0,y-a.bottom));
-   return gap>(id==='garage'?scene.clientWidth*.12+30:scene.clientWidth*.035+30)?[{id,gap}]:[];
+ const ambiguous=await page.locator('#scene-time').evaluate(scene=>{
+  const ctx=scene.querySelector('canvas').getContext('2d');
+  const original={beginPath:ctx.beginPath,moveTo:ctx.moveTo,lineTo:ctx.lineTo,stroke:ctx.stroke};
+  const lines=[];
+  let path=[];
+  ctx.beginPath=function(){path=[];return original.beginPath.call(this);};
+  ctx.moveTo=function(x,y){path.push({x,y});return original.moveTo.call(this,x,y);};
+  ctx.lineTo=function(x,y){path.push({x,y});return original.lineTo.call(this,x,y);};
+  ctx.stroke=function(){
+   if(Math.abs(this.lineWidth-.9)<.01&&path.length===2)lines.push({from:path[0],to:path[1]});
+   return original.stroke.call(this);
+  };
+  try{
+   // Paint the settled time layout once so the check observes its actual canvas strokes.
+   scene.closest('figure').querySelector('[data-layout="time"]').dispatchEvent(new Event('change'));
+  }finally{Object.assign(ctx,original);}
+  const field=scene.getBoundingClientRect();
+  const points=[...scene.querySelectorAll('button[data-point]:not([inert])')].map(button=>{
+   const bounds=button.getBoundingClientRect();
+   return {id:button.dataset.point,x:bounds.x-field.x+bounds.width/2,y:bounds.y-field.y+bounds.height/2};
+  });
+  const visible=[...scene.querySelectorAll('.scene-label')].filter(label=>Number(getComputedStyle(label).opacity)>.9)
+   .map(label=>{
+    const r=label.getBoundingClientRect();
+    return {id:label.dataset.pointLabel,left:r.left-field.left,right:r.right-field.left,top:r.top-field.top,bottom:r.bottom-field.top};
+   });
+  const gap=(point,box)=>Math.hypot(Math.max(box.left-point.x,0,point.x-box.right),Math.max(box.top-point.y,0,point.y-box.bottom));
+  const crosses=(line,box)=>{
+   const length=Math.hypot(line.from.x-line.to.x,line.from.y-line.to.y);
+   for(let d=0;d<=length;d++){
+    const t=d/Math.max(length,1);
+    const x=line.from.x+(line.to.x-line.from.x)*t,y=line.from.y+(line.to.y-line.from.y)*t;
+    if(x>=box.left&&x<=box.right&&y>=box.top&&y<=box.bottom)return true;
+   }
+   return false;
+  };
+  return visible.flatMap(label=>{
+   const point=points.find(p=>p.id===label.id);
+   const distance=gap(point,label);
+   const nearby=(label.id==='garage'?field.width*.12:field.width*.035)+30;
+   const nearerNeighbour=points.some(other=>other.id!==point.id&&gap(other,label)<distance-2);
+   if(distance<=nearby&&!nearerNeighbour)return [];
+   const connected=lines.some(line=>Math.hypot(line.from.x-point.x,line.from.y-point.y)<Math.max(17,nearby-22)
+    &&gap(line.to,label)<=2 &&!visible.some(other=>other.id!==label.id&&crosses(line,other)));
+   return connected&&distance<=nearby+26?[]:[{id:label.id,distance,nearerNeighbour,connected}];
   });
  });
- assert.deepEqual(remote,[],'Captions remain close to their own visible object, including the glow');
+ assert.deepEqual(ambiguous,[],'A distant caption has a short, unobstructed leader from its own mark');
  const time=page.locator('#scene-time');
  const novaLabel=time.locator('[data-point-label="a-house"]');
  assert.equal(await novaLabel.evaluate(label=>Number(getComputedStyle(label).opacity)),1,'The 2026 star is named at rest');
