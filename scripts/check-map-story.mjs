@@ -72,6 +72,19 @@ async function checkMassExample(page){
  assert.equal(await figure.locator('.mass-sphere').evaluate(e=>e.getAnimations().filter(a=>a.playState==='running').length),0,'Reduced motion leaves no active entrance animation');
  await page.emulateMedia({reducedMotion:'no-preference'});
 }
+async function clickScenePoint(page,scene,id){
+ const button=scene.locator(`button[data-point="${id}"]`);
+ await button.evaluate(async element=>{
+  element.scrollIntoView({block:'center',inline:'nearest'});
+  await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
+ });
+ const box=await button.boundingBox();
+ await page.mouse.click(box.x+box.width/2,box.y+box.height/2);
+ const readout=scene.locator('.scene-readout.is-visible a');
+ assert.equal(new URL(await readout.getAttribute('href')).searchParams.get('point'),id,
+  'The center of the visible mark selects that point');
+ return readout;
+}
 async function checkFamilies(page){
  await page.emulateMedia({reducedMotion:'reduce'});
  await page.waitForFunction(()=>document.documentElement.dataset.reduceMotion==='true');
@@ -90,6 +103,21 @@ async function checkFamilies(page){
   assert.deepEqual(await nova.evaluate(artwork),await page.locator('[data-map-id="a-house"] .map-node__glyph').evaluate(artwork),
    'The main and explanatory maps show the same core and silver shell in the current theme');
   assert.equal(await nova.evaluate(element=>getComputedStyle(element,'::after').animationName),'none','Reduced motion shows the resting star');
+  const earlyCareer=scene.locator('button[data-point="early-career"] img');
+  await earlyCareer.evaluate(image=>image.decode());
+  assert.equal(await earlyCareer.getAttribute('src'),
+   await page.locator('[data-map-id="early-career"] img.celestial-form').getAttribute('src'),
+   'Early roles use the same three-body artwork in both maps');
+  if(page.viewportSize().width===390){
+   const ilMix=scene.locator('[data-point-label="ilmix"]');
+   await ilMix.click();
+   const readout=scene.locator('.scene-readout.is-visible a');
+   assert.equal(new URL(await readout.getAttribute('href')).searchParams.get('point'),'ilmix',
+    'Tapping a landmark name selects its own planet');
+   await readout.press('Escape');
+   await clickScenePoint(page,scene,'narkomfin');
+   await (await clickScenePoint(page,scene,'garage-archives')).press('Escape');
+  }
   for(const id of ['a-house','principle-wings','principle-language','youtube']){
    await scene.locator(`button[data-point="${id}"]`).focus();
    const caption=await scene.evaluate(async(e,id)=>{
@@ -117,6 +145,12 @@ async function checkFamilies(page){
  assert.deepEqual(failures,[],'Foreign families stay outside the full private-practice orbits');
  if(page.viewportSize().width>=390)assert.equal(await page.locator('#scene-time .scene-label').evaluateAll(labels=>labels.filter(e=>+getComputedStyle(e).opacity>.9).length),6,'All principal captions, including A–House, remain visible in the spatial scene');
  await page.locator('[data-layout="time"]').check();
+ if(page.viewportSize().width>=390){
+  const expected=['a-house','early-career','garage','ilmix','optimal','private-practice'];
+  const visible=await page.locator('#scene-time .scene-label').evaluateAll(labels=>labels
+   .filter(label=>Number(getComputedStyle(label).opacity)>.9).map(label=>label.dataset.pointLabel).sort());
+  assert.deepEqual(visible,expected,'All six dated landmarks are named in the chronology');
+ }
  const remote=await page.locator('#scene-time').evaluate(scene=>{
   return [...scene.querySelectorAll('.scene-label')].flatMap(label=>{
    const id=label.dataset.pointLabel;
@@ -130,15 +164,7 @@ async function checkFamilies(page){
  const time=page.locator('#scene-time');
  const novaLabel=time.locator('[data-point-label="a-house"]');
  assert.equal(await novaLabel.evaluate(label=>Number(getComputedStyle(label).opacity)),1,'The 2026 star is named at rest');
- for(const id of ['a-house','tarski']){
-  const target=time.locator('button[data-point="'+id+'"]');
-  await target.evaluate(button=>button.scrollIntoView({block:'center',inline:'nearest'}));
-  const box=await target.boundingBox();
-  await page.mouse.click(box.x+box.width/2,box.y+box.height/2);
-  const link=time.locator('.scene-readout.is-visible a');
-  assert.equal(new URL(await link.getAttribute('href')).searchParams.get('point'),id,'The center of each 2026 point selects its own card');
-  await link.press('Escape');
- }
+ for(const id of ['a-house','tarski'])await (await clickScenePoint(page,time,id)).press('Escape');
 }
 try{
  for(const width of [1440,390]){

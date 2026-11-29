@@ -279,7 +279,13 @@ function mountVolumes(doc){
 // Decorative bodies stay inside the map's existing navigation buttons.
 const doc=document,root=doc.documentElement;
 const cluster=doc.querySelector('[data-map-id="early-career"] .map-node__glyph');
-if(cluster)cluster.insertAdjacentHTML('beforeend',`<svg class="celestial-form" aria-hidden="true" viewBox="-100 -100 200 200" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="cluster"><stop stop-color="#e2dfbd"/><stop offset=".22" stop-color="#b5ba99"/><stop offset=".65" stop-color="#68765b"/><stop offset="1" stop-color="#2c3c2d"/></radialGradient><radialGradient id="clusterMist"><stop stop-color="#a7b09a" stop-opacity=".13"/><stop offset="1" stop-color="#a7b09a" stop-opacity="0"/></radialGradient></defs><ellipse rx="85" ry="73" fill="url(#clusterMist)"/><circle cx="-26" cy="-22" r="24" fill="url(#cluster)"/><circle cx="31" cy="1" r="18" fill="url(#cluster)"/><circle cx="-12" cy="35" r="14" fill="url(#cluster)"/></svg>`);
+if(cluster){
+  const image=doc.createElement('img');
+  image.className='celestial-form';
+  image.src='/assets/early-career.svg';
+  image.alt='';
+  cluster.append(image);
+}
 root.setAttribute('data-celestial-volume','');
 const syncPause=()=>root.toggleAttribute('data-celestial-paused',doc.hidden
   ||doc.body.matches('.has-reading-surface,.has-point-preview,.has-settings-panel,.has-constellation-nav,.has-command-focus'));

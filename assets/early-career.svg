@@ -1,0 +1,18 @@
+<svg viewBox="-100 -100 200 200" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<radialGradient id="cluster">
+<stop stop-color="#e2dfbd"/>
+<stop offset=".22" stop-color="#b5ba99"/>
+<stop offset=".65" stop-color="#68765b"/>
+<stop offset="1" stop-color="#2c3c2d"/>
+</radialGradient>
+<radialGradient id="clusterMist">
+<stop stop-color="#a7b09a" stop-opacity=".13"/>
+<stop offset="1" stop-color="#a7b09a" stop-opacity="0"/>
+</radialGradient>
+</defs>
+<ellipse rx="85" ry="73" fill="url(#clusterMist)"/>
+<circle cx="-26" cy="-22" r="24" fill="url(#cluster)"/>
+<circle cx="31" cy="1" r="18" fill="url(#cluster)"/>
+<circle cx="-12" cy="35" r="14" fill="url(#cluster)"/>
+</svg>
