@@ -28,7 +28,7 @@ const timeGroupSectors = {
 };
 
 const timeRootAngles = {
-  "a-house": [null, .92],
+  "a-house": [.27, .27],
   optimal: [1.25, 1.25],
   "early-career": [-2.3, -2.08],
   ilmix: [2.9, 2.9],
@@ -58,7 +58,7 @@ export const getTimeAngle = (item, compact = false) => {
 };
 
 
-export const getTimeLayout = (item, compact) => {
+export const getTimeLayout = (item, compact, angleOffset = 0) => {
   if (!Number.isFinite(item.timeYear)) {
     return { x: item.x, y: item.y };
   }
@@ -76,10 +76,12 @@ export const getTimeLayout = (item, compact) => {
     : year >= 2015
       ? 25 + (2021 - year) * 1.33
       : 33 + Math.max(0, Math.min(1, (2015 - year) / 5)) * 8;
-  const angle = getTimeAngle(item, compact) ?? Math.atan2((item.y-centerY)/34,(item.x-centerX)/44);
+  const bearing = getTimeAngle(item, compact) ?? Math.atan2((item.y-centerY)/34,(item.x-centerX)/44);
+  const angle = bearing + angleOffset;
 
   return {
     x: centerX + Math.cos(angle) * radiusX,
     y: centerY + Math.sin(angle) * radiusY,
+    angle,
   };
 };

@@ -387,8 +387,10 @@ function makeMap(figure) {
   const items=mapItems, positions=items.map(()=>({x:0,y:0}));sceneNote(figure);
   const caption=(text,kind)=>{const node=document.createElement('span');node.className=kind;node.setAttribute('aria-hidden','true');node.textContent=text;host.append(node);return node;};
   const years=[2010,2015,2021,2026].map(year=>caption(year,'scene-year'));
-  const labelsById=new Map(['garage','early-career','ilmix','private-practice','optimal','running'].map(id=>{
-    const label=caption(typographUiText(byId.get(id).label),'scene-label');label.dataset.materialSurface='story-map-label';label.dataset.materialActive='always';surface(label);return [id,label];
+  const spatialLabels=['garage','a-house','private-practice','running','ilmix','early-career'];
+  const datedLabels=['garage','a-house','early-career','ilmix','private-practice','optimal'];
+  const labelsById=new Map([...new Set([...spatialLabels,...datedLabels])].map(id=>{
+    const label=caption(typographUiText(byId.get(id).label),'scene-label');label.dataset.pointLabel=id;label.dataset.materialSurface='story-map-label';label.dataset.materialActive='always';surface(label);return [id,label];
   })),labelMetrics=new Map();
 
   const satelliteSeeds=new Map(practiceGroups.flatMap(group=>group.projects.map((item,i)=>[item.id,{group,phase:group.phase+i*TAU/group.projects.length}])));let c,w=900,h=550,t=chrono?1:0,target=chrono?1:0,selected=null,pinned=false,elapsed=0;
@@ -402,6 +404,11 @@ function makeMap(figure) {
   const practice=canvas(),practicePlane=createPracticePlane(practice);practicePlane.sphere(.13);practicePlane.tracks(dark);practicePlane.paint();
   const select=(item,source)=>{if(source==='hover'&&pinned)return;selected=item.id;pinned=source!=='hover';readout(figure,item,target===1?item.timeLabel||'':'');draw(0);};
   const buttons=targetToolbar(host,items,()=>positions,select,false);
+  const novaIndex=items.findIndex(item=>item.id==='a-house');
+  const nova=document.createElement('span');
+  nova.className='scene-supernova';
+  nova.setAttribute('aria-hidden','true');
+  buttons[novaIndex].append(nova);
   const clearSelection=()=>{selected=null;pinned=false;buttons.forEach(b=>b.setAttribute('aria-pressed','false'));readout(figure,null);draw(0);};
   dismissSceneNote(figure,buttons,clearSelection);
   const nearest=e=>{const rect=host.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top;let index=-1,distance=25;positions.forEach((p,i)=>{if(t>.8&&!Number.isFinite(items[i].timeYear))return;const d=Math.hypot(p.x-x,p.y-y);if(d<distance){distance=d;index=i;}});return index;};
@@ -432,6 +439,7 @@ function makeMap(figure) {
   const radiusFor=(item,width)=>Math.max(2.5,Math.min(width/32,(item.size||12)*width/1800));
   function extentFor(item,width,progress){
     const r=radiusFor(item,width);
+    if(item.id==='a-house'){const radius=Math.max(13,r);return {x:radius,y:radius};}
     if(item.id==='garage')return {x:r*5.2,y:r*3};
     if(item.id==='private-practice')return {x:width*(.16*(1-progress)+.013*progress),y:width*(.12*(1-progress)+.013*progress)};
     if(item.id==='running')return {x:r*2.7,y:r*2.7};
@@ -494,6 +502,7 @@ function makeMap(figure) {
       ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.quadraticCurveTo((a.x+b.x)/2,(a.y+b.y)/2-12,b.x,b.y);ctx.stroke();
     }
     items.forEach((item,i)=>{
+      if(i===novaIndex)return; // Its native target carries the same artwork as the main map.
       const p=allPoints[i],major=labelsById.has(item.id),active=selected===item.id||item.parent===selected||selectedItem?.parent===item.id||item.relatedTo?.includes(selected);
       const r=radiusFor(item,width);
       ctx.save();ctx.globalAlpha=(major?1:.55+.45*levels[i])*(Number.isFinite(item.timeYear)?1:1-progress);
@@ -512,7 +521,7 @@ function makeMap(figure) {
       else {ctx.strokeStyle=ink(d);ctx.lineWidth=1;ctx.beginPath();ctx.arc(p.x,p.y,Math.max(3,r*.65),0,TAU);ctx.stroke();ctx.fillStyle=ink(d);ctx.beginPath();ctx.arc(p.x,p.y,1.3,0,TAU);ctx.fill();}
       ctx.restore();
     });
-    const labels=progress>.5?['garage','early-career','ilmix','private-practice','optimal']:['garage','private-practice','running','ilmix','early-career'];
+    const labels=progress>.5?datedLabels:spatialLabels;
     labelsById.forEach(label=>{surface(label).visible=false;label.style.opacity=0;});
     const yearSize=labelMetrics.get('year');
     const occupied=progress>.25&&yearSize?[1,.85,.64,.46].map(r=>({x:center.x-12-yearSize.w,y:center.y-height*.43*r-8-yearSize.h,w:yearSize.w,h:yearSize.h})):[];
@@ -548,7 +557,7 @@ function makeMap(figure) {
     edges.forEach(edge=>{edge.level=ease(edge.level,items[edge.from].id===selected||items[edge.to].id===selected);});
     paint(c,w,h,dark,t,positions);syncSceneSurfaces(host);
   }
-  return {draw,resize(){if(host.clientWidth<1||host.clientHeight<1)return;w=host.clientWidth;h=host.clientHeight;syncSceneSurfaces(host);labelsById.forEach((label,id)=>labelMetrics.set(id,{w:label.offsetWidth,h:label.offsetHeight}));arrange();years[0].hidden=false;labelMetrics.set('year',{w:years[0].offsetWidth,h:years[0].offsetHeight});c=contextFor(field,w,h);draw(0);},theme(){personalInk=getComputedStyle(root).getPropertyValue('--muted').trim();practicePlane.tracks(dark);practicePlane.paint();draw(0);},motion(){if(!motion){t=target;draw(0);}}};
+  return {draw,resize(){if(host.clientWidth<1||host.clientHeight<1)return;w=host.clientWidth;h=host.clientHeight;nova.style.setProperty('--scene-supernova-size',2*extentFor(items[novaIndex],w,0).x+'px');syncSceneSurfaces(host);labelsById.forEach((label,id)=>labelMetrics.set(id,{w:label.offsetWidth,h:label.offsetHeight}));arrange();years[0].hidden=false;labelMetrics.set('year',{w:years[0].offsetWidth,h:years[0].offsetHeight});c=contextFor(field,w,h);draw(0);},theme(){personalInk=getComputedStyle(root).getPropertyValue('--muted').trim();practicePlane.tracks(dark);practicePlane.paint();draw(0);},motion(){if(!motion){t=target;draw(0);}}};
 }
 
 function mount(figure){

@@ -85,7 +85,12 @@ async function checkFamilies(page){
  for(const sceneId of ['scene-geography','scene-time']){
   const scene=page.locator('#'+sceneId);await scene.scrollIntoViewIfNeeded();
   const reference=await scene.locator('.scene-label').first().evaluate(e=>{const s=getComputedStyle(e);return {font:s.font,padding:s.padding};});
-  for(const id of ['principle-wings','principle-language','youtube']){
+  const nova=scene.locator('button[data-point="a-house"] .scene-supernova');
+  const artwork=element=>['','::before'].map(pseudo=>getComputedStyle(element,pseudo||null).backgroundImage);
+  assert.deepEqual(await nova.evaluate(artwork),await page.locator('[data-map-id="a-house"] .map-node__glyph').evaluate(artwork),
+   'The main and explanatory maps show the same core and silver shell in the current theme');
+  assert.equal(await nova.evaluate(element=>getComputedStyle(element,'::after').animationName),'none','Reduced motion shows the resting star');
+  for(const id of ['a-house','principle-wings','principle-language','youtube']){
    await scene.locator(`button[data-point="${id}"]`).focus();
    const caption=await scene.evaluate(async(e,id)=>{
     await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
@@ -110,18 +115,30 @@ async function checkFamilies(page){
    .filter(item=>{const q=center(item.id);return Math.abs(q.x-p.x)<w*.15+4&&Math.abs(q.y-p.y)<w*.105+4;}).map(item=>({id:item.id,relative:{x:center(item.id).x-p.x,y:center(item.id).y-p.y},scene:{w,h:scene.clientHeight}}));
  });
  assert.deepEqual(failures,[],'Foreign families stay outside the full private-practice orbits');
- if(page.viewportSize().width>=390)assert.equal(await page.locator('#scene-time .scene-label').evaluateAll(labels=>labels.filter(e=>+getComputedStyle(e).opacity>.9).length),5,'All principal captions remain visible in the spatial scene');
+ if(page.viewportSize().width>=390)assert.equal(await page.locator('#scene-time .scene-label').evaluateAll(labels=>labels.filter(e=>+getComputedStyle(e).opacity>.9).length),6,'All principal captions, including A–House, remain visible in the spatial scene');
  await page.locator('[data-layout="time"]').check();
  const remote=await page.locator('#scene-time').evaluate(scene=>{
-  const ids=['garage','early-career','ilmix','private-practice','optimal','running'];
-  return [...scene.querySelectorAll('.scene-label')].flatMap((label,i)=>{
+  return [...scene.querySelectorAll('.scene-label')].flatMap(label=>{
+   const id=label.dataset.pointLabel;
    if(+getComputedStyle(label).opacity<.9)return [];
-   const a=label.getBoundingClientRect(),b=scene.querySelector(`[data-point="${ids[i]}"]`).getBoundingClientRect(),x=b.x+b.width/2,y=b.y+b.height/2;
+   const a=label.getBoundingClientRect(),b=scene.querySelector(`[data-point="${id}"]`).getBoundingClientRect(),x=b.x+b.width/2,y=b.y+b.height/2;
    const gap=Math.hypot(Math.max(a.x-x,0,x-a.right),Math.max(a.y-y,0,y-a.bottom));
-   return gap>(ids[i]==='garage'?scene.clientWidth*.12+30:scene.clientWidth*.035+30)?[{id:ids[i],gap}]:[];
+   return gap>(id==='garage'?scene.clientWidth*.12+30:scene.clientWidth*.035+30)?[{id,gap}]:[];
   });
  });
  assert.deepEqual(remote,[],'Captions remain close to their own visible object, including the glow');
+ const time=page.locator('#scene-time');
+ const novaLabel=time.locator('[data-point-label="a-house"]');
+ assert.equal(await novaLabel.evaluate(label=>Number(getComputedStyle(label).opacity)),1,'The 2026 star is named at rest');
+ for(const id of ['a-house','tarski']){
+  const target=time.locator('button[data-point="'+id+'"]');
+  await target.evaluate(button=>button.scrollIntoView({block:'center',inline:'nearest'}));
+  const box=await target.boundingBox();
+  await page.mouse.click(box.x+box.width/2,box.y+box.height/2);
+  const link=time.locator('.scene-readout.is-visible a');
+  assert.equal(new URL(await link.getAttribute('href')).searchParams.get('point'),id,'The center of each 2026 point selects its own card');
+  await link.press('Escape');
+ }
 }
 try{
  for(const width of [1440,390]){
