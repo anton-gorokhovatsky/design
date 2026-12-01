@@ -1,21 +1,21 @@
-// Monthly audience snapshot: unique visitors, 1-31 October 2026.
+// Monthly audience snapshot: visitors, November 2026.
 // Refresh on each month's first day using the complete previous calendar month.
 // Metrica and Tilda monthly reports; source limits: docs/practice-audience.md.
 // Missing counters use the measured median, explicitly approved by the author.
 // These are relative weights, not live analytics and not a quality ranking.
-export const audiencePeriod = { start: '2026-10-01', end: '2026-10-31' };
+export const audiencePeriod = { start: '2026-11-01', end: '2026-11-30' };
 export const neutralAudienceProjects = ['dd-camp'];
 export const audienceWeights = {
-  'ks-fish': 0.490988530857,
-  'eleven': 0.072091753140,
-  'herman': 0.017476788640,
-  'tarski': 0.051338066630,
-  'hotline-camp': 0.046968869470,
-  'krainiuk': 0.113052976516,
-  'shirokostup': 0.001092299290,
-  'dusty': 0.128345166576,
-  'dd-camp': 0.051338066630,
-  'doronin': 0.027307482250,
+  'ks-fish': 0.536173338230,
+  'eleven': 0.149467499082,
+  'herman': 0.014322438487,
+  'tarski': 0.024237972824,
+  'hotline-camp': 0.013955196474,
+  'krainiuk': 0.043701799486,
+  'shirokostup': 0.001101726037,
+  'dusty': 0.111641571796,
+  'dd-camp': 0.043701799486,
+  'doronin': 0.061696658098,
 };
 
 // Every project has a base mass; monthly audience adds a gentle logarithmic share.
