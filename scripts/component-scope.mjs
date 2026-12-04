@@ -350,6 +350,12 @@ const isMenuFooterSpacing = (before, after) => {
 // while the picker clips one shared outer contour. Other declarations stay owned
 // by their existing component or require full coverage.
 const surfacePresentationRules = [
+  [
+    ["@container map-viewport (max-width: 900px)"],
+    ".focused-home .map-nodes",
+    { "overflow-y": ["clip"] },
+    ["check:map-routes", "check:first-visit"],
+  ],
   [["@container map-viewport (max-width: 900px)"],'.content-panel[data-view="work"]',{"--panel-bottom":["var(--window-edge)"]},["check:first-visit"]],
   [["@container map-viewport (min-width:901px)"],".content-panel img.work-row__preview",{"width":["min(100%,20rem,30cqh)","min(100%,22rem,35cqh)"]},["check:first-visit"]],
   [[],".map-surface:is(.has-constellation-nav,.has-command-focus) :is(.site-header,.whoop-field)",{"opacity":[".16"],"filter":["blur(3px)"],"pointer-events":["none"]},["check:header","check:command-placement","check:accessibility"]],

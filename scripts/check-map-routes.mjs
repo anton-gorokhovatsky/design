@@ -238,6 +238,10 @@ try {
       assert.deepEqual(state.satelliteOverlaps, [], 'Moving satellites never cover introductory captions');
     };
     await checkCaptions();
+    if (viewport.height === 740) {
+      const scrollRange = await page.locator('.focused-home').evaluate(home => home.scrollHeight - home.clientHeight);
+      assert.equal(scrollRange, 0, 'Glyph canvas overflow does not scroll the introductory map when its content fits');
+    }
     const detachedCaptions = await page.locator('.focused-home .direction-landmark').evaluateAll(labels =>
       labels.filter(label => getComputedStyle(label).visibility !== 'hidden').flatMap(label => {
         const caption = label.getBoundingClientRect();

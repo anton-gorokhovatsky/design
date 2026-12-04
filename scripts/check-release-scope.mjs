@@ -1375,6 +1375,17 @@ for (const after of [
   sceneGuardCssAfter + '\n.map-grid {opacity:0}',
 ]) scoped('styles.css', sceneGuardCssBefore, after, 'full');
 
+// Clip only the decorative layer of the compact map.
+const compactMapClip = '.focused-home .map-nodes { overflow-y: clip; }';
+const compactMapAnchor = '.focused-home .map-node { transition: opacity 180ms var(--motion-enter); }';
+const compactMapCss = sceneGuardCssBefore.replace(compactMapAnchor, compactMapAnchor + '\n' + compactMapClip);
+scoped('styles.css', sceneGuardCssBefore, compactMapCss, 'components', sceneRestoreChecks);
+for (const after of [
+  sceneGuardCssBefore + '\n' + compactMapClip,
+  compactMapCss.replace(compactMapClip, compactMapClip.replace('overflow-y: clip', 'overflow-y: hidden')),
+  compactMapCss.replace(compactMapClip, compactMapClip.replace('.focused-home ', '')),
+]) scoped('styles.css', sceneGuardCssBefore, after, 'full');
+
 // Project-caption placement owns no physics, picker or dependency changes.
 const captionBefore = 'function paint(){const labelRoot=label.offsetParent;if(labelRoot){label.style.top="0px";}drawSphere();}';
 const captionAfter = "const captionObstacle={entry:doc.querySelector('.overview-entry'),key:'',rect:null,pane:null,label:null};function paint(){const labelRoot=label.offsetParent;if(labelRoot){label.style.top='12px';}drawSphere();}";

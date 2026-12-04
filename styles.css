@@ -10042,6 +10042,8 @@ position: relative; inset: auto; margin: -8px -8px var(--space-4);
 .focused-home .map-camera, .focused-home .map-labels { inset: 0; transform: none; }
 .focused-home .map-camera { perspective: none; transition: none; }
 .focused-home :is(.map-nodes, .map-links) { transform: none; }
+/* Projected glyph canvases stay inside the field's vertical scroll bounds. */
+.focused-home .map-nodes { overflow-y: clip; }
 .focused-home :is(.origin-marker, .map-axis-label, .map-depth-grid, .map-specks) { display: none; }
 .focused-home .map-node:not([data-focused-home-point]) { display: none; }
 /* iOS: composite each moving node with its filtered artwork. */
