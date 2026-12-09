@@ -82,7 +82,8 @@ export const browserMatrix = (mode, components = []) => {
   }
   const selected = new Set(mode === "full" ? checkIds : components.flatMap((id) => componentCoverage[id]));
   const include = [];
-  const add = (browser, name, checks, scenario = "", runner = browser === "webkit" ? "macos-15" : "ubuntu-latest") => {
+  const webkitRunner = mode === "components" && components.includes("overview") ? "macos-26" : "macos-15";
+  const add = (browser, name, checks, scenario = "", runner = browser === "webkit" ? webkitRunner : "ubuntu-latest") => {
     if (checks.length) include.push({ browser, artifact: `${browser}-${name}`, checks: checks.join(","), scenario, runner });
   };
   for (const browser of ["chromium", "webkit"]) {
