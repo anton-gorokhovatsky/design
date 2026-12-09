@@ -82,9 +82,15 @@ export const browserMatrix = (mode, components = []) => {
   }
   const selected = new Set(mode === "full" ? checkIds : components.flatMap((id) => componentCoverage[id]));
   const include = [];
-  // Use the Intel queue for scoped overview checks when hosted ARM runners are scarce.
-  const webkitRunner = mode === "components" && components.includes("overview") ? "macos-26-intel" : "macos-15";
-  const add = (browser, name, checks, scenario = "", runner = browser === "webkit" ? webkitRunner : "ubuntu-latest") => {
+  const scopedOverview = mode === "components" && components.includes("overview");
+  const runnerFor = (browser, name) => {
+    if (browser === "chromium") return "ubuntu-latest";
+    if (!scopedOverview) return "macos-15";
+    // Reading and accessibility capture need the performance of Apple silicon.
+    if (name === "reading" || name === "interface") return "macos-26";
+    return "macos-26-intel";
+  };
+  const add = (browser, name, checks, scenario = "", runner = runnerFor(browser, name)) => {
     if (checks.length) include.push({ browser, artifact: `${browser}-${name}`, checks: checks.join(","), scenario, runner });
   };
   for (const browser of ["chromium", "webkit"]) {

@@ -1816,9 +1816,18 @@ for (const owner of ['signature', 'checks']) {
 assert(fullMatrix.filter(row => row.browser === 'webkit' && row.checks !== 'signature').every(row => row.runner === 'macos-15'), 'Portfolio WebKit retains native media coverage');
 const overviewMatrix = browserMatrix("components", ["overview"]).include;
 assert.deepEqual(
-  overviewMatrix.filter(job => job.browser === "webkit").map(job => [job.checks, job.runner]),
-  overviewMatrix.filter(job => job.browser === "chromium").map(job => [job.checks, "macos-26-intel"]),
-  "Scoped overview release switches pools with the same checks in both browsers",
+  overviewMatrix.filter(job => job.browser === "webkit").map(job => [job.artifact, job.runner]),
+  [
+    ["webkit-reading", "macos-26"],
+    ["webkit-interface", "macos-26"],
+    ["webkit-map", "macos-26-intel"],
+    ["webkit-motion", "macos-26-intel"],
+  ],
+);
+assert.deepEqual(
+  overviewMatrix.filter(job => job.browser === "webkit").map(job => job.checks),
+  overviewMatrix.filter(job => job.browser === "chromium").map(job => job.checks),
+  "Scoped overview release retains the same checks in both browsers",
 );
 const isolatedDirectory = mkdtempSync(join(tmpdir(), 'signature-release-scope-'));
 try {

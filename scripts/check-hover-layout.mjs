@@ -33,6 +33,7 @@ try {
   {
     const page = await browser.newPage({ viewport: { width: 1512, height: 862 }, colorScheme: "light", reducedMotion: "no-preference" });
     page.setDefaultTimeout(10000);
+    page.setDefaultNavigationTimeout(45_000);
     page.on("pageerror", error => errors.push(error.message));
     const loadMap = async (url) => {
       // The scenario needs working controls and settled geometry, not the
