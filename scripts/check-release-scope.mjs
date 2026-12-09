@@ -1817,7 +1817,7 @@ assert(fullMatrix.filter(row => row.browser === 'webkit' && row.checks !== 'sign
 const overviewMatrix = browserMatrix("components", ["overview"]).include;
 assert.deepEqual(
   overviewMatrix.filter(job => job.browser === "webkit").map(job => [job.checks, job.runner]),
-  overviewMatrix.filter(job => job.browser === "chromium").map(job => [job.checks, "macos-26"]),
+  overviewMatrix.filter(job => job.browser === "chromium").map(job => [job.checks, "macos-26-intel"]),
   "Scoped overview release switches pools with the same checks in both browsers",
 );
 const isolatedDirectory = mkdtempSync(join(tmpdir(), 'signature-release-scope-'));
