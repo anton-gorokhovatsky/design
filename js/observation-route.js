@@ -23,10 +23,9 @@ const observationSteps = [
   { id: "ks-fish", itemId: "ks-fish", duration: 26000,
     description: "Рыбная лавка капитана Селёдкина знакомит с Олегом Гугунавой ещё до первого визита. Каталог помогает выбрать рыбу и перейти к заказу, а «Судовой журнал» сохраняет фотографии и рассказы владельца. Его голос остаётся частью сайта — за ассортиментом виден сам человек." },
   {
-    id: "contact", kind: "СВЯЗАТЬСЯ", title: "Связаться",
-    meta: "МОСКВА / УДАЛЁННО / ПОЧТА",
-    get description() { return document.querySelector("[data-contact-message]").textContent.trim(); },
-    href: "mailto:anton@gorokhovatsky.tech", x: 50, y: 54,
+    id: "a-house", itemId: "a-house", title: "Сейчас работаю в A–House", meta: "",
+    contact: true,
+    description: "Вместе с командой проектирую и собираю новый сайт для всего A–House. На нём нужно показать жизнь двух Домов, выставки и встречи, школу, издательство, архитектурный справочник и клуб. Продумываю общую структуру и множество деталей — как из афиши попасть на лекцию, рассмотреть книгу A–Press или подать заявку в клуб.",
   },
 ];
 
@@ -39,9 +38,27 @@ const createObservationRoute = ({
   let exitHandler = null;
   const setExitHandler = handler => { exitHandler = handler; };
   const inspector = document.querySelector("[data-map-inspector]");
+  const camera = signalField.querySelector(".map-camera");
+  const compact = pane.media("(max-width: 900px)");
+  const caseLink = inspector.querySelector("[data-map-link]");
   const controls = find("controls"), progress = find("progress"), status = find("status");
   const previous = find("previous"), playback = find("pause"), next = find("next");
   const indexMenu = find("index"), indexList = find("steps"), playbackState = find("playback-state");
+  const contactLink = document.createElement("a");
+  contactLink.className = "map-readout__destination text-link observation-contact";
+  contactLink.href = "#contact";
+  contactLink.dataset.openPanel = "contact";
+  contactLink.textContent = "Связаться";
+  contactLink.hidden = true;
+  playbackState.before(contactLink);
+  const showContactLink = visible => {
+    if (visible) caseLink.hidden = true;
+    else if (!contactLink.hidden) caseLink.hidden = !caseLink.hasAttribute("href");
+    contactLink.hidden = !visible;
+    playbackState.hidden = visible;
+    inspector.classList.toggle("observation-finale", visible);
+    signalField.classList.toggle("observation-finale", visible);
+  };
   const titleOf = step => step.title || mapItems.find(item => item.id === step.itemId).title;
   let active = false, paused = false, stepIndex = 0, timer = 0, deadline = 0, remaining = 0;
 
@@ -95,18 +112,58 @@ const createObservationRoute = ({
       renderStep(stepIndex + 1);
     }, remaining);
   };
+  const frameStep = step => {
+    const position = getStepPosition(step);
+    const x = Math.max(-5.2, Math.min(5.2, (50 - position.x) * 0.12));
+    const y = Math.max(-3.6, Math.min(3.6, (54 - position.y) * 0.09));
+    let offsetY = y + "%";
+    if (step.contact && compact.matches) {
+      const glyph = camera.querySelector(".map-node.is-selected .map-node__glyph");
+      if (glyph) {
+        const bounds = glyph.getBoundingClientRect();
+        // Subtract the current animation's translation before framing the star.
+        const transform = getComputedStyle(camera).transform;
+        const translatedY = new DOMMatrixReadOnly(transform === "none" ? undefined : transform).m42;
+        const availableY = inspector.getBoundingClientRect().top - bounds.height * .75;
+        offsetY = Math.round(Math.min(y * camera.offsetHeight / 100, availableY - (bounds.bottom - translatedY))) + "px";
+      }
+    }
+    signalField.style.setProperty("--observation-camera-x", x + "%");
+    signalField.style.setProperty("--observation-camera-y", offsetY);
+  };
+  let finalFrame = 0;
+  const syncFinalFrame = () => {
+    if (contactLink.hidden || finalFrame) return;
+    finalFrame = requestAnimationFrame(() => {
+      finalFrame = 0;
+      if (!contactLink.hidden) frameStep(observationSteps[stepIndex]);
+    });
+  };
+  const finalLayout = new ResizeObserver(syncFinalFrame);
+  finalLayout.observe(inspector);
+  finalLayout.observe(camera);
+  const finalPoint = camera.querySelector(`[data-map-id="${observationSteps.at(-1).itemId}"]`);
+  if (finalPoint) {
+    new MutationObserver(syncFinalFrame).observe(finalPoint, { attributes: true, attributeFilter: ["style"] });
+    finalPoint.addEventListener("transitionend", event => {
+      if (event.target === finalPoint && (event.propertyName === "top" || event.propertyName === "left")) syncFinalFrame();
+    });
+  }
+  camera.addEventListener("transitionend", event => {
+    if (event.target === camera && event.propertyName === "transform") syncFinalFrame();
+  });
+  compact.addEventListener("change", syncFinalFrame);
   function renderStep(index) {
     if (!active) return;
     clearTimer();
     stepIndex = Math.max(0, Math.min(observationSteps.length - 1, Number(index) || 0));
     const step = observationSteps[stepIndex];
     remaining = step.duration || 0;
-    const position = getStepPosition(step);
-    signalField.style.setProperty("--observation-camera-x", `${Math.max(-5.2, Math.min(5.2, (50 - position.x) * 0.12))}%`);
-    signalField.style.setProperty("--observation-camera-y", `${Math.max(-3.6, Math.min(3.6, (54 - position.y) * 0.09))}%`);
     renderShowcase(step);
     if (step.itemId) selectMapItem(step.itemId, { reveal: true, updateHistory: false, overview: step });
     else renderSyntheticStep(step);
+    showContactLink(Boolean(step.contact));
+    frameStep(step);
     updateControls();
     status.textContent = `Обзор работ: шаг ${stepIndex + 1} из ${observationSteps.length}. ${titleOf(step)}`;
     writeUrlState({ point: null, route: "observation", step: stepIndex + 1, view: null }, { replace: true });
@@ -122,6 +179,7 @@ const createObservationRoute = ({
     paused = false;
     controls.hidden = true;
     indexMenu.hidden = true;
+    showContactLink(false);
     delete signalField.dataset.observationActive;
     renderShowcase();
     for (const property of ["--observation-camera-x", "--observation-camera-y"]) signalField.style.removeProperty(property);
@@ -133,13 +191,16 @@ const createObservationRoute = ({
     setMapFilter("all", { updateHistory: false });
     hideMapPreview({ immediate: true });
     active = true;
-    paused = !autoplay || reducedMotion.matches || pane.media("(max-width: 900px)").matches;
+    paused = !autoplay || reducedMotion.matches || compact.matches;
     signalField.setAttribute("data-observation-active", "");
     controls.hidden = false;
     indexMenu.hidden = false;
     if (updateHistory) {
       trackPortfolioEvent("observation_start", { source });
       writeUrlState({ route: "observation", step: Number(step) + 1, point: null, view: null, filter: null, hash: "#map" });
+      history.replaceState({ ...history.state, overviewFromMap: source === "map" }, "");
+    } else if (history.state?.route === "observation" && typeof history.state.overviewFromMap === "boolean") {
+      document.body.toggleAttribute("data-overview-from-map", history.state.overviewFromMap);
     }
     renderStep(step);
   };

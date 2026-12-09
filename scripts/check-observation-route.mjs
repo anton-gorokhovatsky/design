@@ -76,6 +76,28 @@ try {
         const controls = await page.locator("[data-observation-controls]").boundingBox();
         assert.ok(controls.x >= 0 && controls.x + controls.width <= width + 1, "Route controls fit the viewport.");
         assert.ok(controls.y >= 0 && controls.y + controls.height <= height + 1, "Route controls remain outside the scrolling text.");
+        if (step === 9) {
+          const title = await page.locator("[data-map-title]").textContent();
+          assert.equal(title.replace(/\s+/g, " "), "Сейчас работаю в A–House");
+          assert.equal(await page.locator("[data-signal-field]").getAttribute("data-selected-id"), "a-house");
+          const contact = page.getByRole("link", { name: "Связаться", exact: true }).filter({ visible: true });
+          assert.equal(await contact.getAttribute("href"), "#contact");
+          const position = await contact.evaluate(link => {
+            const text = document.querySelector("[data-map-description]");
+            return link.closest("[data-observation-controls]") !== null
+              && Boolean(text.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING);
+          });
+          assert.equal(position, true, "The contact stays below the story and outside its scrollable text.");
+          const action = await contact.boundingBox();
+          assert.ok(action && action.y >= 0 && action.y + action.height <= height + 1);
+          if (name === "mobile" || name === "compact") {
+            await page.waitForFunction(() => {
+              const star = document.querySelector('.map-node[data-map-id="a-house"] .map-node__glyph').getBoundingClientRect();
+              const inspector = document.querySelector("[data-map-inspector]").getBoundingClientRect();
+              return star.top >= 0 && star.bottom + 4 <= inspector.top;
+            });
+          }
+        }
         if ([2, 3, 4, 7, 8, 9].includes(step)) {
           assert.ok(await page.locator("[data-map-inspector]").isVisible());
           assert.equal(await page.locator("[data-observation-title-card]").count(), 0);
@@ -120,6 +142,13 @@ try {
   await mapReader.waitForFunction(() => !document.querySelector('[data-observation-controls]').hidden);
   assert.equal(await progress(mapReader), '3 / 9');
   await mapReader.locator('[data-observation-steps]').selectOption('8');
+  await mapReader.locator(".observation-contact").click();
+  await mapReader.waitForFunction(() => document.querySelector("[data-content-panel].is-open")?.dataset.view === "contact");
+  assert.equal(new URL(mapReader.url()).hash, "#contact");
+  assert.equal(new URL(mapReader.url()).searchParams.has("route"), false);
+  await mapReader.goBack();
+  await mapReader.waitForFunction(() => document.querySelector("[data-observation-progress]").textContent === "9 / 9"
+    && !document.querySelector("[data-observation-controls]").hidden);
   assert.equal(await mapReader.locator('[data-observation-next]').getAttribute('aria-label'), 'К карте');
   await mapReader.locator('[data-observation-next]').click();
   await mapReader.waitForFunction(() => document.activeElement.matches('[data-start-map-observation]'));

@@ -9200,6 +9200,23 @@ max-height: calc(calc(var(--pane-vh) * 100) - var(--console-clearance, 100px) - 
 }
 .has-reading-frame .case-story > * { grid-row: auto; grid-column: auto; }
 .has-reading-frame .observation-preview { border-radius: var(--window-radius); corner-shape:var(--corner-card-shape); overflow: hidden; }
+.map-inspector .observation-contact {
+min-height: var(--control-target);
+margin: 0;
+}
+@container map-viewport (max-width: 900px) {
+.map-inspector.observation-finale:has(.observation-controls:not([hidden])) {
+top: auto;
+bottom: max(var(--window-edge), env(safe-area-inset-bottom));
+max-height: calc(calc(var(--pane-vh) * 100) - max(var(--window-edge), env(safe-area-inset-bottom)) - max(112px, env(safe-area-inset-top)));
+}
+html .practice-map.observation-finale[data-observation-active] .map-camera {
+transform: translate3d(var(--observation-camera-x, 0%), var(--observation-camera-y, 0%), 0) scale(1.025);
+}
+.practice-map.observation-finale .map-node.is-selected .map-node__glyph {
+scale: 1.35;
+}
+}
 .case-sheet:has(> .observation-controls) { flex-direction: column; }
 .case-sheet > .observation-controls {
 flex: 0 0 auto;
