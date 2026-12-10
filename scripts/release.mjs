@@ -5,7 +5,7 @@ import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { onlyHostedRunnerShortage, waitForQuality } from "./release-quality.mjs";
+import { waitForQuality } from "./release-quality.mjs";
 import { readPublishedVersion, prepareSiteVersion, verifyCandidateVersion } from "./release-version.mjs";
 import { onlyIndependentChecks, localScopeFor } from "./check-profiles.mjs";
 import { getPublicationAssets } from "./publication-assets.mjs";
@@ -38,7 +38,7 @@ const run = (
     label = `${command} ${args.join(" ")}`,
   } = {},
 ) => new Promise((resolveRun, rejectRun) => {
-  console.log(`\n→ ${label}`);
+  if (label) console.log(`\n→ ${label}`);
   const child = spawn(command, args, {
     cwd: projectRoot,
     env: process.env,
@@ -243,38 +243,55 @@ const publishedVersion = pendingCommit => readPublishedVersion({
   })).stdout),
   readHtml: async commit => (await run("git", ["show", `${commit}:index.html`], { capture: true })).stdout,
 });
+const fetchPublishedBaseline = () => run("git", ["fetch", "origin", "gh-pages:refs/remotes/origin/gh-pages"], {
+  label: "Read the published baseline before assembling the release",
+});
 const ensureMainCandidate = async commit => {
   const [remoteMain] = await readGitLines(["ls-remote", "origin", "refs/heads/main"]);
   if (remoteMain?.split(/\s+/)[0] !== commit) {
     throw new Error("main changed during verification; refusing to publish an older commit.");
   }
 };
-const retryRunnerShortage = async quality => {
-  const get = async path => JSON.parse((await run("gh", ["api", `repos/{owner}/{repo}/${path}?per_page=100`], {
-    capture: true, label: "Check whether GitHub allocated a runner",
-  })).stdout);
-  const attempt = await get(`actions/runs/${quality.databaseId}/attempts/${quality.attempt}/jobs`);
-  if (!await onlyHostedRunnerShortage(attempt, id => get(`check-runs/${id}/annotations`))) return false;
-  await ensureMainCandidate(quality.headSha);
-  // Requeue the workflow so cancelled workers, as well as the failed final job, must run.
-  await run("gh", ["run", "rerun", String(quality.databaseId)]);
-  return true;
-};
-const publishVerifiedCommit = async (commit, publicUrl, localRuntime) => {
-  await waitForQuality({ commit, retryRunnerShortage, readRuns: async () => {
-    const { stdout } = await run("gh", [
-      "run", "list", "--workflow", "quality.yml", "--branch", "main",
-      "--event", "push", "--commit", commit, "--limit", "10",
-      "--json", "databaseId,attempt,headSha,headBranch,event,workflowName,status,conclusion,url",
-    ], { capture: true, label: "Read Quality for the release commit" });
-    return JSON.parse(stdout);
-  } });
-  await ensureMainCandidate(commit);
+const readQualityApi = async path => JSON.parse((await run("gh", ["api", `repos/{owner}/{repo}/${path}`], {
+  capture: true, label: "",
+})).stdout);
+
+const publishVerifiedCommit = async (commit, publicUrl, localRuntime, plan, resume = false) => {
+  await waitForQuality({
+    commit,
+    resume,
+    matrix: plan.matrix.include,
+    readJobs: quality => readQualityApi(`actions/runs/${quality.databaseId}/attempts/${quality.attempt || 1}/jobs?per_page=100`),
+    readAnnotations: jobId => readQualityApi(`check-runs/${jobId}/annotations?per_page=100`),
+    cancelRun: async (quality, job) => {
+      await ensureMainCandidate(commit);
+      const current = await readQualityApi(`actions/jobs/${job.id}`);
+      if (current.status !== "queued" || current.runner_id || current.runner_name || current.steps?.length !== 0) return false;
+      await run("gh", ["run", "cancel", String(quality.databaseId)], { label: "Release the unassigned Mac request" });
+      return true;
+    },
+    retryRun: async (quality, job) => {
+      await ensureMainCandidate(commit);
+      await run("gh", ["run", "rerun", ...(job ? ["--job", String(job.id)] : [String(quality.databaseId)])]);
+    },
+    readRuns: async () => {
+      const { stdout } = await run("gh", [
+        "run", "list", "--workflow", "quality.yml", "--branch", "main",
+        "--event", "push", "--commit", commit, "--limit", "10",
+        "--json", "databaseId,attempt,headSha,headBranch,event,workflowName,status,conclusion,url",
+      ], { capture: true, label: "" });
+      return JSON.parse(stdout);
+    },
+  });
   const candidateHtml = (await run("git", ["show", `${commit}:index.html`], { capture: true })).stdout;
   verifyCandidateVersion(candidateHtml, commit, await publishedVersion(commit));
-  await run("git", ["push", "origin", `${commit}:refs/heads/gh-pages`], {
-    label: "Publish the exact Quality-approved commit",
-  });
+  await ensureMainCandidate(commit);
+  // The main refspec is a no-op on the expected SHA. If Git discovers a
+  // different main tip, its rejected lease also aborts the Pages update.
+  await run("git", [
+    "push", "--atomic", `--force-with-lease=refs/heads/main:${commit}`, "origin",
+    `${commit}:refs/heads/main`, `${commit}:refs/heads/gh-pages`,
+  ], { label: "Publish the exact Quality-approved commit" });
   await verifyRemoteBranches(commit);
   await verifyPublicRelease(publicUrl, commit, localRuntime);
 };
@@ -287,9 +304,10 @@ if (options.resume) {
     fail("--resume requires the exact current commit, a clean checkout, and no --file/--message.");
   }
   try {
+    await fetchPublishedBaseline();
     const plan = planRelease({ projectRoot, target: head });
     if (!onlyIndependentChecks(plan)) verifyRuntimeAssetVersions(projectRoot);
-    await publishVerifiedCommit(head, options.publicUrl, getLocalRuntimeAssets(plan));
+    await publishVerifiedCommit(head, options.publicUrl, getLocalRuntimeAssets(plan), plan, true);
     console.log(`\nRelease complete: ${head}`);
     process.exit(0);
   } catch (error) {
@@ -346,9 +364,7 @@ try {
 }
 
 try {
-  await run("git", ["fetch", "origin", "gh-pages:refs/remotes/origin/gh-pages"], {
-    label: "Read the published baseline before assembling the release",
-  });
+  await fetchPublishedBaseline();
   requireReleaseBase(planRelease({ projectRoot, target: "HEAD" }), options.includeUnpublished);
   const versionUpdate = prepareSiteVersion(projectRoot, await publishedVersion());
   console.log(`\nSite version: ${versionUpdate.version}`);
@@ -427,7 +443,7 @@ try {
   await run("git", ["push", "origin", `${commit}:refs/heads/main`], {
     label: "Send the candidate to Quality without changing production",
   });
-  await publishVerifiedCommit(commit, options.publicUrl, localRuntime);
+  await publishVerifiedCommit(commit, options.publicUrl, localRuntime, plan);
 
   console.log(`\nRelease complete: ${commit}`);
   console.log(options.publicUrl);

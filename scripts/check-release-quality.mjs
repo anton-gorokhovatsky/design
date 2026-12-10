@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { onlyHostedRunnerShortage, selectQualityRun, waitForQuality } from "./release-quality.mjs";
+import { selectQualityRun, unavailableHostedJobs, waitForQuality } from "./release-quality.mjs";
 
 const commit = "a".repeat(40);
 const green = {
@@ -30,32 +30,109 @@ await assert.rejects(check([[]]), /did not succeed/);
 await assert.rejects(check([[{ ...green, status: "in_progress", conclusion: "" }]]), /did not succeed/);
 await assert.rejects(check([[green]], { commit: "short" }), /full commit SHA/);
 await assert.rejects(check([[green]], { readRuns: async () => { throw new Error("GitHub unavailable"); } }), /GitHub unavailable/);
-const queued = {...green, attempt:1, status:"queued", conclusion:""};
-const unavailable = {...green, attempt:1, conclusion:"failure"};
-const recovered = {...green, attempt:2};
-const unassigned = {name:"browser-contracts (webkit-reading)",id:42,conclusion:"cancelled",runner_name:"",steps:[]};
-const aggregate = {name:"browser-contracts (webkit)",conclusion:"failure",steps:[
-  {name:"Set up job",conclusion:"success"},{name:"Require the selected checks",conclusion:"failure"},
-]};
-const jobs = [{name:"static-contracts",conclusion:"success"},unassigned,aggregate];
-const acquisition = {annotation_level:"failure",message:"The job was not acquired by Runner of type hosted even after multiple attempts"};
-const shortage = (rows, annotations=[acquisition]) => onlyHostedRunnerShortage(
-  {jobs:rows,total_count:rows.length}, async()=>annotations);
-assert.equal(await shortage(jobs),true);
-assert.equal(await shortage(jobs,[]),false);
-assert.equal(await shortage(jobs,[{...acquisition,message:"Test failed"}]),false);
-assert.equal(await shortage([...jobs,{...unassigned,runner_name:"GitHub Actions",steps:[{conclusion:"failure"}]}]),false);
-assert.equal(await shortage([jobs[0],aggregate]),false);
-assert.equal(await shortage([...jobs,{...aggregate,steps:[...aggregate.steps,{name:"Other check",conclusion:"failure"}]}]),false);
-assert.equal(await onlyHostedRunnerShortage({jobs,total_count:jobs.length+1},async()=>[acquisition]),false);
-let retries=0;
-assert.equal(await check([[queued],[queued],[unavailable],[unavailable],[recovered]],{
-  timeoutMs:undefined, intervalMs:20*60_000, retryRunnerShortage:async()=>{retries++;return true;},
-}),recovered,"One command survives 80 minutes in the queue, including the stale first-attempt result");
-assert.equal(retries,1);
-await assert.rejects(check([[unavailable],[{...unavailable,attempt:2}]],{retryRunnerShortage:async()=>true}),/gh-pages was not updated/);
-await assert.rejects(check([[unavailable]],{retryRunnerShortage:async()=>false}),/Quality failure/);
-console.log("PASS release barrier: exact SHA, main push, latest run, success only; fail closed on timeout/error.");
+const queued = { ...green, attempt: 1, status: "queued", conclusion: "" };
+const unavailable = { ...green, attempt: 1, conclusion: "failure" };
+const recovered = { ...green, attempt: 2 };
+const staticCheck = { name: "static-contracts", status: "completed", conclusion: "success" };
+const chromiumCheck = { name: "browser-contracts (chromium-interface)", status: "completed", conclusion: "success" };
+const pendingJob = {
+  name: "browser-contracts (webkit-interface)", id: 42, status: "queued", conclusion: null,
+  created_at: new Date(0).toISOString(), runner_id: 0, runner_name: "", labels: ["macos-26"], steps: [],
+};
+const unassigned = { ...pendingJob, status: "completed", conclusion: "cancelled", completed_at: new Date(20).toISOString() };
+const aggregate = { name: "browser-contracts (webkit)", conclusion: "failure", steps: [
+  { name: "Set up job", conclusion: "success" }, { name: "Require the selected checks", conclusion: "failure" },
+] };
+const jobs = [staticCheck, chromiumCheck, unassigned, aggregate];
+const snapshot = (...rows) => ({ jobs: rows, total_count: rows.length });
+const acquisition = { annotation_level: "failure", message: "The job was not acquired by Runner of type hosted even after multiple attempts" };
+const matrix = [
+  { browser: "chromium", artifact: "chromium-interface", runner: "ubuntu-latest" },
+  { browser: "webkit", artifact: "webkit-interface", runner: "macos-26", retryRunner: "macos-26-intel" },
+];
+const shortage = (rows, annotations = [acquisition]) => unavailableHostedJobs(snapshot(...rows), matrix, async () => annotations);
+assert.deepEqual(await shortage(jobs), [unassigned]);
+assert.deepEqual(await shortage(jobs, []), []);
+assert.deepEqual(await shortage(jobs, [{ ...acquisition, message: "Test failed" }]), []);
+assert.deepEqual(await shortage(jobs, [acquisition, { annotation_level: "warning", message: "Other message" }]), [unassigned]);
+assert.deepEqual(await shortage([...jobs, { ...unassigned, runner_name: "GitHub Actions", steps: [{ conclusion: "failure" }] }]), []);
+assert.deepEqual(await shortage([staticCheck, aggregate]), []);
+assert.deepEqual(await shortage([staticCheck, unassigned, aggregate]), [], "A runner error cannot excuse a missing matrix row");
+assert.deepEqual(await shortage([...jobs, { ...aggregate, steps: [...aggregate.steps, { name: "Other check", conclusion: "failure" }] }]), []);
+assert.deepEqual(await unavailableHostedJobs({ jobs, total_count: jobs.length + 1 }, matrix, async () => [acquisition]), []);
+
+const naturalActions = [];
+const retryOptions = {
+  matrix,
+  readJobs: async () => snapshot(...jobs),
+  readAnnotations: async () => [acquisition],
+  retryRun: async (run, job) => { naturalActions.push([run.databaseId, job?.id]); },
+};
+assert.equal(await check([[unavailable], [unavailable], [recovered]], retryOptions), recovered);
+assert.deepEqual(naturalActions, [[10, 42]], "Retry one failed allocation on the same workflow and ignore an API-stale result");
+naturalActions.length = 0;
+const otherMissing = { ...unassigned, name: "browser-contracts (webkit-reading)", id: 43 };
+await check([[unavailable], [recovered]], {
+  ...retryOptions, readJobs: async () => snapshot(...jobs, otherMissing),
+  matrix: [...matrix, { browser: "webkit", artifact: "webkit-reading", runner: "macos-26", retryRunner: "macos-26-intel" }],
+});
+assert.deepEqual(naturalActions, [[10, undefined]], "Retain the existing recovery path for several unassigned jobs");
+await assert.rejects(check([[unavailable], [{ ...unavailable, attempt: 2 }]], { ...retryOptions, timeoutMs: 40 }), /gh-pages was not updated/);
+await assert.rejects(check([[unavailable]], { ...retryOptions, readAnnotations: async () => [] }), /Quality failure/);
+
+const cancelled = { ...unavailable, conclusion: "cancelled" };
+const pendingAlternate = { ...queued, attempt: 2 };
+const alternateJob = { ...pendingJob, id: 99, created_at: new Date(50).toISOString(), labels: ["macos-26-intel"] };
+const actions = [];
+const queueOptions = {
+  matrix, timeoutMs: 100, primaryQueueMs: 20, alternateQueueMs: 50,
+  readJobs: async run => {
+    if (run.status === "completed") return snapshot(...jobs);
+    return snapshot(staticCheck, chromiumCheck, run.attempt === 2 ? alternateJob : pendingJob);
+  },
+  cancelRun: async (run, job) => { actions.push(["cancel", run.databaseId, job.id]); return true; },
+  retryRun: async (run, job) => { actions.push(["retry", run.databaseId, job?.id]); },
+};
+assert.equal(await check([[queued], [queued], [queued], [cancelled], [cancelled], [pendingAlternate], [recovered]], queueOptions), recovered);
+assert.deepEqual(actions, [["cancel", 10, 42], ["retry", 10, 42]], "Cancel an old allocation and rerun only its job");
+actions.length = 0;
+await assert.rejects(check([[cancelled]], queueOptions), /Quality cancelled/);
+assert.deepEqual(actions, [], "External cancellation does not resurrect a release by itself");
+assert.equal(await check([[cancelled], [recovered]], { ...queueOptions, resume: true }), recovered);
+assert.deepEqual(actions, [["retry", 10, 42]], "Explicit resume can recover an interrupted cancellation");
+actions.length = 0;
+let jobReadsAfterCancellation = 0;
+assert.equal(await check([[cancelled], [cancelled], [recovered]], {
+  ...queueOptions, resume: true,
+  readJobs: async () => ++jobReadsAfterCancellation === 1
+    ? snapshot(staticCheck, chromiumCheck, pendingJob) : snapshot(...jobs),
+}), recovered);
+assert.deepEqual(actions, [["retry", 10, 42]], "Re-read a stale job listing once after the run reports cancellation");
+actions.length = 0;
+
+for (const unsafe of [
+  snapshot(staticCheck, pendingJob),
+  snapshot(staticCheck, { ...chromiumCheck, conclusion: "failure" }, pendingJob),
+  snapshot(staticCheck, chromiumCheck, { ...pendingJob, runner_id: 123 }),
+  snapshot(staticCheck, chromiumCheck, { ...pendingJob, runner_name: "GitHub Actions" }),
+  snapshot(staticCheck, chromiumCheck, { ...pendingJob, steps: [{ name: "Set up job" }] }),
+  snapshot(staticCheck, chromiumCheck, { ...pendingJob, labels: ["ubuntu-latest"] }),
+  snapshot(staticCheck, chromiumCheck, { ...pendingJob, status: "waiting" }),
+  snapshot(staticCheck, chromiumCheck, { ...pendingJob, created_at: "unknown" }),
+  { ...snapshot(staticCheck, chromiumCheck, pendingJob), total_count: 4 },
+]) {
+  await assert.rejects(check([[queued]], { ...queueOptions, readJobs: async () => unsafe }), /did not succeed/);
+}
+assert.deepEqual(actions, [], "Incomplete listings, active checks and non-Mac jobs cannot be cancelled");
+await assert.rejects(check([[queued], [queued], [queued], [cancelled]], {
+  ...queueOptions,
+  readJobs: async run => run.status === "completed" ? snapshot(staticCheck, chromiumCheck, { ...unassigned, runner_id: 123 }) : snapshot(staticCheck, chromiumCheck, pendingJob),
+}), /Quality cancelled/);
+assert.deepEqual(actions, [["cancel", 10, 42]], "Assignment racing with cancellation cannot be mistaken for a missing runner");
+actions.length = 0;
+await assert.rejects(check([[pendingAlternate]], { ...queueOptions, timeoutMs: 120 }), /alternate queue.*remains queued.*gh-pages was not updated/);
+assert.deepEqual(actions, [], "Leave the alternate attempt running in GitHub and bound the local wait");
+console.log("PASS release barrier: exact SHA, preserved green jobs, bounded native WebKit queue recovery, and success required for Pages.");
 
 // Number only confirmed Pages publications; failed candidates and retries do
 // not consume a number. Keep these with the existing publication barrier tests.

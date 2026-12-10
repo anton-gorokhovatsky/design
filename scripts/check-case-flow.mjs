@@ -79,7 +79,7 @@ for(const engine of [process.argv[2]||'chromium']) {
   let page=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:'reduce'});
   page.setDefaultTimeout(5000);
   // Cold browser/document startup in CI is separate from UI response time.
-  page.setDefaultNavigationTimeout(15000);
+  page.setDefaultNavigationTimeout(45_000);
   const result={engine,status:'PASS',errors:[],cases:[]};
   page.on('pageerror',error=>result.errors.push(error.message));
   try {
@@ -215,7 +215,7 @@ for(const engine of [process.argv[2]||'chromium']) {
     await page.close();
     page=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:'reduce'});
     page.setDefaultTimeout(5000);
-    page.setDefaultNavigationTimeout(15000);
+    page.setDefaultNavigationTimeout(45_000);
     page.on('pageerror',error=>result.errors.push(error.message));
     // A managed route must not remain a native fragment target. WebKit can
     // otherwise pin the work scroller to its first row after a direct visit.

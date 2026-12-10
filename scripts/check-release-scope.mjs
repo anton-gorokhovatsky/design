@@ -1816,14 +1816,16 @@ for (const owner of ['signature', 'checks']) {
 assert(fullMatrix.filter(row => row.browser === 'webkit' && row.checks !== 'signature').every(row => row.runner === 'macos-15'), 'Portfolio WebKit retains native media coverage');
 const overviewMatrix = browserMatrix("components", ["overview"]).include;
 assert.deepEqual(
-  overviewMatrix.filter(job => job.browser === "webkit").map(job => [job.artifact, job.runner]),
+  overviewMatrix.filter(job => job.browser === "webkit").map(job => [job.artifact, job.runner, job.retryRunner]),
   [
-    ["webkit-reading", "macos-26"],
-    ["webkit-interface", "macos-26"],
-    ["webkit-map", "macos-26-intel"],
-    ["webkit-motion", "macos-26-intel"],
+    ["webkit-reading", "macos-26", "macos-26-intel"],
+    ["webkit-interface", "macos-26", "macos-26-intel"],
+    ["webkit-map", "macos-26-intel", "macos-26"],
+    ["webkit-motion", "macos-26-intel", "macos-26"],
   ],
 );
+assert(fullMatrix.every(row => row.runner === "macos-15" ? row.retryRunner === "macos-26-intel" : !row.retryRunner),
+  "Every native full-matrix scenario has a native fallback, and Linux jobs stay on Linux");
 assert.deepEqual(
   overviewMatrix.filter(job => job.browser === "webkit").map(job => job.checks),
   overviewMatrix.filter(job => job.browser === "chromium").map(job => job.checks),

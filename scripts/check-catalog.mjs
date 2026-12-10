@@ -91,7 +91,12 @@ export const browserMatrix = (mode, components = []) => {
     return "macos-26-intel";
   };
   const add = (browser, name, checks, scenario = "", runner = runnerFor(browser, name)) => {
-    if (checks.length) include.push({ browser, artifact: `${browser}-${name}`, checks: checks.join(","), scenario, runner });
+    if (!checks.length) return;
+    const job = { browser, artifact: `${browser}-${name}`, checks: checks.join(","), scenario, runner };
+    if (runner.startsWith("macos-")) {
+      job.retryRunner = runner === "macos-26-intel" ? "macos-26" : "macos-26-intel";
+    }
+    include.push(job);
   };
   for (const browser of ["chromium", "webkit"]) {
     if (selected.has("signature")) add(browser, "signature", ["signature"], "", "ubuntu-latest");

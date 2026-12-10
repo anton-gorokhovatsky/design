@@ -7,7 +7,7 @@ import { mapItems } from "../js/map-data.js";
 import { measureTextContrast as contrast, assertTextContrast, reviewIncomplete, readMapTargets } from "./accessibility-audit.mjs";
 
 const require = createRequire(import.meta.url);
-const { startStaticServer, declineAnalyticsNotice, watchAnalyticsRequests } = require("./browser-contracts.cjs");
+const { startStaticServer, declineAnalyticsNotice, watchAnalyticsRequests, whoopDayFixture } = require("./browser-contracts.cjs");
 const engine = process.argv[2] || "chromium";
 assert.ok(["chromium", "webkit"].includes(engine));
 const local = process.env.PORTFOLIO_A11Y_ORIGIN ? null : await startStaticServer({ projectRoot: process.cwd() });
@@ -78,6 +78,9 @@ try {
     const name = `${width}-${theme}`;
     try {
     await watchAnalyticsRequests(page, analyticsRequests);
+    // This audit needs the painted state of the existing fixture. Fulfill it
+    // directly so cold native browser startup cannot delay its loopback socket.
+    if (local) await page.route(`${origin}/__qa/whoop-day.json`, route => route.fulfill({ json: whoopDayFixture() }));
     await page.goto(origin, { waitUntil: "load" });
     await page.evaluate(() => document.fonts.ready);
     await page.waitForFunction(() => document.querySelector('[data-whoop-recovery]').textContent.includes('%'));

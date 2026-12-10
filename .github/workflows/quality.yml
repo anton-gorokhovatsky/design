@@ -53,7 +53,7 @@ jobs:
     if: needs.static-contracts.outputs.mode != 'copy'
     # Portfolio WebKit keeps native macOS media/compositing. The standalone
     # signature has no portfolio/media dependencies and uses Linux WebKit.
-    runs-on: ${{ matrix.runner }}
+    runs-on: ${{ github.run_attempt > 1 && matrix.retryRunner || matrix.runner }}
     timeout-minutes: 20
     strategy:
       fail-fast: false

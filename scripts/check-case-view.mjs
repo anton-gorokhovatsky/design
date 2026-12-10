@@ -29,7 +29,16 @@ for (const engine of [process.argv[2] || 'chromium']) {
       reducedMotion:'reduce', isMobile:width<=680, hasTouch:width<=680 });
     page.setDefaultTimeout(5000);
     // Match case-flow: cold document startup has its own budget; UI stays at 5s.
-    page.setDefaultNavigationTimeout(15000);
+    page.setDefaultNavigationTimeout(45_000);
+    const captureCorners = async () => {
+      // Allow native screenshot readback on Intel without widening UI waits.
+      page.setDefaultTimeout(15_000);
+      try {
+        return await readRenderedFrameCorners(page, '.case-sheet');
+      } finally {
+        page.setDefaultTimeout(5000);
+      }
+    };
     const mobileWebKit = engine==='webkit' && width<=680;
     const result = {engine,name,status:'PASS',errors:[],input:mobileWebKit?'programmatic scroll; mobile WebKit has no wheel support':'mouse wheel'};
     page.on('pageerror', e => result.errors.push(e.message));
@@ -146,7 +155,7 @@ for (const engine of [process.argv[2] || 'chromium']) {
       assert.ok(result.start.rounded,'The complete visible frame has four clipped round corners');
       // Accelerated video can hit-test outside its painted clip in Chromium too.
       // Compare rendered corner pixels instead of treating hit testing as the silhouette.
-      result.startCornerPixels=await readRenderedFrameCorners(page,'.case-sheet');
+      result.startCornerPixels=await captureCorners();
       assert.ok(result.startCornerPixels.every(delta=>delta<12),'Start corners show the background');
       if (width>900) assert.ok(Math.abs(result.start.media.y-result.start.sheet.y)<2,'Media and story share a top axis');
       else assert.ok(Math.abs(result.start.media.x-result.start.sheet.x)<2
@@ -164,7 +173,7 @@ for (const engine of [process.argv[2] || 'chromium']) {
       result.middle = await measure();
       assert.deepEqual(result.middle.sheet,result.start.sheet,'The outer frame stays stationary in the middle of a read');
       assert.ok(result.middle.rounded,'The stationary frame retains its rounded clipping');
-      result.cornerPixels = await readRenderedFrameCorners(page,'.case-sheet');
+      result.cornerPixels = await captureCorners();
       assert.ok(result.cornerPixels.every(delta=>delta<12), 'Rendered corners reveal the background; a rectangular fill must not cover them: '+result.cornerPixels);
       if (name==='desktop-light'||name==='mobile-dark') await page.screenshot({path:dir+engine+'-'+name+'-middle.jpg',type:'jpeg',quality:90});
       await scrollBy(12000);
@@ -172,7 +181,7 @@ for (const engine of [process.argv[2] || 'chromium']) {
       result.bottom = await measure();
       assert.deepEqual(result.bottom.sheet,result.start.sheet,'All four outer frame corners stay on screen at the end');
       assert.ok(result.bottom.rounded,'The rounded silhouette survives scrolling to the end');
-      result.bottomCornerPixels=await readRenderedFrameCorners(page,'.case-sheet');
+      result.bottomCornerPixels=await captureCorners();
       assert.ok(result.bottomCornerPixels.every(delta=>delta<12),'End corners show the background');
       if (result.start.total>result.start.client+2) assert.ok(result.bottom.top>0,'Input actually moved the content');
       const lastLink = await page.locator('.case-story .map-related__item').last().boundingBox();

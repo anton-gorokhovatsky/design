@@ -451,13 +451,21 @@ Production stays unchanged until the exact commit's GitHub Quality push run succ
 Only then does the script advance `gh-pages` and verify the public HTML and
 byte-identical runtime assets. Failed, cancelled, skipped or timed-out Quality
 runs cannot publish. In copy mode only the unrelated browser jobs are skipped;
-the static checks and final result must succeed. The release command waits up to
-two hours. It automatically requeues the first attempt once if GitHub confirms
-a hosted runner was never allocated and every other check passed or reported
-that missing worker. A failed browser test stops publication. If interrupted after commit,
-`node scripts/release.mjs --resume <full-SHA>`
-resumes this barrier from a clean checkout without a second commit
-or a blind rerun of Quality.
+the static checks and final result must succeed. When the only outstanding
+job is native WebKit and GitHub has left it unassigned for at least three
+minutes, the release command cancels that attempt and reruns the one job on
+the other macOS architecture. Its checks and the commit stay the same.
+GitHub retains the successful jobs and reruns the aggregate result. A single
+confirmed runner-allocation failure also gets a targeted retry. If several
+jobs have confirmed allocation failures, GitHub retries the workflow once.
+
+If the alternate WebKit job stays unassigned for five minutes after the other
+jobs pass, the command reports the queue and stops waiting. The job remains
+queued in GitHub. A failed browser test stops publication. After an interruption,
+`node scripts/release.mjs --resume <full-SHA>` continues the exact commit from a
+clean checkout. A completed cancellation with one never-assigned native job can
+resume the targeted retry. A finished release still requires a successful
+Quality run for that commit.
 
 Akt is self-hosted under the SIL Open Font License 1.1; the
 license is included at `assets/fonts/OFL-Akt.txt`.

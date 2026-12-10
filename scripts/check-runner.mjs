@@ -71,7 +71,7 @@ const mixedAssets = getPublicationAssets(root, { staticScope: 'static', componen
 assert(mixedAssets.html !== null);
 assert(mixedAssets.assets.some(a => a.path.startsWith('signature/') && !a.linked), 'Mixed releases verify the shared module without requiring its demo link in portfolio HTML');
 const workflow = readFileSync('.github/workflows/quality.yml', 'utf8');
-assert(workflow.includes('runs-on: ${{ matrix.runner }}'));
+assert(workflow.includes('runs-on: ${{ github.run_attempt > 1 && matrix.retryRunner || matrix.runner }}'));
 assert(workflow.includes('run: node scripts/check-project.mjs --scope=${{ matrix.browser }} --checks=${{ matrix.checks }}'));
 assert(workflow.includes('components|full) test "$BROWSER_RESULT" = success'));
 assert(workflow.includes('test "$STATIC_RESULT" = success'));
