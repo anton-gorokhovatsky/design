@@ -3,6 +3,7 @@ import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { chromium, webkit } from "playwright";
 import { mapItems } from "../js/map-data.js";
+import { checkHoverReel } from "./hover-reel-contract.mjs";
 
 const { startStaticServer, readMaterialAuditExpression, readRenderedFrameCorners, declineAnalyticsNotice } = createRequire(import.meta.url)("./browser-contracts.cjs");
 const engine = process.argv[2] || "chromium";
@@ -29,6 +30,8 @@ const inspect = () => {
     collisions, outside: frames.filter(r => r.left < -.5 || r.top < -.5 || r.right > innerWidth + .5 || r.bottom > innerHeight + .5) };
 };
 try {
+  await checkHoverReel(browser, origin, { screenshot: `${directory}/${engine}-collection-reel.png` });
+  console.log(`PASS ${engine}: collection reel stays above satellites and plays through pointer travel.`);
   // Closing a card or clicking the map background must not pin a focus preview.
   {
     const page = await browser.newPage({ viewport: { width: 1512, height: 862 }, colorScheme: "light", reducedMotion: "no-preference" });
@@ -227,7 +230,8 @@ try {
     await page.waitForFunction(() => !document.querySelector("[data-map-links][data-layout-pending]"));
     const initial = (await page.evaluate(inspect)).author;
     await page.keyboard.press('Tab');
-    for (const [index, item] of mapItems.filter(item => item.previewVideo).entries()) {
+    const reels = mapItems.filter(item => item.previewVideo);
+    for (const [index, item] of reels.entries()) {
       const target = page.locator(`[data-map-id="${item.id}"]`);
       if (width <= 900 && item.parent === 'private-practice') {
         assert.equal(await target.getAttribute('inert'), '', 'Touch satellites are decorative; the picker owns selection.');
@@ -235,10 +239,30 @@ try {
           'Every decorative satellite has its project in the touch picker.');
         continue;
       }
+      if (item.parent === "private-practice" && reels[index - 1]?.parent !== "private-practice") {
+        // Leave the reel before testing the separate orbit controls. The
+        // frames now intentionally intercept the pointer above these points.
+        await page.mouse.move(0, 0);
+        await page.keyboard.press("Escape");
+        await page.waitForFunction(() => !document.querySelector("[data-map-preview]").classList.contains("is-visible"));
+      }
       if (index % 2) {
         await target.focus();
         assert.equal(await target.evaluate(element => element.matches(':focus-visible')), true, 'The keyboard branch uses visible keyboard focus.');
-      } else await target.hover();
+      } else {
+        const coveredByReel = await target.evaluate(element => {
+          const { x, y, width, height } = element.getBoundingClientRect();
+          return Boolean(document.elementFromPoint(x + width / 2, y + height / 2)?.closest(".map-hover-preview.is-visible"));
+        });
+        if (coveredByReel) {
+          // A person closes the foreground reel before reaching a covered
+          // point. Do that before Playwright has a chance to scroll the map.
+          await page.mouse.move(0, 0);
+          await page.keyboard.press("Escape");
+          await page.waitForFunction(() => !document.querySelector("[data-map-preview]").classList.contains("is-visible"));
+        }
+        await target.hover();
+      }
       if (width <= 900) {
         await page.evaluate(() => new Promise(requestAnimationFrame));
         const result = await page.evaluate(inspect);

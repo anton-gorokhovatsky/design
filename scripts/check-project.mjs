@@ -43,6 +43,8 @@ if (
 
 const contractScripts = [
   "scripts/check-profiles.mjs",
+  "scripts/check-release-preflight.mjs",
+  "scripts/hover-reel-contract.mjs",
   "scripts/check-runner.mjs",
   "scripts/check-signature.mjs",
   "scripts/check-signature-static.mjs",

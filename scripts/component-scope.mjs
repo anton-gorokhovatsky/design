@@ -1,7 +1,7 @@
 import postcss from "postcss";
 import { createHash } from "node:crypto";
 import { isMaterialCleanup, isMaterialForcedColorsPriority, isMaterialRecipeChange } from "./material-contract.mjs";
-import { overviewOutside, overviewHtmlOutside, notFoundBindings, notFoundChecksOutside } from "./overview-scope.mjs";
+import { overviewOutside, overviewHtmlOutside, hoverReelOutside, notFoundBindings, notFoundChecksOutside } from "./overview-scope.mjs";
 import selectorParser from "postcss-selector-parser";
 import { parse as parseHtml, parseFragment as parseHtmlFragment } from "parse5";
 import { parse as parseJs } from "acorn";
@@ -205,6 +205,22 @@ const ownsRelatedRow = selector => selector.trim() === ".map-related__track > li
 const ownsContactRow = ownsClass(/^(?:contact-link(?:__[a-z-]+|--[a-z-]+)?|contact-status|contact-resume)$/);
 const ownsReadingIntro = selector =>
   /^\.content-panel \.content-panel__frame (?:\.approach-intro|:is\(\.work-intro,\s*\.approach-intro\))$/.test(selector);
+const ownsMapNode = selector => selectorParser().astSync(selector).nodes.every(branch =>
+  branch.nodes[0]?.type === "class" && /^map-node(?:$|__|--)/.test(branch.nodes[0].value))
+  && ownsClass(/^map-node(?:$|__|--)/)(selector);
+const ownsLinkedMarker = selector => ownsMapNode(selector) && selectorParser().astSync(selector).nodes.every(branch =>
+  branch.nodes.some(node => node.type === "attribute" && node.attribute === "data-relation-peer" && !node.namespace));
+const hoverSceneRules = new Set([
+  ...["signal-constellation", "origin-marker", "map-node-label", "map-axis-label"].map(name =>
+    `.practice-map:has(.map-hover-preview.is-visible) .${name}`),
+  ...[".map-anchor-label:not(.map-anchor-hidden, [data-mobile-no-space])", ".map-space-label:not(.map-label-unavailable)"].map(tail =>
+    `html[data-map-controls-ready] .map-surface:not(.has-reading-surface):not(.has-command-focus) .practice-map:not([data-time-view]):not(:has(.map-inspector.is-open, .map-hover-preview.is-visible)) ${tail}`),
+]);
+const ownsHoverStyle = selector => ownsClass(/^map-hover-preview(?:$|__)/)(selector) || hoverSceneRules.has(selector
+  .replace(".map-hero:has(> .map-hover-preview.is-visible) > .practice-map", ".practice-map:has(.map-hover-preview.is-visible)")
+  .replace(".map-hero:not(:has(> .map-hover-preview.is-visible)) > .practice-map:not([data-time-view]):not(:has(.map-inspector.is-open))",
+    ".practice-map:not([data-time-view]):not(:has(.map-inspector.is-open, .map-hover-preview.is-visible))"));
+
 const cssOwners = {
   "check:core": selector => ownsContactRow(selector) || ownsReadingIntro(selector),
   "check:hover-layout": selector => selector.trim() === '.project-orbit-picker [data-picker-project="dd-camp"] .project-atlas-mark',
@@ -220,9 +236,9 @@ const cssOwners = {
   "check:accessibility": ownsClass(/^(?:site-version(?:--[\w-]+)?|settings-panel__version|display-control__(?:presence|status)|map-about-trigger(?:__[\w-]+)?|map-control-group--secondary|nav-external|contact-links|map-readout__destination)$/),
   consent: ownsClass(/^analytics-notice(?:$|__)/),
   overview: ownsClass(/^(?:overview-entry|work-overview(?:__[\w-]+)?|observation-[\w-]+)$/),
-  "map-presentation": selector => selectorParser().astSync(selector).nodes.every(branch =>
-    branch.nodes[0]?.type === "class" && /^map-node(?:$|__|--)/.test(branch.nodes[0].value))
-    && ownsClass(/^map-node(?:$|__|--)/)(selector),
+  "hover-reel": ownsHoverStyle,
+  "map-relationships": ownsLinkedMarker,
+  "map-presentation": selector => ownsMapNode(selector) && !ownsLinkedMarker(selector),
   header: ownsClass(/^(?:focused-return(?:__[\w-]+)?|site-header|brand(?:__[\w-]+)?|whoop-(?:readout|metrics|status|foot|stamp|level|compact-trigger))$/),
   "search-icon": ownsClass(/^command-dock__mark$/),
   "check:command-placement": ownsClass(/^(?:has-command-focus|command-dock__submit-mark)$/),
@@ -1298,6 +1314,63 @@ const isNativeScrollAuditRemoval = (before, after) => before.includes(' || eleme
   && before.replace('  // The 2.2px scroll-edge frost is an optical effect, not a material plane.\n','')
     .replace(' || element.matches(".scroll-lens-frost")','') === after;
 
+const hoverReelMarkup = source => {
+  const tree = parseHtml(source, { sourceCodeLocationInfo: true });
+  const found = [];
+  const attr = (node, name) => node.attrs?.find(entry => entry.name === name)?.value;
+  const visit = node => {
+    if (attr(node, "data-map-preview") !== undefined) found.push(node);
+    (node.childNodes || []).forEach(visit);
+  };
+  visit(tree);
+  if (found.length !== 1) throw new Error("Expected one hover reel");
+  const [reel] = found;
+  const parent = reel.parentNode;
+  const map = attr(parent, "data-practice-map") !== undefined ? parent.parentNode : parent;
+  if (reel.tagName !== "aside" || attr(map, "id") !== "map") throw new Error("Unknown reel placement");
+  const { startOffset, endOffset } = reel.sourceCodeLocation;
+  const start = source.lastIndexOf("\n", startOffset - 1) + 1;
+  const ending = source.indexOf("\n", endOffset);
+  if (ending < 0 || source.slice(start, startOffset).trim() || source.slice(endOffset, ending).trim()) {
+    throw new Error("Reel markup does not occupy its own lines");
+  }
+  return {
+    reel: source.slice(startOffset, endOffset).replace(/\n[ \t]*/g, "\n"),
+    rest: source.slice(0, start) + source.slice(ending + 1).replace(/^\n/, ""),
+  };
+};
+
+// The cue can be mounted or removed at its content anchor. Leave the actual
+// player, inspector, navigation and every other lifecycle statement protected.
+const cueMarkupEdits = new Set(parseJs(`
+  const description = mapInspector.querySelector("[data-map-description]");
+  cueButton.hidden = true;
+  mapInspector.querySelector("[data-map-description]").after(cueButton);
+  cueButton.remove();
+  cueButton.hidden = !item.previewCue;
+  cueButton.textContent = item.previewCue?.action || "";
+  if (item.previewCue) {
+    cueButton.textContent = item.previewCue.action;
+    description.after(cueButton);
+  }
+`, { ecmaVersion: "latest" }).body.map(astShape));
+const caseCueOutside = source => {
+  const tree = parseJs(source, { ecmaVersion: "latest", sourceType: "module" });
+  const pin = tree.body.find(node => node.type === "FunctionDeclaration" && node.id.name === "pinReel");
+  if (!pin) throw new Error("Missing case player");
+  const empty = pin.body.body.find(node => node.type === "IfStatement"
+    && source.slice(node.test.start, node.test.end) === "!item?.previewVideo");
+  const changed = pin.body.body.find(node => node.type === "IfStatement" && node.test.name === "changed");
+  if (empty?.consequent.type !== "BlockStatement" || changed?.consequent.type !== "BlockStatement") {
+    throw new Error("Unknown case player lifecycle");
+  }
+  const outside = body => body.filter(node => !cueMarkupEdits.has(astShape(node)));
+  tree.body = outside(tree.body);
+  empty.consequent.body = outside(empty.consequent.body);
+  changed.consequent.body = outside(changed.consequent.body);
+  return astShape(tree);
+};
+
 export const affectedComponents = (path, before, after, maskHtmlCopy) => {
   if (before.includes("\0") || after.includes("\0")) return null;
   try {
@@ -1353,6 +1426,8 @@ export const affectedComponents = (path, before, after, maskHtmlCopy) => {
     if (["js/observation-route.js", "js/map-media.js", "js/panels.js"].includes(path)
       && overviewOutside(path, before) === overviewOutside(path, after)) return ["overview"];
     if (path === "404.html" && notFoundBindings(maskHtmlCopy(before).replaceAll("\0", "")) === notFoundBindings(maskHtmlCopy(after).replaceAll("\0", ""))) return ["not-found"];
+    if (path === "js/map-media.js" && hoverReelOutside(before) === hoverReelOutside(after)) return ["hover-reel"];
+    if (path === "js/case-view.js" && caseCueOutside(before) === caseCueOutside(after)) return ["case-cue"];
     if (path === "js/viewport-ui.js" && consoleBoundsOutside(before) === consoleBoundsOutside(after)) return ["console-bounds"];
     if (path === "js/map-engine.js") {
       try { if (mapCoreGeometryOutside(before) === mapCoreGeometryOutside(after)) return ["map-presentation"]; }
@@ -1379,6 +1454,10 @@ export const affectedComponents = (path, before, after, maskHtmlCopy) => {
     }
     if (path === "styles.css") return cssComponents(before, after);
     if (path === "index.html") {
+      try {
+        const left = hoverReelMarkup(before), right = hoverReelMarkup(after);
+        if (left.reel === right.reel && maskHtmlCopy(left.rest) === maskHtmlCopy(right.rest)) return ["hover-reel"];
+      } catch { /* Other markup retains its existing ownership. */ }
       try {
         if (maskHtmlCopy(commandArrowOutside(before)) === maskHtmlCopy(commandArrowOutside(after))) return ["check:command-placement"];
       } catch { /* Non-decorative changes retain their owners. */ }

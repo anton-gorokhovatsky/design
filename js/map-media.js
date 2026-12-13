@@ -26,6 +26,7 @@ const reelMosaicInitialId = reelMosaicMode === "eleven-mosaic"
   : reelMosaicQuery.get("preview") || "eleven";
 const reelMosaicVideos = [];
 let previewHideTimer = 0;
+let previewHoverTimer = 0;
 let previewShowFrame = 0;
 let activePreviewItem = null;
 
@@ -227,25 +228,58 @@ const showReelMosaic = (item, posterPath) => {
   });
 };
 
-const hideMapPreview = ({ immediate = false } = {}) => {
+const previewExitDelay = 240;
+let previewExitBounds = null;
+let previewExitDistance = Infinity;
+
+const clearPreviewTimers = () => {
   window.clearTimeout(previewHideTimer);
+  window.clearTimeout(previewHoverTimer);
+  previewExitBounds = null;
+};
+
+const closeMapPreview = () => {
+  previewExitBounds = null;
+  mapPreview?.classList.remove("is-visible");
+  mapPreview?.setAttribute("aria-hidden", "true");
+  mapPreviewVideo?.pause();
+  pauseReelMosaic();
+  activePreviewItem = null;
+};
+
+const hideMapPreview = ({ immediate = false } = {}) => {
+  clearPreviewTimers();
   window.cancelAnimationFrame(previewShowFrame);
   previewShowFrame = 0;
-
-  const hide = () => {
-    mapPreview?.classList.remove("is-visible");
-    mapPreview?.setAttribute("aria-hidden", "true");
-    mapPreviewVideo?.pause();
-    pauseReelMosaic();
-    activePreviewItem = null;
-  };
-
   if (immediate) {
-    hide();
+    closeMapPreview();
+  } else if (mapPreview?.classList.contains("is-visible")) {
+    previewExitBounds = mapPreview.getBoundingClientRect();
+    previewExitDistance = Infinity;
+    previewHideTimer = window.setTimeout(closeMapPreview, previewExitDelay);
   } else {
-    previewHideTimer = window.setTimeout(hide, 90);
+    closeMapPreview();
   }
 };
+
+// Give a moving pointer time to cross the open space from a map point to
+// its reel. Moving away or stopping outside the frames still closes it.
+pane.surface.addEventListener("pointermove", event => {
+  if (!previewExitBounds || event.pointerType !== "mouse") return;
+  const { left, right, top, bottom } = previewExitBounds;
+  const distance = Math.hypot(
+    Math.max(left - event.clientX, event.clientX - right, 0),
+    Math.max(top - event.clientY, event.clientY - bottom, 0),
+  );
+  if (distance === 0 || distance < previewExitDistance) {
+    window.clearTimeout(previewHideTimer);
+    previewHideTimer = window.setTimeout(closeMapPreview, previewExitDelay);
+  }
+  previewExitDistance = distance;
+}, { passive: true });
+
+mapPreview?.addEventListener("pointerenter", clearPreviewTimers);
+mapPreview?.addEventListener("pointerleave", () => hideMapPreview());
 
 // Hover is a transient preview inside the map; the four persistent consoles
 // keep their place. Choose the nearest clear position using the actual frames.
@@ -317,7 +351,7 @@ window.addEventListener('resize', scheduleMapPreviewPlacement, { passive: true }
 const previewConsoleResize = new ResizeObserver(scheduleMapPreviewPlacement);
 document.querySelectorAll('[data-floating-console]').forEach(element => previewConsoleResize.observe(element));
 
-const showMapPreview = (item) => {
+const showMapPreview = (item, { from } = {}) => {
   if (
     !mapPreview
     || !mapPreviewVideo
@@ -326,11 +360,23 @@ const showMapPreview = (item) => {
     || compactMapViewport.matches
     || mapInspector?.classList.contains("is-open")
   ) {
-    hideMapPreview({ immediate: true });
+    hideMapPreview({ immediate: !from });
     return;
   }
 
-  window.clearTimeout(previewHideTimer);
+  clearPreviewTimers();
+  if (activePreviewItem?.id === item.id
+    && (previewShowFrame || mapPreview.classList.contains("is-visible"))) return;
+  // A short dwell distinguishes switching projects from crossing a point on
+  // the way to the playing reel. Keyboard activation stays immediate.
+  if (from && activePreviewItem && activePreviewItem.id !== item.id) {
+    previewHoverTimer = window.setTimeout(() => {
+      if (from.matches(":hover")) showMapPreview(item);
+    }, 110);
+    return;
+  }
+
+  window.cancelAnimationFrame(previewShowFrame);
   activePreviewItem = item;
   mapPreview.style.setProperty("--reel-progress", "0");
 

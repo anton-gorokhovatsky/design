@@ -47,6 +47,20 @@ export const overviewOutside = (path, source) => {
   return stable(tree);
 };
 
+// The hover receiver owns the mosaic, pointer transfer and shared video.
+// The adjacent overview player and the module interface stay in the comparison.
+export const hoverReelOutside = source => {
+  const tree = ast(source);
+  const timers = tree.body.findIndex(node => declaration(node) === "previewHoverTimer");
+  if (timers >= 0) {
+    const node = tree.body[timers];
+    if (node.kind !== "let" || node.declarations[0].init?.value !== 0) throw new Error("Unknown hover timer");
+    tree.body.splice(timers, 1);
+  }
+  replaceBlock(tree, "pauseReelMosaic", "initializeReelReview");
+  return stable(tree);
+};
+
 const hooks = ['data-start-observation', 'data-observation-showcase', 'data-observation-index',
   'data-observation-preview', 'data-observation-controls', 'data-observation-status'];
 const unsafe = node => ['script', 'style', 'link', 'template', 'iframe', 'object', 'embed', 'base', 'foreignObject', 'use', 'image', 'animate', 'set'].includes(node.tagName)

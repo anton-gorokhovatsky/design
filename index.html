@@ -119,7 +119,7 @@
       type="font/woff2"
       crossorigin
     >
-    <link rel="stylesheet" href="styles.css?v=f3958393b948">
+    <link rel="stylesheet" href="styles.css?v=421d36377144">
     <style>
       .map-evidence [data-map-evidence-role-label]{font-family:var(--font-author);font-size:.6rem;font-weight:400;letter-spacing:0}
     </style>
@@ -142,8 +142,8 @@
           "./js/observation-route.js": "./js/observation-route.js?v=c6642dc9c783",
           "./js/personal-media.js": "./js/personal-media.js?v=ee51495df325",
           "./js/sphere-surfaces.js": "./js/sphere-surfaces.js?v=019656696ae9",
-          "./js/map-media.js": "./js/map-media.js?v=94007ecfc3fc",
-          "./js/map-engine.js": "./js/map-engine.js?v=3941de1d13e5",
+          "./js/map-media.js": "./js/map-media.js?v=ebf4a911c919",
+          "./js/map-engine.js": "./js/map-engine.js?v=6a30d78ffac1",
           "./js/map-chronology.js": "./js/map-chronology.js?v=f82cb774b1eb",
           "./js/celestial-bodies.js": "./js/celestial-bodies.js?v=9b56d3936da2",
           "./js/map-controls.js": "./js/map-controls.js?v=3acd869d4d4e",
@@ -186,9 +186,9 @@
     <script type="module" src="js/observation-route.js?v=c6642dc9c783"></script>
     <script type="module" src="js/personal-media.js?v=ee51495df325"></script>
     <script type="module" src="js/sphere-surfaces.js?v=019656696ae9"></script>
-    <script type="module" src="js/map-media.js?v=94007ecfc3fc"></script>
+    <script type="module" src="js/map-media.js?v=ebf4a911c919"></script>
     <script type="module" src="js/map-chronology.js?v=f82cb774b1eb"></script>
-    <script type="module" src="js/map-engine.js?v=3941de1d13e5"></script>
+    <script type="module" src="js/map-engine.js?v=6a30d78ffac1"></script>
     <script type="module" src="js/celestial-bodies.js?v=9b56d3936da2"></script>
     <script type="module" src="js/map-controls.js?v=3acd869d4d4e"></script>
     <script type="module" src="js/viewport-ui.js?v=d84f58f723e2"></script>
@@ -479,26 +479,6 @@
 
 
 
-          <aside
-            class="map-hover-preview"
-            data-map-preview
-            data-content-media="project-reel"
-            aria-hidden="true"
-          >
-            <div class="map-hover-preview__media">
-              <video data-map-preview-video muted loop playsinline preload="metadata"></video>
-            </div>
-            <div
-              class="map-hover-preview__readout"
-              data-material-surface="reel-readout"
-              data-material-active="desktop"
-            >
-              <span class="map-hover-preview__index" data-map-preview-index>01 / 18</span>
-              <strong data-map-preview-title>ПРОЕКТ</strong>
-              <span data-map-preview-meta>ФРАГМЕНТ ИНТЕРФЕЙСА</span>
-            </div>
-          </aside>
-
           <div class="map-legend" role="list" aria-label="Легенда карты">
             <span role="listitem"><i class="legend-mark legend-mark--company" aria-hidden="true"></i>КОМПАНИЯ</span>
             <span role="listitem"><i class="legend-mark legend-mark--project" aria-hidden="true"></i>ПРОЕКТ</span>
@@ -507,6 +487,26 @@
           </div>
 
         </div>
+
+        <aside
+          class="map-hover-preview"
+          data-map-preview
+          data-content-media="project-reel"
+          aria-hidden="true"
+        >
+          <div class="map-hover-preview__media">
+            <video data-map-preview-video muted loop playsinline preload="metadata"></video>
+          </div>
+          <div
+            class="map-hover-preview__readout"
+            data-material-surface="reel-readout"
+            data-material-active="desktop"
+          >
+            <span class="map-hover-preview__index" data-map-preview-index>01 / 18</span>
+            <strong data-map-preview-title>ПРОЕКТ</strong>
+            <span data-map-preview-meta>ФРАГМЕНТ ИНТЕРФЕЙСА</span>
+          </div>
+        </aside>
 
         <div
           id="map-inspector"
@@ -855,7 +855,7 @@
                   <svg class="constellation-nav__utility-mark constellation-nav__utility-mark--about" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 6.5C9.5 4.8 6.5 4.3 3 5v14c3.5-.7 6.5-.2 9 1.5 2.5-1.7 5.5-2.2 9-1.5V5c-3.5-.7-6.5-.2-9 1.5Zm0 0v14"/></svg>
                   <span>О КАРТЕ</span>
                 </a>
-                <p class="site-version site-version--menu" data-site-version>Версия 2.151</p>
+                <p class="site-version site-version--menu" data-site-version>Версия 2.152</p>
               </div>
             </div>
           </nav>
@@ -1036,7 +1036,7 @@
             </div>
             <div class="display-control__status">
             <p class="display-control__presence" data-presence hidden>Сейчас на&nbsp;сайте <span class="presence-total"><span data-presence-count>—</span><span data-presence-unit></span></span></p>
-            <p class="site-version site-version--display" data-site-version>Версия 2.151</p>
+            <p class="site-version site-version--display" data-site-version>Версия 2.152</p>
             </div>
 
           </div>

@@ -7,7 +7,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { waitForQuality } from "./release-quality.mjs";
 import { readPublishedVersion, prepareSiteVersion, verifyCandidateVersion } from "./release-version.mjs";
-import { onlyIndependentChecks, localScopeFor } from "./check-profiles.mjs";
+import { onlyIndependentChecks, localScopeFor, localBrowserChecksFor } from "./check-profiles.mjs";
 import { getPublicationAssets } from "./publication-assets.mjs";
 import { planRelease, requireReleaseBase } from "./release-scope.mjs";
 import {
@@ -417,11 +417,16 @@ try {
   const plan = planRelease({ projectRoot });
   console.log(`\nRelease checks: ${plan.mode}. ${plan.reason}`);
   console.log(`Browser jobs: ${plan.matrix.include.length}; checks: ${[...new Set(plan.matrix.include.flatMap(job => job.checks.split(",")))].join(", ") || "none"}.`);
-  // Full browser coverage runs once in Quality. Local work includes a focused
-  // render of the actual change; repeating the entire CI matrix adds no evidence.
+  // Check affected receivers before staging; the full selected matrix stays in Quality.
   await run(process.execPath, ["scripts/check-project.mjs", `--scope=${localScopeFor(plan)}`], {
     label: `Run the selected local preflight: ${localScopeFor(plan)}`,
   });
+  const browserSmoke = localBrowserChecksFor(plan);
+  if (browserSmoke.length) {
+    await run(process.execPath, ["scripts/check-release-preflight.mjs", `--checks=${browserSmoke.join(",")}`], {
+      label: `Run local browser preflight: ${browserSmoke.join(", ")}`,
+    });
+  }
   if (!onlyIndependentChecks(plan)) verifyRuntimeAssetVersions(projectRoot);
   console.log("\n✓ The selected publication assets are ready.");
   await run("git", ["add", "--", ...options.files], {

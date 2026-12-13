@@ -9,6 +9,7 @@ import { parse as parseAudienceJs } from "acorn";
 import { classifyChange, isCopyOnly, planRelease, requireReleaseBase } from "./release-scope.mjs";
 import { reelSpecs } from "./reel-specs.mjs";
 import { browserMatrix, browserSteps, componentCoverage } from "./check-catalog.mjs";
+import { localBrowserChecksFor } from "./check-profiles.mjs";
 import { pointAddressPaths, pointAddressRename } from "./point-address-scope.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -1234,7 +1235,9 @@ for (const path of ['js/panels.js', 'js/map-media.js', 'js/observation-route.js'
   scoped(path, before, after + '\nconst broken = ;', 'full');
 }
 const mediaSource = read('js/map-media.js');
-scoped('js/map-media.js', mediaSource, mediaSource.replace('const pauseReelMosaic = () => {', 'const pauseReelMosaic = () => { previewHideTimer = 1;'), 'full');
+const hoverTimerEdit = mediaSource.replace('const pauseReelMosaic = () => {', 'const pauseReelMosaic = () => { previewHideTimer = 1;');
+scoped('js/map-media.js', mediaSource, hoverTimerEdit, 'components', ['hover-reel']);
+scoped('js/map-media.js', mediaSource, hoverTimerEdit.replace('observationVideo.hidden = false', 'observationVideo.hidden = true'), 'full');
 scoped('js/panels.js', panels, panels.replace('const openPointFromContentPanel = (pointId, sourceRow = null)', 'const openPointFromContentPanel = (pointId, sourceRow = document.body)'), 'full');
 scoped('styles.css', '', '.overview-entry {padding: 12px}', 'components', ['overview']);
 scoped('styles.css', '', '.observation-video {opacity: .9}', 'components', ['overview']);
@@ -1896,6 +1899,48 @@ for (const selector of ['.analytics-notice + .map-node', '.analytics-notice,.map
 for (const engine of ['chromium', 'webkit']) assert.deepEqual(
   new Set(browserMatrix('components', ['consent']).include.filter(row => row.browser === engine).flatMap(row => row.checks.split(','))),
   new Set(['core', 'accessibility', 'first-visit']));
+const linkedMarker = '.map-node--project[data-relation-peer] .map-node__glyph { background-color: transparent; }';
+scoped("styles.css", "", linkedMarker, "components", ["map-relationships"]);
+scoped("styles.css", "", linkedMarker + ".map-node__glyph { background-color: red; }", "components",
+  ["map-relationships", "map-presentation"]);
+scoped("styles.css", "", linkedMarker + ".control-console { display: none; }", "full");
+scoped("styles.css", "", ".map-hover-preview.is-visible .map-hover-preview__media { pointer-events: auto; }", "components", ["hover-reel"]);
+scoped("styles.css", "", ".map-hover-preview ~ .map-grid { pointer-events: auto; }", "full");
+const hoverSource = read("js/map-media.js");
+const hoverTweak = hoverSource.replace("const previewExitDelay = 240;", "const previewExitDelay = 250;");
+assert.notEqual(hoverSource, hoverTweak);
+scoped("js/map-media.js", hoverSource, hoverTweak, "components", ["hover-reel"]);
+scoped("js/map-media.js", hoverSource, hoverTweak.replace("observationVideo.loop = !step.scenes", "observationVideo.loop = true"), "full");
+const cueSource = read("js/case-view.js");
+const cueHidden = cueSource.replace("cueButton.remove();", "cueButton.hidden = true;");
+scoped("js/case-view.js", cueSource, cueHidden, "components", ["case-cue"]);
+scoped("js/case-view.js", cueSource, cueHidden.replace("video.pause();", "video.load();"), "full");
+const reelElement = '  <aside class="map-hover-preview" data-map-preview><video></video></aside>\n';
+const sceneBefore = `<!doctype html><section id="map"><div data-practice-map>\n${reelElement}</div>\n</section>`;
+const sceneAfter = `<!doctype html><section id="map"><div data-practice-map>\n</div>\n${reelElement}</section>`;
+scoped("index.html", sceneBefore, sceneAfter, "components", ["hover-reel"]);
+scoped("index.html", sceneBefore, sceneAfter.replace("<video>", '<video onclick="alert(1)">'), "full");
+scoped("index.html", sceneBefore, sceneAfter.replace('</section>', '<form></form></section>'), "full");
+
+for (const [component, expected] of [
+  ["map-relationships", ["map-glyphs", "hover-reel"]],
+  ["case-cue", ["case-cue"]],
+  ["hover-reel", ["case-cue", "hover-reel"]],
+  ["check:hover-layout", ["hover-reel"]],
+  ["signature", []],
+]) {
+  const matrix = browserMatrix("components", [component]);
+  assert.deepEqual(localBrowserChecksFor({ matrix }), expected);
+  assert(matrix.include.some(row => row.browser === "webkit"));
+  assert(matrix.include.length < fullMatrix.length);
+}
+assert.deepEqual(localBrowserChecksFor({ matrix: browserMatrix("copy") }), []);
+assert.deepEqual(localBrowserChecksFor({ matrix: browserMatrix("full") }), ["map-glyphs", "case-cue", "hover-reel"]);
+const releaseScript = read("scripts/release.mjs");
+assert.match(releaseScript, /await run\(process.execPath, \["scripts\/check-release-preflight\.mjs"[\s\S]*?Stage the approved release scope[\s\S]*?Send the candidate to Quality/);
+scoped("scripts/check-release-preflight.mjs", "before", "after", "copy");
+scoped("scripts/hover-reel-contract.mjs", "before", "after", "components", ["check:hover-layout"]);
+
 for (const path of ['scripts/release.mjs', 'scripts/release-version.mjs', 'scripts/component-scope.mjs', 'scripts/check-runner.mjs']) {
   assert.equal(classifyChange(path, 'before', 'after').mode, 'copy');
 }

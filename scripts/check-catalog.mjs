@@ -35,6 +35,9 @@ export const componentCoverage = {
   "search-icon": ["search-icon"],
   // Reuse the complete existing geometry, hover/focus and reflow contracts.
   "map-labels": ["map-routes", "hover-layout", "accessibility"],
+  "map-relationships": ["core", "map-routes", "hover-layout"],
+  "hover-reel": ["hover-layout", "case-flow", "case-view"],
+  "case-cue": ["case-flow", "case-view", "accessibility"],
   "story-bridge": ["map-story", "accessibility"],
   "map-story": ["map-story", "scroll-edges", "accessibility"],
   media: ["reels", "case-view", "case-flow", "hover-layout", "observation-route"],
