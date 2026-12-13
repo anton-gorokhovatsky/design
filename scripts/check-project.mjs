@@ -183,10 +183,9 @@ const staticContractSteps = [
     args: ["scripts/prepare-reels.mjs", "--check"],
   },
   {
-    label: "Reel contracts",
-    requiresFfmpeg: true,
+    label: checkScope === "copy" ? "Reel structure and layout" : "Reel contracts",
     command: process.execPath,
-    args: ["scripts/check-reels.mjs"],
+    args: ["scripts/check-reels.mjs", ...(checkScope === "copy" ? ["--structure"] : [])],
   },
 ];
 

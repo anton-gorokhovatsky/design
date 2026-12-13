@@ -19,6 +19,7 @@ const reelNames = readdirSync(reelsDirectory)
   .filter((name) => name.endsWith(".mp4"))
   .sort();
 const failures = [];
+const probeMedia = !process.argv.includes("--structure");
 const reelSpecs = new Map(reelChapterSpecs.map(spec => [spec.master, {
   width: 900, height: 600, displayAspect: "3:2", sourceViewport: "1200x800",
   duration: spec.duration,
@@ -60,7 +61,7 @@ if (JSON.stringify(chapterNames) !== JSON.stringify(expectedChapterNames)) {
   );
 }
 
-for (const posterName of posterNames) {
+for (const posterName of probeMedia ? posterNames : []) {
   try {
     const probe = JSON.parse(
       execFileSync(
@@ -89,7 +90,7 @@ for (const posterName of posterNames) {
   }
 }
 
-for (const reelName of reelNames) {
+for (const reelName of probeMedia ? reelNames : []) {
   const reelPath = join(reelsDirectory, reelName);
   const spec = reelSpecs.get(reelName);
   let metadata;
@@ -171,7 +172,7 @@ for (const reelName of reelNames) {
   }
 }
 
-for (const chapterName of chapterNames) {
+for (const chapterName of probeMedia ? chapterNames : []) {
   const chapterPath = join(chaptersDirectory, chapterName);
   const expected = chapterSpecsByName.get(chapterName);
   let metadata;
@@ -316,7 +317,7 @@ const mosaicMainRule = styles.match(
   /> \.map-hover-preview__mosaic-main\s*\{([^}]*)\}/,
 )?.[1] ?? "";
 const mosaicSlotRule = styles.match(
-  /\.map-hover-preview__mosaic-slot\s*\{([^}]*)\}/,
+  /^\.map-hover-preview__mosaic-slot\s*\{([^}]*)\}/m,
 )?.[1] ?? "";
 const mosaicVideoRule = styles.match(
   /\.map-hover-preview\.has-video\.has-reel-mosaic\s+\.map-hover-preview__mosaic-video\s*\{([^}]*)\}/,
@@ -438,11 +439,11 @@ if (
 
 if (failures.length) {
   console.error(`Reel check failed:\n- ${failures.join("\n- ")}`);
-  process.exit(1);
-}
-
-console.log(
-  `Reel check passed: ${reelNames.length} native desktop captures, `
+  process.exitCode = 1;
+} else {
+  console.log(
+    `Reel ${probeMedia ? "check" : "structure and layout"} passed: ${reelNames.length} native desktop captures, `
     + `${posterNames.length} selected 3:2 posters, and `
     + `${chapterNames.length} curated reel chapters.`,
-);
+  );
+}
