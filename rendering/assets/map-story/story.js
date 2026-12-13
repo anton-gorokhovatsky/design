@@ -5,6 +5,7 @@ import { typographUiText } from '/js/preferences.js';
 import { createGravityLens } from '/assets/map-story/gravity-lens.js';
 import { createTextField, attractPoint } from '/assets/map-story/text-field.js';
 import { mapItems } from '/js/map-data.js';
+import { mapInspector, selectMapItem } from '/js/map-engine.js';
 import { blackHole, pulsar, practiceGroups, createPracticePlane, warpMapPoint } from '/js/map-scene-primitives.js';
 import { createSystem, STEP } from '/js/orbit-physics.js';
 import { audienceMassWeights, audienceSizeScales, audiencePeriod } from '/js/practice-audience.js';
@@ -703,8 +704,9 @@ function makeMap(figure) {
     }
     labelsById.forEach(label=>{surface(label).visible=false;label.style.opacity=0;});
     const {captions,readoutPlacement}=captionLayout;
+    const visibleParent = pinned ? byId.get(selected)?.parent : null;
     for(const {id,index,rect,leader} of captions){
-      const opacity=1-levels[index];
+      const opacity=id===visibleParent ? 1 : 1-levels[index];
       placeSurface(labelsById.get(id),rect,opacity);
       ctx.globalAlpha=.64*opacity;
       paintLeader(ctx,leader,labelInk);
@@ -759,6 +761,22 @@ function mount(figure){
   let pending=0;const resizeObserver=new ResizeObserver(()=>{if(pending)return;pending=requestAnimationFrame(()=>{pending=0;if(!transitioning())scene.resize();});});resizeObserver.observe(figure.querySelector('.scene'));if(id==='garage')resizeObserver.observe(figure.querySelector('.gravity-spread'));
   return entry;
 }
+for (const example of storyRoot.querySelectorAll('button[data-story-relation]')) {
+  example.addEventListener('click', event => {
+    const figure = example.closest('[data-scene]');
+    const id = example.dataset.storyRelation;
+    mount(figure);
+    const target = figure.querySelector(`.scene-target[data-point="${CSS.escape(id)}"]`);
+    target.click();
+    if (!mapInspector.classList.contains('is-open')) selectMapItem(id);
+    if (target.getBoundingClientRect().bottom > storyRoot.getBoundingClientRect().bottom) {
+      example.scrollIntoView({ block: 'start', behavior: 'instant' });
+    }
+    if (event.detail === 0) target.focus({ preventScroll: true });
+  });
+  example.hidden = false;
+}
+
 let raf=0,last=0;
 function tick(now){
   raf=0;if(!motion||document.hidden||transitioning())return;

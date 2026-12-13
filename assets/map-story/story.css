@@ -100,3 +100,19 @@ html[data-reduce-motion=true] .story-is-moving #split-shell{transition:none}
   filter: brightness(.9);
   pointer-events: none;
 }
+
+.map-story .story-relation-example:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-target);
+  margin-block-end: var(--space-2);
+  text-align: start;
+  scroll-margin-block: var(--space-5);
+}
+
+@media (max-width: 999px) {
+  .map-story .story-relation-example {
+    max-inline-size: calc(100% - var(--control-target));
+    overflow-wrap: anywhere;
+  }
+}

@@ -389,6 +389,20 @@ try{
   assert.equal(await story.evaluate(e=>e.scrollWidth>e.clientWidth+1),false);
   assert.deepEqual(errors,[]);
   await checkFamilies(page);
+  const example = page.locator('[data-story-relation="narkomfin"]');
+  await example.scrollIntoViewIfNeeded();
+  const exampleAddress = page.url();
+  await example.press('Enter');
+  await page.waitForFunction(() => {
+    const figure = document.querySelector('#scene-geography');
+    const target = figure.querySelector('[data-point="narkomfin"][aria-pressed="true"]');
+    const parentLabel = figure.querySelector('[data-point-label="garage"]');
+    return target && document.activeElement === target
+      && Number(getComputedStyle(parentLabel).opacity) > 0.9
+      && document.querySelector('.spatial-relation[data-relation-key="garage:narkomfin"][data-selected]');
+  }, null, { polling: 100 });
+  assert.equal(page.url(), exampleAddress, 'The example shows the relation inside the story');
+  assert.equal(await story.evaluate(e => e.inert), false, 'The story remains open after showing a relation');
   if(width===1440){
    await page.goto(origin+'/?story=1&view=time&filter=project#map');await page.waitForSelector('#story-pane[data-ready="true"]');
    const mapDestination=await page.locator('[data-nav-view="map"]').getAttribute('href');

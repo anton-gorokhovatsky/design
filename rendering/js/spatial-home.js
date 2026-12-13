@@ -3,6 +3,7 @@ import { getMapCoreRadius, mapButtons, selectedMapId, syncMapAtmospherePosition 
 import { reducedMotion } from './preferences.js';
 
 const field = document.querySelector('.focused-home__map');
+const mapLinks = document.querySelector('[data-map-links]');
 const root = document.documentElement;
 const compact = pane.media('(max-width: 900px)');
 const forcedColors = matchMedia('(forced-colors:active)');
@@ -298,6 +299,14 @@ function placeLabels(geometry) {
     box.node.label.style.setProperty('--spatial-label-dy', `${(box.y - box.h - box.py - box.node.labelBox.y).toFixed(2)}px`);
   }
 }
+function syncRelationState() {
+  for (const { a, b, path } of edges) {
+    const source = mapLinks.querySelector(`path[data-relation-key="${path.dataset.relationKey}"]`);
+    path.toggleAttribute('data-selected', selected === a || selected === b
+      || Boolean(source?.classList.contains('is-active-relation')));
+  }
+}
+
 function draw() {
   if (!active()) return;
   const connected = new Set([selected]);
@@ -347,7 +356,6 @@ function draw() {
       return project(point.x + offset.x, point.y + offset.y, point.z + offset.z);
     });
     path.setAttribute('d', pathFrom(projected, occluders, [a, b]));
-    path.toggleAttribute('data-selected', selected === a || selected === b);
     path.style.opacity = selected && !connected.has(a) ? '.14' : '';
   });
 }
@@ -394,6 +402,7 @@ function sync() {
     selected = next; liftStarted = performance.now();
     nodes.forEach(node => { node.fromLift = node.lift || 0; node.toLift = node.id === next && motion() ? 48 : 0; });
   }
+  syncRelationState();
   measure(); schedule();
 }
 function beginDrag(id, x, y, touch = false) {
@@ -483,6 +492,9 @@ new ResizeObserver(() => {
   measureFrame = requestAnimationFrame(() => { measureFrame = 0; if (active()) measure(); });
 }).observe(field);
 new MutationObserver(sync).observe(document.body, {attributes:true, attributeFilter:['class']});
+new MutationObserver(syncRelationState).observe(mapLinks, {
+  attributes: true, attributeFilter: ['data-relationship-id'], childList: true,
+});
 reducedMotion.addEventListener('change', sync);
 new MutationObserver(sync).observe(root, {attributes:true, attributeFilter:['data-reduce-motion','data-celestial-volume']});
 // The asynchronous renderer changes the solid silhouette, never its hit target.

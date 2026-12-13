@@ -124,11 +124,23 @@ const videoHome = videoFrame.parentElement;
 const videoNext = videoFrame.nextSibling;
 const reel = document.createElement("figure");
 reel.className = "case-media";
+reel.id = "case-media";
 reel.hidden = true;
-reel.innerHTML = '<figcaption><span data-case-media-label>Фрагмент сайта</span><button type="button" class="text-link" data-case-pause>Пауза</button></figcaption>';
+reel.innerHTML = '<figcaption><span data-case-media-label role="status">Фрагмент сайта</span><button type="button" class="text-link" data-case-pause>Пауза</button><button type="button" class="text-link" data-case-cue-return aria-label="Вернуться к описанию" hidden>К описанию</button></figcaption>';
 const caption = reel.querySelector("figcaption");
-const pause = reel.querySelector("button");
+const mediaLabel = reel.querySelector("[data-case-media-label]");
+const pause = reel.querySelector("[data-case-pause]");
+const cueReturn = reel.querySelector("[data-case-cue-return]");
+const cueButton = document.createElement("button");
+cueButton.className = "text-link";
+cueButton.type = "button";
+cueButton.hidden = true;
+cueButton.dataset.caseMediaCue = "";
+cueButton.setAttribute("aria-controls", reel.id);
+mapInspector.querySelector("[data-map-description]").after(cueButton);
 let pinnedItem = null;
+let mediaCue = null;
+let cueReadingPosition = null;
 let wantsPlayback = false;
 let deliberatelyPaused = false;
 let playbackRequest = 0;
@@ -156,7 +168,34 @@ function syncPlayback() {
   });
   else video.pause();
 }
+function applyMediaCue() {
+  pendingMediaTime = null;
+  if (mediaCue.time >= video.duration) {
+    mediaLabel.textContent = "Кадр недоступен";
+    return;
+  }
+  video.currentTime = mediaCue.time;
+  announceCueFrame();
+}
+function announceCueFrame() {
+  if (mediaCue && !video.seeking && video.readyState >= 2
+    && Math.abs(video.currentTime - mediaCue.time) < 0.1) {
+    mediaLabel.textContent = mediaCue.caption;
+  }
+}
+function setReelCaption() {
+  mediaLabel.textContent = "ФРАГМЕНТ САЙТА / " + Math.round(pinnedItem.previewDuration) + " СЕК";
+}
+video.addEventListener("seeked", announceCueFrame);
+video.addEventListener("loadeddata", announceCueFrame);
+video.addEventListener("error", () => {
+  if (mediaCue) mediaLabel.textContent = "Не удалось показать кадр";
+});
 video.addEventListener("loadedmetadata", () => {
+  if (mediaCue) {
+    applyMediaCue();
+    return;
+  }
   if (pinnedItem && pendingMediaTime?.source === video.src) {
     video.currentTime = pendingMediaTime.time;
     pendingMediaTime = null;
@@ -174,7 +213,34 @@ document.addEventListener("pointerdown", rememberHoverFrame, true);
 document.addEventListener("keydown", event => {
   if (event.key === "Enter" || event.key === " ") rememberHoverFrame(event);
 }, true);
+cueButton.addEventListener("click", () => {
+  mediaCue = pinnedItem?.previewCue;
+  if (!mediaCue) return;
+  wantsPlayback = false;
+  deliberatelyPaused = true;
+  mediaLabel.textContent = "Загружается кадр…";
+  syncPlayback();
+  if (video.error) video.load();
+  else if (video.readyState >= 1) applyMediaCue();
+
+  if (inlineMedia.matches) {
+    cueReadingPosition = viewport.scrollTop;
+    cueReturn.hidden = false;
+    reel.scrollIntoView({ block: "center", behavior: "instant" });
+    cueReturn.focus({ preventScroll: true });
+  }
+});
+cueReturn.addEventListener("click", () => {
+  viewport.scrollTop = cueReadingPosition;
+  cueButton.focus({ preventScroll: true });
+  cueReadingPosition = null;
+  cueReturn.hidden = true;
+});
 pause.addEventListener("click", () => {
+  if (mediaCue) {
+    mediaCue = null;
+    setReelCaption();
+  }
   wantsPlayback = !wantsPlayback;
   deliberatelyPaused = !wantsPlayback;
   syncPlayback();
@@ -192,12 +258,17 @@ function placeReel() {
   if (!pinnedItem) return;
   const parent = inlineMedia.matches ? inlineSlot : layout;
   if (reel.parentElement !== parent) moveMedia(parent, reel, inlineMedia.matches ? null : sheet);
+  cueReturn.hidden = !inlineMedia.matches || cueReadingPosition === null;
 }
 function pinReel(item) {
   if (!item?.previewVideo) {
     playbackRequest++;
     pinnedItem = null;
     wantsPlayback = false;
+    mediaCue = null;
+    cueReadingPosition = null;
+    cueButton.hidden = true;
+    cueReturn.hidden = true;
     reel.hidden = true;
     video.pause();
     if (videoFrame.parentElement !== videoHome) moveMedia(videoHome, videoFrame, videoNext);
@@ -226,9 +297,10 @@ function pinReel(item) {
     .replace("assets/reels/", "assets/reel-posters/").replace(/\.mp4$/i, ".jpg");
   video.setAttribute("aria-label", "Видео сайта: " + item.title);
   reel.dataset.orientation = item.previewOrientation || "landscape";
-  reel.querySelector("[data-case-media-label]").textContent =
-    "ФРАГМЕНТ САЙТА / " + Math.round(item.previewDuration) + " СЕК";
   if (changed) {
+    setReelCaption();
+    cueButton.hidden = !item.previewCue;
+    cueButton.textContent = item.previewCue?.action || "";
     deliberatelyPaused = false;
     wantsPlayback = !reducedMotion.matches;
   }

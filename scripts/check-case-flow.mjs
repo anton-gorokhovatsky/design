@@ -138,6 +138,19 @@ for(const engine of [process.argv[2]||'chromium']) {
     await page.setViewportSize({width:390,height:844});
     await page.waitForFunction(()=>document.querySelector('.case-media').parentElement.classList.contains('case-inline-media'));
     assert.equal(await page.locator('.case-media video').count(),1);
+    const cue = page.locator('[data-case-media-cue]');
+    await cue.scrollIntoViewIfNeeded();
+    const beforeCue = await page.locator('.case-scroll').evaluate(e => e.scrollTop);
+    await cue.press('Enter');
+    await page.waitForFunction(() => {
+      const current = document.querySelector('.case-media video');
+      return current?.paused && !current.seeking && Math.abs(current.currentTime - 11.7) < 0.1
+        && document.querySelector('[data-case-media-label]').textContent === 'Вечернее состояние';
+    }, null, { polling: 100 });
+    await page.locator('[data-case-cue-return]').press('Enter');
+    assert.ok(Math.abs(await page.locator('.case-scroll').evaluate(e => e.scrollTop) - beforeCue) < 2,
+      'Returning from the video frame restores the case text position');
+    assert.equal(await cue.evaluate(button => button === document.activeElement), true);
     await page.setViewportSize({width:1440,height:650});
     await page.waitForFunction(()=>document.querySelector('.case-media').parentElement.classList.contains('case-layout'));
     await waitForCaseLayout(page);

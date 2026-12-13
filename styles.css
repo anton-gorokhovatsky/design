@@ -5614,6 +5614,12 @@ transparent 100%
 filter: blur(5px);
 }
 
+/* An active line keeps its other endpoint visible in the same scene. */
+.map-node[data-relation-peer]:where(:not(:hover, :focus-visible, .is-selected))::after {
+opacity: 0.46;
+transition: opacity var(--duration-feedback) var(--motion-enter);
+}
+
 .map-node:is(:hover, :focus-visible)::after {
 opacity: 0.7;
 transform: scale(0.94);
@@ -5627,6 +5633,23 @@ transform: scale(1.08);
 
 .practice-map:has(.map-inspector.is-open) .map-node.is-selected {
 --node-scale: 1.15;
+}
+
+.map-node--project[data-relation-peer] {
+--relation-peer-ink: color-mix(in srgb, var(--node-accent) 68%, var(--ink));
+}
+
+.map-node--garage-child[data-relation-peer]:where(:not(:hover, :focus-visible, .is-selected)) {
+--node-accent: var(--tone-company);
+}
+
+.map-node--project[data-relation-peer]:where(:not(.project-satellite, .is-selected, :focus-visible)) .map-node__glyph {
+border-color: var(--relation-peer-ink);
+background-color: color-mix(in srgb, var(--node-accent) 14%, transparent);
+}
+
+.map-node--project[data-relation-peer]:where(:not(.project-satellite, .is-selected, :focus-visible)) .map-node__glyph::after {
+background: var(--relation-peer-ink);
 }
 
 .map-node--project.is-selected .map-node__glyph {
@@ -9110,7 +9133,14 @@ align-self: start;
 .case-media video { display: block; width: 100%; height: 100%; object-fit: contain; }
 .case-media figcaption { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--case-space-medium); color: var(--content-muted); }
 .case-media button { flex: 0 0 auto; max-width: 100%; min-height: 44px; margin-inline-start: auto; padding-block: 10px; border: 0; background: transparent; cursor: pointer; }
-.case-inline-media:empty, .case-media[hidden] { display: none; }
+[data-case-media-cue]:not([hidden]) {
+display: inline-flex;
+align-items: center;
+justify-self: start;
+min-height: var(--control-target);
+text-align: start;
+}
+.case-inline-media:empty, .case-media[hidden], [data-case-cue-return][hidden] { display: none; }
 .map-inspector.is-case-view[data-case-media="false"] { max-width: 840px; }
 .is-case-view[data-case-media="false"] .case-layout { grid-template-columns: minmax(0, 1fr); }
 .is-case-view[data-case-media="false"] .case-sheet { grid-template-columns: minmax(0, 1fr); }

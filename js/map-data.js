@@ -163,6 +163,11 @@ const mapItems = [
     href: "https://narkomfin.ru/",
     kindLabel: "ПРОЕКТ / МУЗЕЙ «ГАРАЖ»",
     previewVideo: "assets/reels/narkomfin.mp4?v=b03bf2a31888",
+    previewCue: {
+      time: 11.7,
+      action: "Показать вечернее состояние",
+      caption: "Вечернее состояние",
+    },
     previewPoster: "assets/reel-posters/narkomfin.jpg?v=a612d43dea12",
     previewOrientation: "landscape",
     previewMeta: "МОДЕЛЬ, РАЗДЕЛЫ И ТЕМЫ / 00:13",
