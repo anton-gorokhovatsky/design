@@ -993,6 +993,13 @@ scoped('styles.css', '', '.command-dock__submit-mark + .unrelated{color:red}', '
 scoped('styles.css', '', '.nav-external,.contact-links a::after,.map-readout__destination[target="_blank"]::after{width:1cap}', 'components', ['check:accessibility','check:inspector-links']);
 scoped('styles.css', '', '.map-readout__destination,.unrelated{color:red}', 'full');
 
+// Contact row spacing and the two panel introductions are covered by core.
+scoped('styles.css', '', '.contact-link__write{padding-block:var(--space-2)}', 'components', ['check:core']);
+scoped('styles.css', '', '.content-panel .content-panel__frame :is(.work-intro, .approach-intro){padding:0}', 'components', ['check:core']);
+scoped('styles.css', '', '.contact-link--email + .unrelated{padding-block:1rem}', 'full');
+scoped('styles.css', '', '.contact-email-address{padding-block:1rem}', 'full');
+scoped('styles.css', '', '.content-panel .content-panel__frame :is(.work-intro, .unrelated){padding:0}', 'full');
+
 const separatorBefore = ':root{} .map-related__track > li + li{border-top:1px solid var(--line-soft)}';
 const separatorAfter = ':root{--separator-rule:1px solid var(--line-soft);--separator-edge:1px solid var(--line);--separator-control-before:var(--space-2);--separator-control-after:0px;--separator-row-compact:var(--space-3);--separator-row-regular:var(--space-4);--separator-row-roomy:var(--space-5);--separator-section-before:var(--space-5);--separator-section-after:var(--space-4);} .map-related__track > li + li{border-top:var(--separator-rule)}';
 scoped('styles.css', separatorBefore, separatorAfter, 'components', ['check:accessibility', 'check:case-view']);

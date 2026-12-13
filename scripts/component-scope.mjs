@@ -202,7 +202,11 @@ const ownsSharedLabels = selector => {
 };
 // This sibling pair is inside the related list; arbitrary siblings stay unowned.
 const ownsRelatedRow = selector => selector.trim() === ".map-related__track > li + li";
+const ownsContactRow = ownsClass(/^(?:contact-link(?:__[a-z-]+|--[a-z-]+)?|contact-status|contact-resume)$/);
+const ownsReadingIntro = selector =>
+  /^\.content-panel \.content-panel__frame (?:\.approach-intro|:is\(\.work-intro,\s*\.approach-intro\))$/.test(selector);
 const cssOwners = {
+  "check:core": selector => ownsContactRow(selector) || ownsReadingIntro(selector),
   "check:hover-layout": selector => selector.trim() === '.project-orbit-picker [data-picker-project="dd-camp"] .project-atlas-mark',
   "map-story": selector => ownsStoryLabel(selector) || ownsSharedLabels(selector) || selectorParser().astSync(selector).nodes.every(branch =>
     branch.nodes.some(node => node.type === "id" && node.value === "story-pane")
