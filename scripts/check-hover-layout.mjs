@@ -132,6 +132,14 @@ try {
     await page.waitForFunction(() => document.documentElement.dataset.mapControlsReady
       && !document.querySelector('[data-map-links][data-layout-pending]'));
     await page.mouse.move(0, 0);
+    // Compare hover against the painted resting labels after the opening layout.
+    await page.waitForFunction(() => {
+      const labels = [...document.querySelectorAll('.map-space-label')];
+      return labels.length > 0 && labels.every(label => (
+        Number(getComputedStyle(label).opacity) > .99
+        && label.getAnimations().every(animation => animation.playState === 'finished')
+      ));
+    });
     const baseline = await page.locator('.map-space-label').evaluateAll(labels => labels.map(label => ({ id: label.dataset.mapLabelId, transform: getComputedStyle(label).transform })));
     const labelIds = baseline.map(label => label.id);
     assert.ok(labelIds.length > 0);
