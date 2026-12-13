@@ -229,12 +229,16 @@ const showReelMosaic = (item, posterPath) => {
 };
 
 const previewExitDelay = 240;
+const previewTravelDelay = 480;
+const previewSwitchDelay = 320;
+let pendingHoverPreview = null;
 let previewExitBounds = null;
 let previewExitDistance = Infinity;
 
 const clearPreviewTimers = () => {
   window.clearTimeout(previewHideTimer);
   window.clearTimeout(previewHoverTimer);
+  pendingHoverPreview = null;
   previewExitBounds = null;
 };
 
@@ -262,18 +266,30 @@ const hideMapPreview = ({ immediate = false } = {}) => {
   }
 };
 
+const pauseBeforeSwitchingPreview = () => {
+  window.clearTimeout(previewHoverTimer);
+  previewHoverTimer = window.setTimeout(() => {
+    const target = pendingHoverPreview;
+    pendingHoverPreview = null;
+    if (target?.from.matches(":hover")) showMapPreview(target.item);
+  }, previewSwitchDelay);
+};
+
 // Give a moving pointer time to cross the open space from a map point to
 // its reel. Moving away or stopping outside the frames still closes it.
 pane.surface.addEventListener("pointermove", event => {
-  if (!previewExitBounds || event.pointerType !== "mouse") return;
+  if (event.pointerType !== "mouse") return;
+  if (pendingHoverPreview?.from.contains(event.target)) pauseBeforeSwitchingPreview();
+  if (!previewExitBounds) return;
   const { left, right, top, bottom } = previewExitBounds;
   const distance = Math.hypot(
     Math.max(left - event.clientX, event.clientX - right, 0),
     Math.max(top - event.clientY, event.clientY - bottom, 0),
   );
-  if (distance === 0 || distance < previewExitDistance) {
+  if (distance !== previewExitDistance) {
     window.clearTimeout(previewHideTimer);
-    previewHideTimer = window.setTimeout(closeMapPreview, previewExitDelay);
+    const delay = distance < previewExitDistance ? previewTravelDelay : previewExitDelay;
+    previewHideTimer = window.setTimeout(closeMapPreview, delay);
   }
   previewExitDistance = distance;
 }, { passive: true });
@@ -370,9 +386,8 @@ const showMapPreview = (item, { from } = {}) => {
   // A short dwell distinguishes switching projects from crossing a point on
   // the way to the playing reel. Keyboard activation stays immediate.
   if (from && activePreviewItem && activePreviewItem.id !== item.id) {
-    previewHoverTimer = window.setTimeout(() => {
-      if (from.matches(":hover")) showMapPreview(item);
-    }, 110);
+    pendingHoverPreview = { item, from };
+    pauseBeforeSwitchingPreview();
     return;
   }
 

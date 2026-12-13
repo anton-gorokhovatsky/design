@@ -4,11 +4,15 @@ import { mapItems } from "../js/map-data.js";
 
 const { declineAnalyticsNotice } = createRequire(import.meta.url)("./browser-contracts.cjs");
 
-export async function checkHoverReel(browser, origin, { id = "collection", screenshot, interactions = true } = {}) {
+export async function checkHoverReel(browser, origin, { id = "collection", screenshot, interactions = true, cpuThrottle } = {}) {
   const view = mapItems.find(item => item.id === id)?.parent === "private-practice" ? "&view=time" : "";
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, colorScheme: "dark" });
   page.setDefaultTimeout(9000);
   try {
+    if (cpuThrottle) {
+      const session = await page.context().newCDPSession(page);
+      await session.send("Emulation.setCPUThrottlingRate", { rate: cpuThrottle });
+    }
     await page.goto(origin + "/?scene=map" + view, { waitUntil: "domcontentloaded" });
     await declineAnalyticsNotice(page);
     await page.waitForFunction(() => document.documentElement.dataset.mapControlsReady
@@ -49,7 +53,11 @@ export async function checkHoverReel(browser, origin, { id = "collection", scree
       const box = await preview.locator(".map-hover-preview__" + part).boundingBox();
       assert.ok(box);
       await page.mouse.move(box.x + box.width * offset, box.y + box.height * offset, { steps: 8 });
-      assert.equal(await preview.locator("[data-map-preview-video]").getAttribute("data-preview-id"), id);
+      const state = await preview.evaluate(reel => {
+        const video = reel.querySelector("[data-map-preview-video]");
+        return { visible: reel.classList.contains("is-visible"), id: video.dataset.previewId, paused: video.paused };
+      });
+      assert.deepEqual(state, { visible: true, id, paused: false }, `${id}: playing at ${part}`);
     }
     await page.waitForFunction(({ pointId, time }) => {
       const video = document.querySelector("[data-map-preview].is-visible [data-map-preview-video]");

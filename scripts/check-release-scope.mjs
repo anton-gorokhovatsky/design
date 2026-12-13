@@ -1934,6 +1934,10 @@ for (const [component, expected] of [
   assert(matrix.include.some(row => row.browser === "webkit"));
   assert(matrix.include.length < fullMatrix.length);
 }
+const reelMatrix = browserMatrix("components", ["hover-reel", "map-labels"]).include;
+assert.deepEqual(reelMatrix.filter(job => job.browser === "webkit").map(job => [job.artifact, job.runner]), [
+  ["webkit-reading", "macos-15"], ["webkit-interface", "macos-26"], ["webkit-map", "macos-26"],
+]);
 assert.deepEqual(localBrowserChecksFor({ matrix: browserMatrix("copy") }), []);
 assert.deepEqual(localBrowserChecksFor({ matrix: browserMatrix("full") }), ["map-glyphs", "case-cue", "hover-reel"]);
 const releaseScript = read("scripts/release.mjs");

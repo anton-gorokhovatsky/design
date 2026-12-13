@@ -86,8 +86,12 @@ export const browserMatrix = (mode, components = []) => {
   const selected = new Set(mode === "full" ? checkIds : components.flatMap((id) => componentCoverage[id]));
   const include = [];
   const scopedOverview = mode === "components" && components.includes("overview");
+  const scopedHoverReel = mode === "components" && components.includes("hover-reel");
   const runnerFor = (browser, name) => {
     if (browser === "chromium") return "ubuntu-latest";
+    // The map and interface checks for reels can use the second Apple silicon
+    // queue while the native case playback check keeps its existing runner.
+    if (scopedHoverReel && (name === "map" || name === "interface")) return "macos-26";
     if (!scopedOverview) return "macos-15";
     // Reading and accessibility capture need the performance of Apple silicon.
     if (name === "reading" || name === "interface") return "macos-26";

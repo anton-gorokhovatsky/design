@@ -71,7 +71,14 @@ const checkCue = async (browser, options) => {
 
 async function runBrowser(engine) {
   const tasks = [];
-  if (checks.has("hover-reel")) tasks.push(["hover-reel", browser => checkHoverReel(browser, origin)]);
+  if (checks.has("hover-reel")) {
+    tasks.push(["hover-reel", browser => checkHoverReel(browser, origin)]);
+    if (engine === chromium) {
+      tasks.push(["hover-reel under load", browser => checkHoverReel(browser, origin, {
+        id: "garage-courses", interactions: false, cpuThrottle: 3,
+      })]);
+    }
+  }
   if (checks.has("case-cue")) tasks.push(["case-cue", browser => checkCue(browser, { ...devices["iPhone 13"], colorScheme: "light" })]);
   if (checks.has("map-glyphs") && engine === webkit) tasks.push(["map-glyphs", checkGlyphs]);
   if (!tasks.length) return [];
