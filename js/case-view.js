@@ -12,6 +12,7 @@ const originalChildren = [...mapInspector.children];
 const close = mapInspector.querySelector("[data-close-inspector]");
 const kind = mapInspector.querySelector("[data-map-kind]");
 const identity = mapInspector.querySelector(".map-readout__identity");
+const description = mapInspector.querySelector("[data-map-description]");
 const caseEntry = mapInspector.querySelector("[data-case-entry]");
 const caseInquiry = mapInspector.querySelector("[data-case-inquiry]");
 const observationControls = mapInspector.querySelector("[data-observation-controls]");
@@ -134,10 +135,8 @@ const cueReturn = reel.querySelector("[data-case-cue-return]");
 const cueButton = document.createElement("button");
 cueButton.className = "text-link";
 cueButton.type = "button";
-cueButton.hidden = true;
 cueButton.dataset.caseMediaCue = "";
 cueButton.setAttribute("aria-controls", reel.id);
-mapInspector.querySelector("[data-map-description]").after(cueButton);
 let pinnedItem = null;
 let mediaCue = null;
 let cueReadingPosition = null;
@@ -267,7 +266,7 @@ function pinReel(item) {
     wantsPlayback = false;
     mediaCue = null;
     cueReadingPosition = null;
-    cueButton.hidden = true;
+    cueButton.remove();
     cueReturn.hidden = true;
     reel.hidden = true;
     video.pause();
@@ -299,8 +298,10 @@ function pinReel(item) {
   reel.dataset.orientation = item.previewOrientation || "landscape";
   if (changed) {
     setReelCaption();
-    cueButton.hidden = !item.previewCue;
-    cueButton.textContent = item.previewCue?.action || "";
+    if (item.previewCue) {
+      cueButton.textContent = item.previewCue.action;
+      description.after(cueButton);
+    }
     deliberatelyPaused = false;
     wantsPlayback = !reducedMotion.matches;
   }
