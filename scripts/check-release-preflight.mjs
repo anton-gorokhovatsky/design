@@ -5,9 +5,39 @@ import { checkHoverReel } from "./hover-reel-contract.mjs";
 
 const require = createRequire(import.meta.url);
 const { startStaticServer } = require("./browser-contracts.cjs");
-const checks = new Set((process.argv[2] || "").replace(/^--checks=/, "").split(","));
+async function checkPublishedMap(engine, url) {
+  const browser = await engine.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    const loadErrors = new Set();
+    page.on("pageerror", error => loadErrors.add(error.message));
+    const response = await page.goto(url.href, { waitUntil: "domcontentloaded", timeout: 15000 });
+    assert.ok(response?.ok(), `Published map returned HTTP ${response?.status()}`);
+    try {
+      await page.locator('html[data-map-controls-ready] [data-map-id="garage"]').waitFor({
+        state: "visible", timeout: 7000,
+      });
+    } catch (error) {
+      const details = loadErrors.size ? [...loadErrors].join(" | ") : error.message;
+      throw new Error(`${engine.name()} did not initialize the published map. ${details}`, { cause: error });
+    }
+    console.log(`PASS ${engine.name()} published map`);
+  } finally { await browser.close(); }
+}
+
+const argument = process.argv[2] || "";
+if (process.argv.length === 3 && argument.startsWith("--public-map=")) {
+  const url = new URL(argument.slice("--public-map=".length));
+  url.searchParams.set("scene", "map");
+  const results = await Promise.allSettled([checkPublishedMap(chromium, url), checkPublishedMap(webkit, url)]);
+  const failures = results.filter(result => result.status === "rejected");
+  for (const { reason } of failures) console.error(reason.message);
+  process.exit(Number(failures.length > 0));
+}
+
+const checks = new Set(argument.replace(/^--checks=/, "").split(","));
 const supported = ["map-glyphs", "case-cue", "hover-reel"];
-if (process.argv.length !== 3 || !process.argv[2].startsWith("--checks=") || [...checks].some(id => !supported.includes(id))) {
+if (process.argv.length !== 3 || !argument.startsWith("--checks=") || [...checks].some(id => !supported.includes(id))) {
   throw new Error("Usage: node scripts/check-release-preflight.mjs --checks=map-glyphs,case-cue,hover-reel");
 }
 

@@ -129,22 +129,11 @@ const sha256 = (value) => createHash("sha256").update(value).digest("hex");
 
 const getLocalRuntimeAssets = plan => getPublicationAssets(projectRoot, plan);
 
-const fetchWithTimeout = async (url, timeout = 12000) => {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeout);
-
-  try {
-    return await fetch(url, {
-      cache: "no-store",
-      headers: {
-        "cache-control": "no-cache",
-      },
-      signal: controller.signal,
-    });
-  } finally {
-    clearTimeout(timer);
-  }
-};
+const fetchPublishedAsset = url => fetch(url, {
+  // Check the encoding used by browsers against the regular public cache.
+  headers: { "accept-encoding": "gzip" },
+  signal: AbortSignal.timeout(12000),
+});
 
 const verifyPublicRelease = async (publicUrl, commit, localRuntime) => {
   const deadline = Date.now() + 240000;
@@ -155,7 +144,7 @@ const verifyPublicRelease = async (publicUrl, commit, localRuntime) => {
 
   while (Date.now() < deadline) {
     try {
-      const response = localRuntime.htmlHash === null ? null : await fetchWithTimeout(releaseUrl);
+      const response = localRuntime.htmlHash === null ? null : await fetchPublishedAsset(releaseUrl);
       if (response && !response.ok) {
         lastDifference = `HTTP ${response.status}`;
       } else {
@@ -175,7 +164,7 @@ const verifyPublicRelease = async (publicUrl, commit, localRuntime) => {
 
           for (const asset of localRuntime.assets) {
             const assetUrl = new URL(asset.reference, releaseUrl);
-            const assetResponse = await fetchWithTimeout(assetUrl);
+            const assetResponse = await fetchPublishedAsset(assetUrl);
             const bytes = Buffer.from(await assetResponse.arrayBuffer());
 
             const moduleHeadersValid = !asset.module || (
@@ -183,7 +172,7 @@ const verifyPublicRelease = async (publicUrl, commit, localRuntime) => {
               && assetResponse.headers.get("access-control-allow-origin") === "*"
             );
             if (!assetResponse.ok || sha256(bytes) !== asset.hash || !moduleHeadersValid) {
-              mismatchedAssets.push(asset.path);
+              mismatchedAssets.push(`${asset.path} (HTTP ${assetResponse.status}, ${bytes.length} bytes)`);
             }
           }
 
@@ -294,6 +283,11 @@ const publishVerifiedCommit = async (commit, publicUrl, localRuntime, plan, resu
   ], { label: "Publish the exact Quality-approved commit" });
   await verifyRemoteBranches(commit);
   await verifyPublicRelease(publicUrl, commit, localRuntime);
+  if (localBrowserChecksFor(plan).length || (resume && !onlyIndependentChecks(plan))) {
+    await run(process.execPath, ["scripts/check-release-preflight.mjs", `--public-map=${publicUrl}`], {
+      label: "Open the published map in Chromium and WebKit",
+    });
+  }
 };
 
 const options = parseArguments();
