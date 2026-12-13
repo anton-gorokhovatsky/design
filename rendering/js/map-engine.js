@@ -11,7 +11,7 @@ import{createObservationRoute}from"./observation-route.js";
 import{createPersonalMedia}from"./personal-media.js";
 import{createSphereSurface}from"./sphere-surfaces.js";
 import{reducedMotion,typographUiText,setLinkedText,}from"./preferences.js";
-import{signalField,svgNamespace,}from"./signal-field.js";
+import{signalField,svgNamespace,}from"./signal-scene.js";
 // Screen-space solid radius: transparent light and orbital envelopes do not occlude lines.
 const getMapCoreRadius=glyph=>{
  const rect=glyph.getBoundingClientRect(),node=glyph.closest('[data-map-id]');

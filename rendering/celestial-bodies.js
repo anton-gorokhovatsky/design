@@ -1,5 +1,5 @@
 import { requestMapLinksRender } from "./map-engine.js";
-import { initializeBlackHoleLens } from "./signal-field.js";
+import { initializeBlackHoleLens } from "./signal-scene.js";
 
 // Schwarzschild null geodesics and an authored thin disk; projected 3D pulsar.
 // Geometry and limits: docs/black-hole-rendering.md.

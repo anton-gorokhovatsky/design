@@ -38,7 +38,7 @@ import {
   reducedMotion,
   typographUiText,
 } from "./preferences.js";
-import { signalField } from "./signal-field.js";
+import { signalField } from "./signal-scene.js";
 
 import {
   scrollRegionFromKey,

@@ -2,7 +2,7 @@ import {pane} from './pane-viewport.js';
 import { trackPortfolioEvent } from "./analytics.js";
 import { mapItems } from "./map-data.js";
 import { reducedMotion } from "./preferences.js";
-import { signalField } from "./signal-field.js";
+import { signalField } from "./signal-scene.js";
 
 const observationSteps = [
   { id: "garage", itemId: "garage", showcaseId: "garage-site", duration: 20000,

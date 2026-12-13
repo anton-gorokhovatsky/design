@@ -15,7 +15,7 @@ native ES modules keep top-level names out of the browser global scope.
    no imports.
 6. `analytics.js` — consent and delayed analytics; imports preferences.
 7. `cipher-field.js` — deterministic point-to-cipher composition; no imports.
-8. `signal-field.js` — decorative Canvas and depth grid; imports preferences
+8. `signal-scene.js` — decorative Canvas and depth grid; imports preferences
    and cipher field.
 9. `map-data.js` — initial map metadata, exact short descriptions and generated
    media metadata; no imports. `case-content.js` hydrates full descriptions and

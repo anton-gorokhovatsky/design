@@ -11,7 +11,7 @@ export const runtimeFiles = [
   "js/atlas-motion.js",
   "js/analytics.js",
   "js/cipher-field.js",
-  "js/signal-field.js",
+  "js/signal-scene.js",
   "js/map-data.js",
   "js/case-content.js",
   "js/observation-route.js",

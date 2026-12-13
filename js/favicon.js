@@ -8,7 +8,7 @@ import {
 import {
   pauseSignalConstellation,
   resumeSignalConstellation,
-} from "./signal-field.js";
+} from "./signal-scene.js";
 
 const siteFavicon = document.querySelector("#site-favicon");
 const faviconCanvas = document.createElement("canvas");

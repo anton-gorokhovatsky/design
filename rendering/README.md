@@ -36,7 +36,7 @@ npm exec --yes --package=terser@5.44.0 -- terser rendering/practice-orbits.js --
 Читаемые исходники новых компактных модулей находятся в `rendering/js/`
 и `rendering/assets/map-story/`. Их пути соответствуют файлам исполнения
 от корня сайта. Terser 5.44.0 с `--module --compress --mangle` собирает каждый
-в одноимённый путь без префикса `rendering/`. Для `signal-field.js` сохранить
+в одноимённый путь без префикса `rendering/`. Для `signal-scene.js` сохранить
 имена `signalContext,fontSize,signalFont` через `--mangle reserved=[signalContext,fontSize,signalFont]`: статический контракт проверяет назначение общего шрифта canvas.
 
 Рассказ правим в `rendering/js/map-story.js` и собираем командой `pnpm build:map-story`.
