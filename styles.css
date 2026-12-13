@@ -5645,7 +5645,6 @@ transform: scale(1.08);
 
 .map-node--project[data-relation-peer]:where(:not(.project-satellite, .is-selected, :focus-visible)) .map-node__glyph {
 border-color: var(--relation-peer-ink);
-background-color: color-mix(in srgb, var(--node-accent) 14%, transparent);
 }
 
 .map-node--project[data-relation-peer]:where(:not(.project-satellite, .is-selected, :focus-visible)) .map-node__glyph::after {
