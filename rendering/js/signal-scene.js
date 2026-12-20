@@ -276,6 +276,108 @@ const updateSignalRotation = (time) => {
   signalRotation.z = signalInitialRotation.z + Math.sin(time * 0.00012) * 0.035;
 };
 
+// Only the decorative glyphs react. Sample the mouse once per painted frame.
+let pointer = null;
+const wake = [];
+const paths = new Map();
+
+function drawMotion(time, points, color) {
+  const transit = signalField.hasAttribute("data-time-transition");
+  if (!transit) paths.clear();
+  if (transit || signalDrag.active) pointer = null;
+  while (wake.length && time - wake[0].time > 280) wake.shift();
+  if (!transit && !pointer && !wake.length) return;
+
+  // The camera also moves during the transition. Store screen coordinates
+  // so an earlier point stays where the visitor actually saw it.
+  const box = signalConstellation.getBoundingClientRect();
+  if (!box.width || !box.height) return;
+  const { width, height } = signalMetrics;
+  const sx = width / box.width, sy = height / box.height;
+  const x = value => (value - box.left) * sx - width / 2;
+  const y = value => (value - box.top) * sy - height / 2;
+  if (pointer) {
+    pointer.time = time;
+    wake.push(pointer);
+  }
+  pointer = null;
+  for (const sample of wake) {
+    sample.dx = x(sample.x);
+    sample.dy = y(sample.y);
+    const age = Math.max(0, time - sample.time);
+    sample.strength = Math.min(1, age / 55) * (1 - age / 280) ** 2;
+  }
+  if (wake.length) for (const point of points) {
+    let peak = 0, mass = 0, dx = 0, dy = 0;
+    for (const sample of wake) {
+      const a = point.x - sample.dx, b = point.y - sample.dy;
+      const falloff = 1 - (a * a + b * b) / 10000;
+      const weight = falloff * sample.strength;
+      if (weight <= 0) continue;
+      peak = Math.max(peak, weight);
+      mass += weight;
+      dx += a * weight;
+      dy += b * weight;
+    }
+    if (!mass) continue;
+    point.x += dx * peak * .52 / mass;
+    point.y += dy * peak * .52 / mass;
+    point.weight += peak;
+  }
+  if (!transit) return;
+
+  signalContext.strokeStyle = color;
+  signalContext.lineWidth = 1.25;
+  signalContext.lineCap = "round";
+  for (const node of signalField.querySelectorAll('.map-node[data-time-year][data-map-parent=""][aria-hidden="false"]')) {
+    const rect = node.getBoundingClientRect();
+    const path = paths.get(node) || [];
+    paths.set(node, path);
+    while (path.length && time - path[0].time > 175) path.shift();
+    path.push({ x: rect.x + rect.width / 2, y: rect.y + rect.height / 2, time });
+    for (let i = 1; i < path.length; i++) {
+      const a = path[i - 1], b = path[i];
+      signalContext.globalAlpha = .85 * (1 - (time - a.time) / 175);
+      signalContext.beginPath();
+      signalContext.moveTo(x(a.x), y(a.y));
+      signalContext.lineTo(x(b.x), y(b.y));
+      signalContext.stroke();
+    }
+  }
+}
+
+// A short phone switches between a scrollable 640px chart and a smaller map.
+// CSS percentages resolve against the new height before top starts moving.
+let corrections = [];
+function clearCorrections() {
+  corrections.forEach(animation => animation.cancel());
+  corrections = [];
+}
+reducedMotion.addEventListener("change", clearCorrections);
+
+export function holdTimePositions(field) {
+  paths.clear();
+  if (reducedMotion.matches || captureMode) return;
+  const buttons = [...field.querySelectorAll(".map-node[data-time-year]")];
+  const before = buttons.map(node => node.getBoundingClientRect().top);
+  window.addEventListener("map-layout", () => {
+    clearCorrections();
+    if (reducedMotion.matches || !field.clientHeight) return;
+    const scale = field.getBoundingClientRect().height / field.clientHeight;
+    const easing = getComputedStyle(field).getPropertyValue("--motion-shift").trim();
+    const shifts = buttons.map((node, i) => {
+      const dy = (before[i] - node.getBoundingClientRect().top) / scale;
+      const motion = Math.abs(dy) >= 2 && node.getAnimations().find(a => a.transitionProperty === "top");
+      return motion && { node, dy, duration: motion.effect.getTiming().duration };
+    });
+    for (const shift of shifts) if (shift) {
+      corrections.push(shift.node.animate([
+        { translate: "0 " + shift.dy + "px" }, { translate: "none" }
+      ], { duration: shift.duration, easing }));
+    }
+  }, { once: true });
+}
+
 const drawSignalConstellation = (time = performance.now()) => {
   if (!signalContext || !signalPointSets.length) {
     return;
@@ -443,6 +545,7 @@ const drawSignalConstellation = (time = performance.now()) => {
   }
 
   const renderedPoints = composeCipher(projectedPoints, fieldScale);
+  if (elapsed) drawMotion(animationTime, renderedPoints, signalColor);
   renderedPoints.sort((pointA, pointB) => pointA.z - pointB.z);
 
   let currentFontSize = 0;
@@ -495,6 +598,9 @@ const renderSignalConstellation = (time = performance.now()) => {
 };
 
 const pauseSignalConstellation = () => {
+  pointer = null;
+  wake.length = 0;
+  paths.clear();
   window.cancelAnimationFrame(signalFrame);
   signalFrame = 0;
 };
@@ -684,6 +790,9 @@ signalField?.addEventListener("pointermove", (event) => {
     return;
   }
 
+  if (event.pointerType === "mouse" && !event.buttons && !captureMode && !root.hasAttribute("data-celestial-paused")) {
+    pointer = { x: event.clientX, y: event.clientY, time: performance.now() };
+  }
   const bounds = signalField.getBoundingClientRect();
   const x = (event.clientX - bounds.left) / bounds.width - 0.5;
   const y = (event.clientY - bounds.top) / bounds.height - 0.5;

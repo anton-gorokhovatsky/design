@@ -104,9 +104,20 @@ try {
         const initial = await placement();
         for (const enabled of [true, false]) {
           await page.locator('[data-constellation-nav-toggle]').click();
+          await page.locator('[data-map-id="garage"]').evaluate(node => {
+            node.dataset.travelling = "";
+            const record = event => {
+              if (event.target !== node || event.propertyName !== "top") return;
+              node.dataset.travelling = "true";
+              node.removeEventListener("transitionrun", record);
+            };
+            node.addEventListener("transitionrun", record);
+          });
           await page.locator('.constellation-nav [data-time-toggle]').click();
           await page.waitForFunction(enabled => document.querySelector('[data-practice-map]').hasAttribute('data-time-view') === enabled, enabled);
           await settled();
+          assert.equal(await page.locator('[data-map-id="garage"]').getAttribute("data-travelling"), "true",
+            "The point travels in both directions when switching the mobile timeline.");
           if (enabled) {
             // A resize notification may invalidate measurements even when the viewport has returned to the same size.
             await page.evaluate(() => window.dispatchEvent(new Event('resize')));

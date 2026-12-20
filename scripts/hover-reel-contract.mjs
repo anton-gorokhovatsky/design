@@ -67,6 +67,29 @@ export async function checkHoverReel(browser, origin, { id = "collection", scree
     if (screenshot) await page.screenshot({ path: screenshot });
 
     if (interactions) {
+      // The detail frame is under the pointer. The main player should move
+      // into the case without a second video, pause or rewind.
+      const player = await preview.locator("[data-map-preview-video]").elementHandle();
+      const before = await player.evaluate(video => {
+        video.dataset.interrupted = "";
+        for (const type of ["pause", "emptied", "seeking"]) {
+          video.addEventListener(type, () => { video.dataset.interrupted = type; }, { once: true });
+        }
+        return video.currentTime;
+      });
+      await page.mouse.down();
+      await page.mouse.up();
+      await page.waitForFunction(({ video, time, id }) =>
+        video.closest(".case-media") && !video.paused && video.currentTime > time
+        && video.closest("[data-map-inspector]")?.dataset.selectedMapId === id,
+      { video: player, time: before, id });
+      if (await player.evaluate(video => typeof video.moveBefore === "function")) {
+        assert.equal(await player.getAttribute("data-interrupted"), "", "Moving a playing video preserves the decoder");
+      }
+      await page.mouse.move(0, 0);
+      await page.keyboard.press("Escape");
+      await page.waitForFunction(video => video.closest("[data-map-preview]") && video.paused, player);
+      await player.dispose();
       const next = page.locator('[data-map-id="narkomfin"]');
       await next.hover();
       await page.waitForFunction(() => document.querySelector("[data-map-preview].is-visible [data-map-preview-video]")?.dataset.previewId === "narkomfin");

@@ -145,6 +145,20 @@ let deliberatelyPaused = false;
 let playbackRequest = 0;
 let pendingMediaTime = null;
 let hoverHandoff = null;
+let flight;
+function cancelFlight() { flight?.cancel(); }
+window.addEventListener("resize", cancelFlight);
+reducedMotion.addEventListener("change", cancelFlight);
+function flyReel(from) {
+  mapInspector.classList.add("from-reel");
+  const to = videoFrame.getBoundingClientRect();
+  const x = from.left - to.left + (from.width - to.width) / 2;
+  const y = from.top - to.top + (from.height - to.height) / 2;
+  flight = videoFrame.animate([
+    { transform: "translate(" + x + "px," + y + "px) scale(" + from.width / to.width + ")" },
+    { transform: "none" }
+  ], { duration: 320, easing: getComputedStyle(mapInspector).getPropertyValue("--motion-enter").trim() });
+}
 function moveMedia(parent, node, before = null) {
   if (typeof parent.moveBefore === "function" && node.isConnected && parent.isConnected) {
     parent.moveBefore(node, before);
@@ -201,16 +215,20 @@ video.addEventListener("loadedmetadata", () => {
     syncPlayback();
   }
 });
-const rememberHoverFrame = event => {
-  const target = event.target.closest("[data-map-id]");
-  if (!target || target.dataset.mapId !== video.dataset.previewId
-    || !video.closest(".map-hover-preview.is-visible") || video.readyState < 1) return;
-  hoverHandoff = { id: target.dataset.mapId, time: video.currentTime,
-    source: video.src, capturedAt: performance.now() };
-};
-document.addEventListener("pointerdown", rememberHoverFrame, true);
-document.addEventListener("keydown", event => {
-  if (event.key === "Enter" || event.key === " ") rememberHoverFrame(event);
+// Read the last painted frame just before the point's click hides the preview.
+document.addEventListener("click", event => {
+  const id = video.dataset.previewId;
+  const frame = event.target.closest("[data-map-preview]");
+  if (!event.detail || !id || !video.closest(".has-reel-mosaic.is-visible")
+    || (!frame && event.target.closest("[data-map-id]")?.dataset.mapId !== id)) return;
+  if (!reducedMotion.matches && !inlineMedia.matches && video.readyState >= 2) {
+    hoverHandoff = { id, from: videoFrame.getBoundingClientRect() };
+  }
+  if (frame) {
+    // The preview also covers some points in the timeline. Forward to the same button.
+    event.stopPropagation();
+    document.querySelector('[data-map-id="' + id + '"]')?.click();
+  }
 }, true);
 cueButton.addEventListener("click", () => {
   mediaCue = pinnedItem?.previewCue;
@@ -260,7 +278,9 @@ function placeReel() {
   cueReturn.hidden = !inlineMedia.matches || cueReadingPosition === null;
 }
 function pinReel(item) {
+  cancelFlight();
   if (!item?.previewVideo) {
+    mapInspector.classList.remove("from-reel");
     playbackRequest++;
     pinnedItem = null;
     wantsPlayback = false;
@@ -286,12 +306,6 @@ function pinReel(item) {
     video.src = item.previewVideo;
     video.dataset.previewId = item.id;
   }
-  if (changed && hoverHandoff?.id === item.id && hoverHandoff.source === source
-    && performance.now() - hoverHandoff.capturedAt < 1200) {
-    if (video.readyState >= 1) video.currentTime = hoverHandoff.time;
-    if (typeof reel.moveBefore !== "function") pendingMediaTime = { source, time: hoverHandoff.time };
-    hoverHandoff = null;
-  }
   video.poster = item.previewPoster || item.previewVideo.split("?")[0]
     .replace("assets/reels/", "assets/reel-posters/").replace(/\.mp4$/i, ".jpg");
   video.setAttribute("aria-label", "Видео сайта: " + item.title);
@@ -304,6 +318,8 @@ function pinReel(item) {
     }
     deliberatelyPaused = false;
     wantsPlayback = !reducedMotion.matches;
+    if (hoverHandoff?.id === item.id && hoverHandoff.from.width) flyReel(hoverHandoff.from);
+    hoverHandoff = null;
   }
   syncPlayback();
 }

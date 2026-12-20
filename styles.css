@@ -8902,6 +8902,15 @@ animation-duration: 280ms;
 }
 
 .map-hover-preview.is-visible { animation-name: map-preview-reveal; }
+.map-hover-preview.has-reel-mosaic:not(.is-visible) {
+transform: translate(-50%, -50%) scale(.94);
+transition: transform 200ms var(--motion-enter), opacity 180ms var(--ease-out);
+}
+.map-hover-preview.has-reel-mosaic { cursor: pointer; }
+.map-inspector.is-open.from-reel { animation: none; }
+@keyframes reel-layout-in { from { opacity: 0; translate: 0 8px; } }
+.from-reel :is(.case-header,.case-sheet,figcaption) { animation: reel-layout-in 220ms var(--motion-enter) 90ms backwards; }
+.from-reel .case-media { z-index: 1; }
 
 /* Restored reading stays still; only its header enters. */
 .content-panel.is-restoring-position .content-panel__body { animation: none; }
@@ -10072,8 +10081,8 @@ cursor: pointer;
 .focused-return__icon { width: 20px; height: 20px; margin-inline: calc((.8em - 20px) / 2); flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; transform: rotate(180deg); }
 .direction-landmark__kind { display: none; }
 @container map-viewport (max-width: 900px) {
-/* Changing scope keeps touch targets stationary. */
-.map-surface[data-mobile-preview-ui] .practice-map:not([data-observation-active],[data-time-view]) .map-node { transition-property: opacity, transform, filter; }
+/* Keep touch targets still when filtering, but let both timeline directions travel. */
+.map-surface[data-mobile-preview-ui] .practice-map:not([data-observation-active],[data-time-view],[data-time-transition]) .map-node { transition-property: opacity, transform, filter; }
 .map-surface[data-mobile-preview-ui] .practice-map:not([data-observation-active],[data-time-view]) .map-node-label { transition-property: opacity; }
 .map-surface.has-focused-home .focused-home {
 --field-foot: calc(var(--mobile-first-dock-height, 124px) + var(--mobile-console-bottom) + 8px);

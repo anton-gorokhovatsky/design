@@ -246,7 +246,10 @@ const closeMapPreview = () => {
   previewExitBounds = null;
   mapPreview?.classList.remove("is-visible");
   mapPreview?.setAttribute("aria-hidden", "true");
-  mapPreviewVideo?.pause();
+  // A case can take ownership of this player in the same click.
+  if (activePreviewItem) requestAnimationFrame(() => {
+    if (!activePreviewItem && mapPreview?.contains(mapPreviewVideo)) mapPreviewVideo.pause();
+  });
   pauseReelMosaic();
   activePreviewItem = null;
 };
