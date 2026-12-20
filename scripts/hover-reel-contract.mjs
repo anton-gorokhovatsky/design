@@ -42,6 +42,12 @@ export async function checkHoverReel(browser, origin, { id = "collection", scree
     });
     if (id === "collection") assert.ok(layer.overlaps > 0, "The collection preview crosses at least one visible satellite");
     assert.deepEqual(layer.failures, [], "Painted reel frames receive the pointer above satellites");
+    const catchesGap = await preview.evaluate(reel => {
+      const area = reel.querySelector(".map-hover-preview__media").getBoundingClientRect();
+      const main = reel.querySelector(".map-hover-preview__mosaic-main").getBoundingClientRect();
+      return reel.contains(document.elementFromPoint(area.x + area.width / 2, (area.top + main.top) / 2));
+    });
+    assert.equal(catchesGap, false, "The gap above the main frame leaves map targets and the background available.");
     const start = await preview.evaluate(reel => {
       const video = reel.querySelector("[data-map-preview-video]");
       reel.dataset.testReelSeeks = "0";

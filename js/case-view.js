@@ -225,7 +225,6 @@ document.addEventListener("click", event => {
     hoverHandoff = { id, from: videoFrame.getBoundingClientRect() };
   }
   if (frame) {
-    // The preview also covers some points in the timeline. Forward to the same button.
     event.stopPropagation();
     document.querySelector('[data-map-id="' + id + '"]')?.click();
   }
