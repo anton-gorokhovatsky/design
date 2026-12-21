@@ -101,15 +101,22 @@ export const browserMatrix = (mode, components = []) => {
     if (!checks.length) return;
     const job = { browser, artifact: `${browser}-${name}`, checks: checks.join(","), scenario, runner };
     if (runner.startsWith("macos-")) {
-      job.retryRunner = runner === "macos-26-intel" ? "macos-26" : "macos-26-intel";
+      // Two Intel VMs lost the WebGL context at every first paint. Keep the
+      // viewport and header focus tests on Apple silicon even during retries.
+      const needsAppleSilicon = Boolean(scenario) || checks.includes("header");
+      job.retryRunner = needsAppleSilicon
+        ? (runner === "macos-26" ? "macos-15" : "macos-26")
+        : (runner === "macos-26-intel" ? "macos-26" : "macos-26-intel");
     }
     include.push(job);
   };
   for (const browser of ["chromium", "webkit"]) {
     if (selected.has("signature")) add(browser, "signature", ["signature"], "", "ubuntu-latest");
     if (selected.has("core")) {
-      if (browser === "webkit") for (const scenario of webkitScenarios) add(browser, scenario, ["core"], scenario);
-      else add(browser, "core", ["core"]);
+      if (browser === "webkit") {
+        // Split the four short first-paint jobs from the longer full-map queue.
+        for (const scenario of webkitScenarios) add(browser, scenario, ["core"], scenario, "macos-26");
+      } else add(browser, "core", ["core"]);
     }
     if (browser === "chromium" && selected.has("reels")) add(browser, "reels", ["reels"]);
     for (const [name, ids] of Object.entries(shards)) add(browser, name, ids.filter((id) => selected.has(id)));

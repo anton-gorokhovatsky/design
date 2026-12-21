@@ -454,7 +454,8 @@ runs cannot publish. In copy mode only the unrelated browser jobs are skipped;
 the static checks and final result must succeed. When the only outstanding
 job is native WebKit and GitHub has left it unassigned for at least three
 minutes, the release command cancels that attempt and reruns the one job on
-the other macOS architecture. Its checks and the commit stay the same.
+the alternate macOS queue. WebKit viewport and header checks stay on
+Apple silicon for both attempts. The checks and commit stay the same.
 GitHub retains the successful jobs and reruns the aggregate result. A single
 confirmed runner-allocation failure also gets a targeted retry. If several
 jobs have confirmed allocation failures, GitHub retries the workflow once.
