@@ -18,8 +18,8 @@ native ES modules keep top-level names out of the browser global scope.
 8. `signal-scene.js` — decorative Canvas and depth grid; imports preferences
    and cipher field.
 9. `map-data.js` — initial map metadata, exact short descriptions and generated
-   media metadata; no imports. `case-content.js` hydrates full descriptions and
-   figure metadata only when details or search are requested.
+   media metadata; no imports. `case-content.js` loads full descriptions and
+   figures separately, keeping the initial summaries unchanged.
 10. `observation-route.js` — route steps, timing, controls and keyboard flow;
     imports analytics, map data, preferences and signal field.
 11. `personal-media.js` — user-started YouTube iframe, desktop persistence,
@@ -60,7 +60,7 @@ the runtime copy is compressed with Terser (`--module --compress passes=3 --mang
 Its caption clearance includes the complete private-practice orbit envelope,
 while connection-line occlusion still follows the solid core.
 
-`index.html` loads all twenty-eight module URLs and contains a generated import
+`index.html` loads the registered module URLs and contains a generated import
 map so every direct and transitive request uses its own `?v=<content-hash>`.
 `pnpm cache` and the release command update the managed block. The structural
 checks enforce parity between this manifest and the loaded modules.
@@ -69,20 +69,29 @@ Media source settings live in `scripts/reel-specs.json`; `pnpm media:prepare`
 regenerates posters, chapters, measured durations and content hashes together.
 See the root README for capture and release commands.
 
-Detailed case copy and figure metadata live in `case-content.json`. The small
-`case-content.js` controller requests this versioned payload when works, a full
-point card or search is opened. The initial map retains the exact existing short
-descriptions; loading hydrates the full descriptions and figures on the same
-items. Search waits for the complete index before accepting an early Enter.
-Failed requests can be retried. A shared request has a 10-second deadline, including
-its response body; aborting releases it for a fresh attempt. Responses cannot
-reopen dismissed cards. Reselecting a point whose reading window is already open
-keeps the current detail request: cached data still hydrates the visible text,
-evidence and editorial links after a reload.
+## Case content
 
-`runtimeDataFiles` keeps the payload in the cache/import-map manifest and public
-asset verification. Static content checks read it, and the performance gate
-bounds it separately while preserving every existing JavaScript/CSS limit.
+Keep each point's long description, evidence and illustrations in
+`js/cases/<point-id>.json`. Use the stable ID from `map-data.js`. For example,
+edit only `js/cases/a-house.json` to change this case's result. The initial map
+retains the short descriptions. Shared editorial relationships, captions and
+destinations live in `js/case-links.json`.
+
+Run `pnpm cache` after edits. The release command also runs this step.
+It derives `case-content.json` (links and per-point versions) and
+`case-search.json` (normalised descriptions and evidence) from the sources.
+Search joins the map summary and this index. A matching prefix already in the
+summary is omitted from the index at a word boundary.
+Both outputs are checked for drift. Include the changed sources, generated
+files and the updated import map when committing.
+
+The map needs no case data. Works can warm the link directory. A full card
+loads the directory and its own record. The first nonempty query loads the
+search index independently. An early Enter can wait for evidence to arrive.
+Readers share requests per URL, with a ten-second timeout including the body.
+Retry requests only the failed file. Stale responses cannot reopen a closed
+card. The performance check charges the search index, directory and largest
+record together against the original deferred-data limits.
 
 ## Native reading edges
 

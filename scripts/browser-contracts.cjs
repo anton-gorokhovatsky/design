@@ -249,8 +249,7 @@ const readMaterialAuditExpression = `(() => {
         && style.visibility !== "hidden"
         && Number(style.opacity) > 0
         && rect.width > 0
-        && rect.height > 0
-        && !element.classList.contains("is-content-stack-hidden");
+        && rect.height > 0;
     })
     .map((element) => {
       const style = getComputedStyle(element);

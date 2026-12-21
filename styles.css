@@ -332,7 +332,6 @@ html[data-capture="og"] :is(
 .system-dock,
 .site-header,
 .map-meta,
-.map-note,
 .map-legend,
 .map-axis-label,
 .map-node-label
@@ -566,8 +565,6 @@ transform: translate(-50%, -50%);
 .map-speck--practice::after {
 transform: translate(-50%, -50%) rotate(90deg);
 }
-
-/* Decorative noise: keep 10px clear of glyphs. */
 .map-speck.is-node-adjacent {
 opacity: 0;
 }
@@ -819,12 +816,6 @@ letter-spacing: -0.055em;
 
 .map-readout__description {
 max-width: 520px;
-}
-
-.map-note {
-
-color: var(--muted);
-font-family: var(--font-mono);
 }
 
 .work-section,
@@ -1390,15 +1381,6 @@ border-radius: 50%;
 background: currentColor;
 }
 
-.map-note {
-position: fixed;
-z-index: 18;
-right: 16px;
-
-margin: 0;
-text-align: right;
-}
-
 .command-dock {
 position: fixed;
 z-index: 58;
@@ -1635,10 +1617,6 @@ display: none;
 @container map-viewport (max-width: 820px) {
 .command-dock {
 width: min(520px, calc(calc(var(--pane-vw) * 100) - 160px));
-}
-
-.map-note {
-display: none;
 }
 
 .content-panel {
@@ -2065,12 +2043,6 @@ border-bottom: 0;
 
 
 
-.map-note {
-bottom: 78px;
-}
-
-
-
 @container map-viewport (max-width: 900px) {
 .signal-constellation {
 opacity: 0.9;
@@ -2352,10 +2324,6 @@ margin-left: 3px;
 color: var(--signal);
 opacity: 1;
 transform: scale(1.12);
-}
-
-.map-note {
-display: none;
 }
 
 
@@ -3171,8 +3139,6 @@ transform: none;
 }
 }
 
-/* Motion: decisive entrance, quick exit, continuous travel. */
-
 .map-hover-preview,
 .map-inspector,
 .command-results,
@@ -3235,8 +3201,6 @@ transition: none;
 }
 }
 
-/* Shared Akt typography and MATERIAL / 01. */
-
 .map-hover-preview,
 .command-results {
 border: 0;
@@ -3297,8 +3261,6 @@ border-radius: 28px;
 border-radius: var(--window-radius);
 corner-shape:var(--corner-card-shape);
 }
-
-/* Touch must not retain hover or combobox afterimages. */
 
 
 html[data-focus-modality="keyboard"] .command-result.is-active,
@@ -3560,8 +3522,6 @@ opacity: 1;
 pointer-events: auto;
 transform: none;
 }
-
-/* Clipped rows signal continuation; forced colours stay native. */
 .command-results {
 --command-results-inset: 7px;
 scrollbar-width: none;
@@ -3963,8 +3923,6 @@ max-width: none;
 padding-inline: 6px;
 }
 }
-
-/* Readout fragments stay subordinate to the selected node. */
 
 .map-inspector {
 right: 178px;
@@ -4654,8 +4612,6 @@ border-radius: 21px;
 }
 }
 
-/* 24px hit targets; scale the glyph, not its button. */
-
 .map-node {
 --node-accent: var(--signal);
 
@@ -4910,8 +4866,6 @@ opacity: 0.74;
 .map-links.has-active-relation path.is-filter-hidden {
 opacity: 0;
 }
-
-/* Geometric arrows; resume uses a document icon. */
 
 .control-console .constellation-nav__cluster,
 .control-console .constellation-nav__cluster::before,
@@ -5337,8 +5291,6 @@ white-space: normal;
 }
 }
 
-/* One optical field, shared camera and semantic colour. */
-
 .practice-map {
 --core-x: 0px;
 --core-y: 0px;
@@ -5449,7 +5401,6 @@ z-index: var(--map-layer-field);
 inset: 0;
 transform: translate3d(0, 0, 0) scale(1);
 transform-origin: 50% 54%;
-/* Depth belongs inside the fading scene. */
 perspective: 1100px;
 perspective-origin: 50% 54%;
 opacity: 1;
@@ -5862,7 +5813,6 @@ inset 3px 3px 8px rgba(255, 255, 255, 0.09),
 }
 
 /* Reels remain unframed content. Metadata uses MATERIAL / 01. */
-
 .map-hover-preview.has-video,
 .map-hover-preview.has-video.is-landscape {
 --reel-progress: 0;
@@ -5979,8 +5929,6 @@ grid-row: 2;
 grid-column: 2;
 }
 
-/* One full reel narrative and two native-rate chapters. */
-
 .map-hover-preview[data-reel-layout="mosaic"].has-reel-mosaic {
 width: min(
 clamp(540px, calc(var(--pane-vw) * 56), 760px),
@@ -6082,8 +6030,6 @@ display: none;
 width: 64%;
 justify-self: center;
 }
-
-/* Keep the main reel when supplementary chapters cannot fit. */
 .map-hover-preview.is-compact-preview .map-hover-preview__mosaic { display: none; }
 .map-hover-preview.is-compact-preview .map-hover-preview__media { aspect-ratio: auto; }
 .map-hover-preview.is-compact-preview .map-hover-preview__media > .map-hover-preview__mosaic-main {
@@ -6095,8 +6041,6 @@ width: 100%;
 .map-hover-preview.is-compact-preview .map-hover-preview__readout { width: 100%; grid-template-columns: minmax(0, 1fr); }
 .map-hover-preview.is-compact-preview .map-hover-preview__index { display: none; }
 .map-hover-preview.is-compact-preview .map-hover-preview__readout > :is(strong, span:last-child) { grid-column: 1; }
-
-/* Section changes tint the field, never the shared material. */
 
 .content-panel::before {
 position: fixed;
@@ -6155,8 +6099,6 @@ color: color-mix(in srgb, currentColor 68%, var(--panel-accent));
 .content-panel .work-row:focus-visible .work-row__number {
 color: var(--panel-accent);
 }
-
-/* Place the running readout above its low anchor. */
 
 .map-inspector[data-selected-map-id="running"] {
 top: 112px;
@@ -6267,8 +6209,6 @@ html[data-theme="dark"] {
 --line-soft: rgba(242, 241, 236, 0.24);
 }
 }
-
-/* 200% text reflows in one dimension, including 320px cards. */
 
 @container map-viewport (max-width: 900px) {
 .content-panel .work-intro h2,
@@ -6429,35 +6369,6 @@ forced-color-adjust: none;
 .observation-showcase__plane { transition: none; }
 }
 html[data-reduce-motion="true"] :is(.observation-showcase, .observation-showcase__plane) { transition: none; }
-
-.map-note {
-align-items: flex-end;
-flex-direction: column;
-gap: 7px;
-max-width: 340px;
-}
-
-.map-note button {
-min-height: 30px;
-padding: 6px 9px;
-border: 0;
-border-radius: 14px;
-color: var(--content-ink);
-cursor: pointer;
-font: inherit;
-letter-spacing: inherit;
-}
-
-.map-note button:is(:hover, :focus-visible, [aria-pressed="true"]) {
-color: var(--signal);
-outline: none;
-}
-
-@container map-viewport (min-width: 901px) {
-.map-note {
-display: flex;
-}
-}
 
 .map-inspector .map-readout__description {
 
@@ -6820,15 +6731,12 @@ transition: none;
 display: none;
 }
 
-.observation-controls button,
-.map-note button {
+.observation-controls button {
 border: 1px solid ButtonText;
 background: ButtonFace;
 color: ButtonText;
 }
 }
-
-/* Orbital horizon and radar rings provide static depth cues. */
 
 html[data-theme="dark"] {
 --signal-dark: #050918;
@@ -6965,8 +6873,6 @@ opacity: 0.72;
 mask-image: linear-gradient(#000 0, rgba(0, 0, 0, 0.5) 54%, transparent 90%);
 -webkit-mask-image: linear-gradient(#000 0, rgba(0, 0, 0, 0.5) 54%, transparent 90%);
 }
-
-/* Low focus reflects inside the curved horizon. */
 
 .practice-map[data-focus-plane="ground"] .orbital-horizon::before {
 position: absolute;
@@ -7168,8 +7074,6 @@ background: CanvasText;
 content: "";
 }
 }
-
-/* Quiet authorship; retain role labels on mobile. */
 .brand {
 letter-spacing: 0.02em;
 display: grid;
@@ -7181,14 +7085,8 @@ opacity 180ms var(--motion-exit),
 visibility 180ms var(--motion-exit);
 }
 
-.brand__name,
-.brand__role {
+.brand__name {
 display: block;
-}
-
-.brand__role {
-color: var(--content-muted);
-letter-spacing: 0.055em;
 }
 
 @container map-viewport (max-width: 900px) {
@@ -7470,14 +7368,11 @@ display: none;
 }
 
 @container map-viewport (max-width: 900px) {
-/* Centre the search row within its 48px controls. */
 
 .control-console .command-dock__mark,
 .control-console .command-dock__submit {
 transform: none;
 }
-
-/* Touch uses direct selection, without hover labels or reels. */
 .map-labels,
 .map-hover-preview.has-video,
 .map-hover-preview.has-video.is-landscape {
@@ -7490,10 +7385,6 @@ display: none;
 overflow-wrap: break-word;
 }
 }
-
-
-
-/* Keyboard focus without persistent pointer or touch afterimages. */
 html[data-focus-modality="pointer"] :focus-visible,
 html[data-focus-modality="pointer"] :focus-visible::before,
 html[data-focus-modality="pointer"] :focus-visible::after,
@@ -7523,8 +7414,6 @@ forced-color-adjust: none;
 background: CanvasText;
 }
 }
-
-/* Safari: panels.js replaces these portrait geometry fallbacks. */
 @container map-viewport (max-width: 900px) {
 
 .map-camera {
@@ -7791,11 +7680,6 @@ border-radius: 50%;
 background: currentColor;
 }
 
-/* Compact screen readout; independent author signature. */
-.display-control__service {
-display: none;
-}
-
 @container map-viewport (min-width: 901px) {
 .map-inspector {
 right: 248px;
@@ -7811,8 +7695,7 @@ grid-column: 1 / -1;
 padding: 2px 6px 10px;
 }
 
-.display-control .map-meta,
-.display-control__service button {
+.display-control .map-meta {
 width: 100%;
 min-height: 38px;
 margin: 0;
@@ -7834,73 +7717,6 @@ pointer-events: none;
 border-bottom: 0;
 }
 
-.display-control__service {
-display: grid;
-grid-column: 1 / -1;
-min-width: 0;
-grid-template-columns: minmax(0, 1fr);
-gap: 2px;
-align-items: stretch;
-}
-
-.display-control__service button {
-position: relative;
-display: grid;
-grid-template-columns: 16px minmax(0, 1fr);
-align-items: center;
-gap: 8px;
-text-align: left;
-transition:
-color 180ms var(--motion-enter),
-background-color 180ms var(--motion-enter);
-}
-
-.system-dock .map-control:is(:hover, :focus-visible),
-.display-control__service button:is(:hover, :focus-visible) {
-background: color-mix(in srgb, var(--ink) 6%, transparent);
-color: var(--ink);
-}
-
-.display-control__service button:focus-visible {
-outline: 2px solid var(--signal);
-outline-offset: 1px;
-}
-
-.display-control__service button[aria-pressed="true"] {
-color: var(--signal);
-}
-
-.display-control__accessibility {
-display: contents;
-}
-.display-control__modifier { width: 1cap; height: 1cap; fill: none; stroke: currentColor; stroke-width: 1.5; }
-
-.display-control__accessibility button:disabled {
-cursor: default;
-opacity: 0.72;
-}
-
-.display-control__service [data-map-note] {
-grid-column: 1 / -1;
-margin: var(--space-2) 7px 3px;
-padding: 0;
-border: 0;
-color: var(--content-muted);
-font-weight: 400;
-letter-spacing: 0;
-text-transform: lowercase;
-text-wrap: pretty;
-}
-
-.display-control__service [data-map-note]::first-letter {
-text-transform: uppercase;
-}
-}
-
-@container map-viewport (max-width: 900px) {
-.display-control__service {
-display: none;
-}
 }
 
 @container map-viewport (max-width: 900px) {
@@ -7981,8 +7797,6 @@ outline-width: 3px;
 html[data-contrast="true"] .map-node__glyph {
 filter: contrast(1.18);
 }
-
-/* Composition and chronology remain independent controls. */
 .map-control-group {
 display: grid;
 gap: 2px;
@@ -8000,8 +7814,6 @@ letter-spacing: 0.075em;
 margin-top: 7px;
 padding-top: 7px;
 }
-
-/* Only selected filters own the signal rail. */
 .system-dock
 .map-control:not(.is-active):is(:hover, :focus-visible)::after {
 height: 0;
@@ -8208,8 +8020,6 @@ html:not([data-reduce-motion="true"]) .constellation-nav.is-open [data-nav-view=
 }
 
 }
-
-/* All visible: signal on aggregate only; categories stay pressed. */
 .map-surface:has(.practice-map[data-active-kind="all"])
 .map-control-group--filters
 .map-control.is-active::after,.map-surface:has(.practice-map[data-active-kind="all"])
@@ -8536,8 +8346,6 @@ border-right: 0;
 --separator-edge: 1px solid var(--line);
 }
 }
-
-/* Section variants change measure, not shared shell/type/spacing. */
 .content-panel[data-view="approach"] { --panel-width: 52.5rem; }
 .content-panel[data-view="approach"] .content-panel__frame {
 bottom: auto;
@@ -8638,7 +8446,6 @@ corner-shape: var(--corner-card-shape);
 .site-header .brand { justify-items: start; text-align: left; max-width: none; letter-spacing: 0;  }
 .site-header .brand__name { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem; }
 .site-header .brand__name small { color: var(--content-muted); font-weight: 400; }
-.site-header .brand__role { letter-spacing: 0; text-transform: none; font-weight: 400;  }
 .whoop-readout {
 position: relative;
 margin-top: var(--space-3);
@@ -8700,7 +8507,6 @@ bottom: 16px;
 .whoop-compact-trigger:focus-visible { border-radius: inherit; outline: 2px solid var(--signal); outline-offset: 3px; }
 .whoop-readout:is([data-stale="true"], [data-unavailable="true"]) .whoop-stamp { display: block; padding-top: .4rem; color: var(--content-muted); }
 }
-/* Tight viewports preserve authorship while freeing map space. */
 @container map-viewport (min-width: 901px) and (max-width: 1100px) {
 .site-header[data-material-surface="whoop-readout"] { padding: 14px 16px 10px; }
 .display-control { width: max(216px, 13.5rem); }
@@ -8864,20 +8670,14 @@ backdrop-filter: none;
 -webkit-backdrop-filter: none;
 }
 }
-
-/* Shared popup expansion preserves each anchor. */
 @keyframes window-reveal {
 from { translate: 0 18px; scale: .96; }
 to { translate: 0 0; scale: 1; }
 }
-
-/* Hover previews expand inside their reserved bounds. */
 @keyframes map-preview-reveal {
 from { transform: translate(-50%, -50%) scale(.96); }
 to { transform: translate(-50%, -50%) scale(1); }
 }
-
-/* No parent opacity: a new backdrop root breaks child glass. */
 .map-inspector.is-open,
 .map-hover-preview.is-visible,
 .command-results.is-open { transition: none; }
@@ -8909,8 +8709,6 @@ transition: transform 200ms var(--motion-enter), opacity 180ms var(--ease-out);
 @keyframes reel-layout-in { from { opacity: 0; translate: 0 8px; } }
 .from-reel :is(.case-header,.case-sheet,figcaption) { animation: reel-layout-in 220ms var(--motion-enter) 90ms backwards; }
 .from-reel .case-media { z-index: 1; }
-
-/* Restored reading stays still; only its header enters. */
 .content-panel.is-restoring-position .content-panel__body { animation: none; }
 
 @container map-viewport (max-width: 900px) {
@@ -8953,7 +8751,6 @@ html[data-reduce-motion="true"] :is(
 }
 
 /* Only the open professional case changes; the map retains its release layout. */
-/* While reading: inert map, hidden competing labels. */
 .map-surface[data-case-open] :is(.map-axis-label, .map-labels, .map-node-label) {
 visibility: hidden;
 pointer-events: none;
@@ -9232,8 +9029,6 @@ mask-image: none;
 @media (forced-colors: active), (prefers-contrast: more) {
 [data-scroll-edge][data-scroll-edge-active] { mask-image: none; -webkit-mask-image: none; }
 }
-
-/* Reading shell stays rounded and stationary during scroll. */
 .map-inspector.has-reading-frame:not(.is-case-view) {
 display: grid;
 grid-template-columns: minmax(0, 1fr);
@@ -9296,7 +9091,6 @@ overscroll-behavior: contain;
 scroll-behavior: auto;
 scroll-padding-block: 24px;
 }
-/* CSS owns shell measure; JS measures the live header. */
 .content-panel { --panel-bottom: max(var(--window-edge), calc(var(--console-clearance, 88px) + var(--window-gap))); }
 .content-panel__frame {
 position: absolute;
@@ -9459,7 +9253,6 @@ transform: none;
 outline: var(--focus-width) solid var(--signal);
 outline-offset: var(--focus-offset);
 }
-/* Inset focus ring on inner scroll viewports. */
 :is(.case-scroll, .content-panel__body, .settings-panel__body):focus-visible {
 outline: var(--focus-width) solid var(--signal);
 outline-offset: -4px;
@@ -9484,12 +9277,7 @@ text-wrap: balance;
 .whoop-metrics dd { white-space: normal; }
 .site-header[data-material-surface="whoop-readout"] { max-height: min(calc(var(--pane-vh) * 42), calc(calc(var(--pane-vh) * 100) - 200px)); overflow-y: auto; overscroll-behavior: contain; }
 }
-/* Controls grow with text; fixed rows must not overlap. */
 @container map-viewport (min-width: 901px) {
-.display-control .display-control__service button {
-height: auto;
-min-height: var(--control-target-compact);
-}
 .display-control .map-meta,
 .display-control .map-meta p:last-child { height: auto; min-height: 28px; }
 }
@@ -9574,14 +9362,12 @@ font-size: var(--type-body);
 line-height: var(--leading-control);
 font-weight: 500;
 }
-.map-popover__header h2 { font-size: var(--type-panel-heading); line-height: var(--leading-label); font-weight: 500; }
 .map-control-group__label {
 font-size: var(--type-group-heading);
 line-height: 1;
 }
 .command-results__heading,
 .map-axis-label,
-.display-control__service [data-map-note],
 .display-control__presence,
 .whoop-metrics dt,
 .whoop-metrics dd small,
@@ -9597,8 +9383,7 @@ line-height: var(--leading-label);
 .system-dock .map-control,
 .system-dock .map-control > span:last-child,
 .display-control .map-meta,
-.display-control__value,
-.display-control__service button {
+.display-control__value {
 font-size: var(--type-label);
 line-height: var(--leading-control);
 }
@@ -9617,7 +9402,6 @@ line-height: var(--leading-label);
 .map-legend,
 .map-readout__kind,
 .map-readout__identity p,
-.map-note,
 .work-row__number,
 .work-row__domain,
 .approach-grid span,
@@ -9634,7 +9418,6 @@ line-height: var(--leading-label);
 .map-related__item > span,
 .map-hover-preview__readout > span,
 .observation-index,
-.map-note button,
 .map-evidence dt,
 .observation-controls > span,
 .orbital-radar i span,
@@ -9660,11 +9443,9 @@ line-height: var(--leading-label);
 .map-node-label--garage,
 .work-row__scope,
 .map-hover-preview__readout strong,
-.brand__role,
 .content-panel .work-row__scope,
 .contact-resume,
 .contact-link__action,
-.site-header .brand__role,
 .case-entry,
 .case-figure figcaption,
 .map-quotation figcaption {
@@ -9732,12 +9513,9 @@ font-size: var(--type-author);
 line-height: var(--leading-title);
 font-weight: 400;
 }
-
-/* Map index/authorship; material on disclosed mobile surfaces. */
 .nav-external { display: none; }
 .constellation-nav__destination { color: var(--content-muted); font-size: var(--type-caption); line-height: var(--leading-label); }
 .site-header .brand { gap: var(--space-2); }
-.site-header .brand__role { text-wrap: balance; }
 .site-header .whoop-readout { margin-top: var(--space-3); padding: 0; }
 .site-header .whoop-metrics { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); }
 .site-header .whoop-metrics > div { display: inline-flex; flex: 0 1 auto; gap: .35em; align-items: baseline; }
@@ -9790,7 +9568,6 @@ background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; b
 .site-header .brand { min-height: 48px; align-content: center; }
 .site-header .whoop-readout,
 .site-header .whoop-foot { margin-top: 0; }
-.site-header .brand__role { max-width: 29ch; }
 .map-axis-label--south { top: auto; bottom: calc(var(--console-clearance, 140px) + var(--space-4)); }
 }
 
@@ -9843,8 +9620,7 @@ margin-top: 0px;
 border-top: var(--separator-rule);
 }
 .system-dock .map-control { border-radius: 0; }
-.system-dock .map-control:is(:hover, :focus-visible),
-.display-control .display-control__service button:is(:hover, :focus-visible) {
+.system-dock .map-control:is(:hover, :focus-visible) {
 background: transparent;
 color: var(--signal);
 }
@@ -9887,28 +9663,9 @@ transition: color var(--duration-feedback) var(--motion-shift);
 }
 .map-disclosure:is(:hover, :focus-visible, [aria-expanded="true"]) { color: var(--signal); }
 .map-disclosure:focus-visible { outline: var(--focus-width) solid var(--signal); outline-offset: var(--focus-offset); }
-.map-disclosure__chevron { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; }
-.map-disclosure[aria-expanded="true"] .map-disclosure__chevron { transform: rotate(180deg); }
 .system-dock .map-control-group--secondary { display: grid; }
 .map-about-trigger { display: grid; grid-template-columns: 16px minmax(0, 1fr); padding: 0 7px; }
 .map-about-trigger__icon { display: block; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
-.map-popover {
-position: fixed;
-inset: auto;
-width: max(240px, 15rem);
-max-width: calc(100vw - 32px);
-margin: 0;
-padding: var(--space-3);
-container: quick-settings-controls / inline-size;
-overflow: auto;
-border-radius: var(--window-radius);
-corner-shape: var(--corner-card-shape);
-color: var(--content-ink);
-}
-.map-popover::backdrop { background: transparent; }
-.map-popover__header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); min-height: var(--control-target); }
-.map-popover__header h2 { margin: 0; letter-spacing: .06em; }
-.map-popover .map-popover__close { background: transparent; }
 html[data-map-controls-ready] .map-surface:not(.has-reading-surface):not(.has-command-focus) .map-hero:not(:has(> .map-hover-preview.is-visible)) > .practice-map:not([data-time-view]):not(:has(.map-inspector.is-open)) .map-anchor-label:not(.map-anchor-hidden, [data-mobile-no-space]) { opacity: 1; }
 html[data-map-controls-ready] .map-anchor-label[data-map-label-id="garage"] { transform: translate(-50%, var(--garage-label-offset)); }
 html[data-map-controls-ready] .map-anchor-label[data-map-label-id="private-practice"] { transform: translate(-50%, -100%); }
@@ -10072,8 +9829,6 @@ cursor: pointer;
 .mobile-landmark[data-mobile-hidden],
 .mobile-landmark[data-mobile-no-space] { opacity: 0; pointer-events: none; }
 }
-
-/* Accepted map-first layout, lighter framing. */
 .focused-home, .focused-map-open, .focused-return, .point-preview { display: none; }
 .focused-return { color: var(--ink); }
 .focused-return__icon { width: 20px; height: 20px; margin-inline: calc((.8em - 20px) / 2); flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; transform: rotate(180deg); }
@@ -10109,7 +9864,6 @@ transform: none; transition: none;
 }
 /* At first paint the camera is still in its desktop location. */
 html[data-theme] .map-surface:not([data-mobile-preview-ui]) :is(.map-camera,.map-labels) { visibility:hidden; }
-/* Shared card inset 12px; introductory field inset 20px. */
 .focused-home .site-header[data-material-surface] {
 position: relative; inset: auto; margin: -8px -8px var(--space-4);
 }
@@ -10121,7 +9875,6 @@ position: relative; inset: auto; margin: -8px -8px var(--space-4);
 .focused-home .map-nodes { overflow-y: clip; }
 .focused-home :is(.origin-marker, .map-axis-label, .map-depth-grid, .map-specks) { display: none; }
 .focused-home .map-node:not([data-focused-home-point]) { display: none; }
-/* iOS: composite each moving node with its filtered artwork. */
 .focused-home .map-node { --home-sphere-unit:clamp(.76px,min(.257cqw,.18cqh),.9px); --node-rest-scale: 1; --node-scale: var(--node-rest-scale); --map-target-scale: 1; --map-target-size: 26px; transform: translate3d(-50%, -50%, 0); }
 .focused-home .map-node--garage { --map-target-size: calc(76 * var(--home-sphere-unit)); }
 .focused-home .map-node--garage .map-node__glyph { width: calc(76 * var(--home-sphere-unit)); height: calc(76 * var(--home-sphere-unit)); transform: none; }
@@ -10266,7 +10019,6 @@ display: block; position: absolute; inset: 0; width: 100%; height: 100%;
 overflow: visible; pointer-events: none; z-index: 1;
 clip-path: inset(0 0 calc(0px - var(--field-foot)));
 }
-/* Guides behind solids; connections clipped by sphere depth. */
 .focused-home .map-camera { z-index: 2; }
 .focused-home .spatial-field--relations { z-index: 3; }
 .spatial-field path { fill: none; vector-effect: non-scaling-stroke; }
@@ -10279,7 +10031,6 @@ clip-path: inset(0 0 calc(0px - var(--field-foot)));
 translate: var(--spatial-dx, 0px) var(--spatial-dy, 0px);
 }
 .focused-home .map-labels .direction-landmark {
-/* Spatial camera owns placement; no extra legacy parallax. */
 --layer-mid-x: 0px; --layer-mid-y: 0px;
 translate: calc(var(--spatial-dx, 0px) + var(--spatial-label-dx, 0px))
 calc(var(--spatial-dy, 0px) + var(--spatial-label-dy, 0px));
@@ -10294,10 +10045,7 @@ calc(var(--spatial-dy, 0px) + var(--spatial-label-dy, 0px));
 .focused-home .map-node__glyph { transition: none; }
 .focused-home .map-node.is-selected { z-index: 8; }
 .focused-home .map-labels .direction-landmark[data-spatial-selected] { z-index: 8; }
-/* The field, not the inner constellation, owns this gesture. */
 .focused-home .signal-constellation { opacity: .65; pointer-events: none; }
-
-/* Text navigation uses alignment/proximity, without a panel. */
 .mobile-first-dock[data-material-surface] {
 inset-inline: var(--space-3);
 background: none; border: 0; border-radius: 0; box-shadow: none;
@@ -10439,14 +10187,12 @@ inset-block: calc((min(var(--control-target-compact), 38px) - 44px) / 2);
 
 
 /* MATERIAL / 01 CASCADE CONTRACT: registry owns fill, border, shadow and blur. */
-[data-material-surface][data-material-active="always"]:not(
-.is-content-stack-hidden
-),
+:root [data-material-surface][data-material-active="always"],
 .map-node-label[data-material-surface][data-material-active="always"]{border:0;background: var(--material-01);box-shadow:var(--material-01-shadow);backdrop-filter:var(--material-01-backdrop);-webkit-backdrop-filter:var(--material-01-backdrop);}
 @container map-viewport (min-width: 901px){
 [data-material-surface][data-material-active="desktop"]{border:0;background: var(--material-01);box-shadow:var(--material-01-shadow);backdrop-filter:var(--material-01-backdrop);-webkit-backdrop-filter:var(--material-01-backdrop);}}
 @container map-viewport (max-width: 900px){
-[data-material-surface][data-material-active="mobile"]:not(.is-content-stack-hidden){border:0;background: var(--material-01);box-shadow:var(--material-01-shadow);backdrop-filter:var(--material-01-backdrop);-webkit-backdrop-filter:var(--material-01-backdrop);}}
+:root [data-material-surface][data-material-active="mobile"]{border:0;background: var(--material-01);box-shadow:var(--material-01-shadow);backdrop-filter:var(--material-01-backdrop);-webkit-backdrop-filter:var(--material-01-backdrop);}}
 .map-surface.has-practice-orbits :is(.focused-home,.practice-map) .map-node[data-map-id="private-practice"] .map-node__glyph,.map-surface.has-practice-orbits :is(.focused-home,.practice-map) .map-node[data-map-id="private-practice"].is-selected .map-node__glyph{width:var(--practice-orbit-size,168px);height:var(--practice-orbit-size,168px);background:none;box-shadow:none;border:0;pointer-events:none;}
 .practice-orbits-canvas{position:absolute;inset:50% 0 auto;width:100%;height:auto;aspect-ratio:1;transform:translateY(-50%);pointer-events:none}
 .map-surface.has-practice-orbits [data-map-label-id="shirokostup"],.map-surface.has-practice-orbits [data-map-label-id="tarski"],.map-surface.has-practice-orbits [data-map-label-id="herman"],.map-surface.has-practice-orbits [data-map-label-id="ks-fish"],.map-surface.has-practice-orbits [data-map-label-id="hotline-camp"],.map-surface.has-practice-orbits [data-map-label-id="dusty"],.map-surface.has-practice-orbits [data-map-label-id="dd-camp"],.map-surface.has-practice-orbits [data-map-label-id="eleven"],.map-surface.has-practice-orbits [data-map-label-id="doronin"],.map-surface.has-practice-orbits [data-map-label-id="krainiuk"],.map-surface.has-practice-orbits .map-links path[data-parent-id="private-practice"],.map-surface.has-practice-orbits .map-links path.is-orbit-project-link,.map-surface.has-practice-orbits .spatial-field--relations [data-relation-key^="private-practice:"]{visibility:hidden!important;pointer-events:none!important}
@@ -10577,7 +10323,6 @@ html[data-celestial-volume] .direction-landmark__kind{font-size:var(--type-capti
 @container map-viewport (max-width: 900px){
 html[data-celestial-volume] .site-header .brand{padding-right:0;}
 html[data-celestial-volume] .site-header .brand__name{padding-right:38px;}
-html[data-celestial-volume] .site-header .brand__role{max-width:none;text-wrap:pretty;}
 html[data-celestial-volume] .site-header .whoop-readout{margin-top:var(--space-1);}
 html[data-celestial-volume] .site-header .whoop-readout[data-unavailable="true"]:not([hidden]){display:flex;flex-wrap:wrap;align-items:baseline;gap:0 var(--space-3);}
 html[data-celestial-volume] .site-header .whoop-readout[data-unavailable="true"] :is(.whoop-metrics,.whoop-foot time){display:none;}

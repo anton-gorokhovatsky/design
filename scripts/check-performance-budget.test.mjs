@@ -10,17 +10,18 @@ import { gzipSync } from "node:zlib";
 const entropy = length => Buffer.concat(Array.from({ length: Math.ceil(length / 40) },
   (_, index) => createHash("sha256").update(String(index)).digest()))
   .toString("base64").slice(0, length);
-const check = ({ html = "", css = "", runtime = "", font = 0, story = "" } = {}) => {
+const check = ({ html = "", css = "", runtime = "", font = 0, story = "", point = "" } = {}) => {
   const root = mkdtempSync(join(tmpdir(), "portfolio-budget-"));
   try {
     for (const dir of ["scripts", "js", "assets"]) mkdirSync(join(root, dir));
     copyFileSync(new URL("./check-performance-budget.mjs", import.meta.url), join(root, "scripts/check-performance-budget.mjs"));
-    writeFileSync(join(root, "scripts/runtime-files.mjs"), 'export const runtimeFiles=["js/test.js"];export const runtimeDataFiles=["js/test.json"];export const storyFiles=["assets/story.js"];');
+    writeFileSync(join(root, "scripts/runtime-files.mjs"), 'export const runtimeFiles=["js/test.js"];export const runtimeDataFiles=["js/test.json"];export const caseFiles=["js/point.json"];export const storyFiles=["assets/story.js"];');
     writeFileSync(join(root, "index.html"), '<link rel="preload" href="assets/test.woff2"><main>' + html + '</main>');
     writeFileSync(join(root, "styles.css"), css);
     writeFileSync(join(root, "assets/story.js"), story);
     writeFileSync(join(root, "js/test.js"), runtime);
     writeFileSync(join(root, "js/test.json"), "{}");
+    writeFileSync(join(root, "js/point.json"), point);
     writeFileSync(join(root, "assets/test.woff2"), Buffer.alloc(font));
     return spawnSync(process.execPath, [join(root, "scripts/check-performance-budget.mjs")], { encoding: "utf8" });
   } finally { rmSync(root, { recursive: true, force: true }); }
@@ -31,6 +32,13 @@ test("complete initial page includes HTML", () => {
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /70\.1 KiB initial HTML\/CSS\/JS\/fonts/);
 });
+test("search and the largest case share the existing source and gzip budgets", () => {
+  const raw = check({ point: "a".repeat(56 * 1024) });
+  assert.equal(raw.status, 1); assert.match(raw.stderr, /deferredData: .* exceeds/);
+  const compressed = check({ point: entropy(36000) });
+  assert.equal(compressed.status, 1); assert.match(compressed.stderr, /deferredDataGzip: .* exceeds/);
+});
+
 test("HTML source growth is bounded", () => {
   const result = check({ html: "a".repeat(77 * 1024) });
   assert.equal(result.status, 1); assert.match(result.stderr, /html: .* exceeds/);

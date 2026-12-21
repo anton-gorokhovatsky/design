@@ -9,6 +9,8 @@ import {
 import { dirname, join, relative, resolve } from "node:path";
 import { runInNewContext } from "node:vm";
 import { fileURLToPath } from "node:url";
+import { normalizeSearch } from "../js/case-content.js";
+import { readCases } from "./case-data.mjs";
 import { readRuntimeSource, runtimeFiles, storyFiles } from "./runtime-files.mjs";
 
 import { independentMaterialPaint, materialRecipeFailures } from "./material-contract.mjs";
@@ -136,7 +138,11 @@ const extractEmbeddedJson = (id) => {
 };
 
 const mapItems = extractMapItems();
-const caseContent = JSON.parse(readFileSync(join(projectRoot, "js/case-content.json"), "utf8"));
+const summaries = new Map(mapItems.map(({ id, description }) => [id, description]));
+const records = Object.entries(readCases(projectRoot));
+const fieldsByPoint = field => Object.fromEntries(records.filter(([, entry]) => entry[field])
+  .map(([id, entry]) => [id, entry[field]]));
+const caseContent = { descriptions: fieldsByPoint("description"), evidence: fieldsByPoint("evidence"), figures: fieldsByPoint("figures") };
 const mapEvidenceById = caseContent.evidence;
 for (const item of mapItems) item.description = caseContent.descriptions[item.id] || item.description;
 const allowedKinds = new Set(["company", "project", "personal", "practice"]);
@@ -247,6 +253,7 @@ const incompleteHhExperience = hhExperienceIds.filter((id) => {
     typeof evidence[field] !== "string" || !evidence[field].trim()
   ));
 });
+requireContract(records.every(([id]) => ids.has(id)), "case-files", "Each case belongs to a map point.");
 for (const key of ["descriptions", "figures"]) {
   requireContract(Object.keys(caseContent[key]).every(id => ids.has(id)),
     "deferred-content-ids", `Deferred ${key} must belong to existing map points.`);
@@ -960,6 +967,7 @@ requireContract(
   "no-script-fallback",
   "The no-JavaScript path must expose selected work and contact routes without a tracking pixel.",
 );
+const searchText = JSON.parse(readProjectFile("js/case-search.json"));
 const panelPointSource = readProjectFile("js/panels.js").match(
   /trackPortfolioEvent\("point_open",\s*\{\s*point_id: pointId,\s*source: ([^\n]+),\s*\}\);\s*openPointFromContentPanel\(pointId, caseLink\)/u,
 )?.[1];
@@ -968,9 +976,10 @@ requireContract(
     && indexSource.includes('id="work-title">Работы</h2>')
     && scriptSource.includes("listedWorks.has(item.id)")
     && panelPointSource === 'activePanelView === "principles" ? "principles" : "cases"'
-    && scriptSource.includes("evidence.task")
-    && scriptSource.includes("evidence.role")
-    && scriptSource.includes("evidence.result"),
+    && scriptSource.includes("getCaseSearch()?.[item.id]")
+    && records.every(([id, { description, evidence }]) =>
+      [description, evidence?.task, evidence?.role, evidence?.result].filter(Boolean)
+        .every(value => normalizeSearch([summaries.get(id), searchText[id]].join(" ")).includes(normalizeSearch(value)))),
   "employer-case-route",
   "The work index keeps its eight editorial opening rows, includes the remaining works, preserves task, role and result evidence, and identifies point openings from the work or principles list.",
 );

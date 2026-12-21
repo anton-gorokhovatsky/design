@@ -1,28 +1,45 @@
-import { mapItems } from "./map-data.js";
+const requests = new Map();
+const records = new Map();
+const emptyRecord = {};
+let links, search;
 
-let content, request;
-export const getCaseContent = () => content;
-// Share one request; allow retry after failure.
-export const loadCaseContent = () => {
-  if (request) return request;
+// A failed card must not invalidate another card or the search index.
+const fetchJson = url => {
+  if (requests.has(url)) return requests.get(url);
   const controller = new AbortController();
   const deadline = setTimeout(() => controller.abort(), 10_000);
-  request = fetch(import.meta.resolve("./case-content.json"), { signal: controller.signal })
-  .then(response => {
-    if (!response.ok) throw new Error("Case content unavailable");
+  const request = fetch(url, { signal: controller.signal }).then(response => {
+    if (!response.ok) throw new Error("Case data unavailable");
     return response.json();
-  })
-  .then(data => {
-    for (const item of mapItems) {
-      item.description = data.descriptions[item.id] || item.description;
-      item.figures = data.figures[item.id] || [];
-    }
-    document.getElementById("light-study").innerHTML = data.studies["light-study"];
-    return content = data;
-  })
-  .catch(error => {
-    request = null; throw error;
-  })
-  .finally(() => clearTimeout(deadline));
+  }).catch(error => {
+    requests.delete(url);
+    throw error;
+  }).finally(() => clearTimeout(deadline));
+  requests.set(url, request);
   return request;
 };
+
+export const getCaseLinks = () => links;
+export const getCaseContent = id => records.get(id) || (links && !links.versions[id] ? emptyRecord : undefined);
+
+export async function loadCaseContent(id) {
+  links ??= await fetchJson(import.meta.resolve("./case-content.json"));
+  if (!id || getCaseContent(id)) return;
+  const path = "./cases/" + id + ".json?v=" + links.versions[id];
+  const data = await fetchJson(new URL(path, import.meta.url).href);
+  if (records.has(id)) return;
+  if (data.study) document.getElementById("light-study").innerHTML = data.study;
+  records.set(id, data);
+}
+
+export const normalizeSearch = (value) => String(value || "")
+  .toLocaleLowerCase("ru")
+  .replaceAll("ё", "е")
+  .replace(/[^a-zа-я0-9]+/gi, " ")
+  .trim();
+
+export const getCaseSearch = () => search;
+export async function loadCaseSearch() {
+  search ??= await fetchJson(import.meta.resolve("./case-search.json"));
+  return search;
+}

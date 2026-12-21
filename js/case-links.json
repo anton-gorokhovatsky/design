@@ -1,0 +1,142 @@
+{
+  "relatedCaptions": {
+    "garage": "Веб-проекты музея, 2021—2025",
+    "private-practice": "Самостоятельные проекты с 2020 года",
+    "shirokostup": "Портфолио куратора и исследователя",
+    "tarski": "Социально ориентированное и вовлекающее искусство",
+    "herman": "Сайт стилиста и эксперта по уходу",
+    "hotline-camp": "Предстартовый триатлонный кэмп в Сочи",
+    "dd-camp": "Осенний кэмп в Турции",
+    "eleven": "Велозаезд Виктора Доронина: 11 111 км за 31 день",
+    "krainiuk": "Триатлон и подготовка к стартам",
+    "ks-fish": "Каталог рыбы, рецепты и журнал владельца",
+    "collection": "Каталог и открытое хранение",
+    "garage-archives": "Цифровые архивы искусства",
+    "garage-app": "Приложение для подготовки к посещению музея",
+    "garage-webzine": "«Нечеловеческие животные и техника»",
+    "garage-courses": "Бесплатные курсы Музея «Гараж»",
+    "garage-institutions": "Сайты и консультации для культурных организаций и НКО",
+    "narkomfin": "Архитектура, история и 3D-модель дома",
+    "garage-site": "",
+    "dusty": "",
+    "doronin": "",
+    "running": "",
+    "clayton-young": "Снял на GoPro трассу олимпийского марафона, а потом пробежал её за 2:08:44",
+    "beg-vreden": "Снимают забеги, в которых сами участвуют",
+    "across-the-runiverse": "В Дубне Костя Кан болеет за своих, а в Эфиопии показывает, где бегал Мо Фара"
+  },
+  "relatedMedia": {
+    "running": {
+      "light": "assets/point-thumbnails/running-light.webp",
+      "dark": "assets/point-thumbnails/running-dark.webp"
+    },
+    "private-practice": {
+      "light": "assets/point-thumbnails/private-practice-light.webp",
+      "dark": "assets/point-thumbnails/private-practice-dark.webp"
+    },
+    "garage": {
+      "light": "assets/point-thumbnails/garage-light.webp",
+      "dark": "assets/point-thumbnails/garage-dark.webp"
+    },
+    "garage-app": {
+      "light": "assets/point-thumbnails/garage-app-light.webp",
+      "dark": "assets/point-thumbnails/garage-app-dark.webp"
+    },
+    "parfenov": {
+      "light": "assets/point-thumbnails/parfenov-light.webp",
+      "dark": "assets/point-thumbnails/parfenov-dark.webp"
+    }
+  },
+  "relatedActions": {
+    "doronin": {
+      "label": "Купить тот самый ковёр от Вити",
+      "href": "https://doronin.store/tproduct/840694551052-kovyor"
+    }
+  },
+  "related": {
+    "garage-site": [
+      "collection",
+      "narkomfin"
+    ],
+    "narkomfin": [
+      "eleven",
+      "hotline-camp"
+    ],
+    "collection": [
+      "garage-archives",
+      "shirokostup"
+    ],
+    "garage-archives": [
+      "collection",
+      "shirokostup"
+    ],
+    "garage-courses": [
+      "garage-app",
+      "garage-webzine"
+    ],
+    "garage-app": [
+      "tarski",
+      "collection"
+    ],
+    "garage-webzine": [
+      "shirokostup",
+      "tarski"
+    ],
+    "garage-institutions": [
+      "tarski",
+      "garage-webzine"
+    ],
+    "garage-endowment": [
+      "garage-site",
+      "garage-institutions"
+    ],
+    "shirokostup": [
+      "ks-fish",
+      "garage-archives"
+    ],
+    "tarski": [
+      "garage-app",
+      "shirokostup"
+    ],
+    "herman": [
+      "krainiuk",
+      "ks-fish"
+    ],
+    "hotline-camp": [
+      "eleven",
+      "dd-camp"
+    ],
+    "dusty": [
+      "doronin",
+      "dd-camp"
+    ],
+    "dd-camp": [
+      "hotline-camp",
+      "dusty"
+    ],
+    "eleven": [
+      "narkomfin",
+      "hotline-camp"
+    ],
+    "ks-fish": [
+      "shirokostup",
+      "herman"
+    ],
+    "doronin": [
+      "eleven",
+      "dusty"
+    ],
+    "krainiuk": [
+      "herman",
+      "hotline-camp"
+    ],
+    "optimal": [
+      "garage-courses",
+      "garage-site"
+    ],
+    "ilmix": [
+      "garage-site",
+      "ks-fish"
+    ]
+  }
+}

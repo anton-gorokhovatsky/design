@@ -66,6 +66,16 @@ const embeddedEvidence = {
 };
 const embeddedHtml = html.replace("</body>", `<script type="application/json" id="map-evidence-data">${JSON.stringify(embeddedEvidence, null, 2)}</script></body>`);
 
+// Point copy and its derived data travel together. New files and links keep full coverage.
+const singleCase = '{"description":"Текст","evidence":{"role":"Вклад","keywords":"поиск"},"figures":[{"src":"photo.jpg"}]}';
+for (const [from,to,allowed] of [["Вклад","Новый вклад",true],["Текст","Подробности",true],
+  ["поиск","лишний",false],["photo.jpg","other.jpg",false],["Вклад","<b>Роль</b>",false]])
+  change("js/cases/example.json", singleCase, from, to, allowed);
+change("js/case-search.json", '{"example":"слово"}', "слово", "новое слово", true);
+change("js/case-search.json", '{"example":"слово"}', "example", "other", false);
+change("js/case-content.json", '{"versions":{"example":"123456789abc"}}', "123456789abc", "0123456789ab", true);
+change("js/case-content.json", '{"versions":{"example":"123456789abc"}}', "123456789abc", "other", false);
+
 // A description-only edit keeps the same short gate as map-data copy.
 const descriptionFixture = '{"descriptions":{"running":"Бегаю."},"evidence":{"running":{"role":"Автор"}},"related":{"running":["hotline-camp"]},"figures":{"running":{"href":"https://example.com"}}}';
 change("js/case-content.json", descriptionFixture, "Бегаю.", "Бегаю пять раз в неделю.", true);

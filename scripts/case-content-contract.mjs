@@ -117,7 +117,7 @@ export async function checkDeferredCaseContent(browser, origin) {
   for (const [width, activation] of [[1440, "click"], [390, "enter"], [390, "submit"]]) {
     page = await browser.newPage({viewport:{width,height:844},isMobile:width===390,hasTouch:width===390});
     try {
-      await page.route("**/case-content.json*", route => route.fulfill({status:503,body:"Unavailable"}));
+      await page.route("**/case-*.json*", route => route.fulfill({status:503,body:"Unavailable"}));
       await page.goto(origin);
       if (width===390) await page.locator("[data-spatial-search]").click();
       const input=page.locator("[data-command-input]");
@@ -143,7 +143,7 @@ export async function checkDeferredCaseContent(browser, origin) {
     let heldRoute, attempts = 0;
     try {
       await page.clock.install();
-      await page.route("**/case-content.json*", route => {
+      await page.route(entry === "search" ? "**/case-search.json*" : "**/case-content.json*", route => {
         if (++attempts === 1) { heldRoute = route; return; }
         return route.continue();
       });
@@ -180,7 +180,24 @@ export async function checkDeferredCaseContent(browser, origin) {
   let release;
   try {
     const held = new Promise(resolve => { release = resolve; });
-    await page.route("**/case-content.json*", async route => { await held; await route.continue(); });
+    await page.route("**/case-search.json*", async route => { await held; await route.continue(); });
+    await page.goto(origin);
+    await page.locator("[data-spatial-search]").click();
+    const input = page.locator("[data-command-input]");
+    const first = page.locator(".command-result").first();
+    await input.fill("Тёмная тема");
+    assert.equal(await first.getAttribute("data-result-id"), "settings");
+    release();
+    await page.locator('.command-result[data-result-id="a-house"]').waitFor();
+    assert.equal(await first.getAttribute("data-result-id"), "settings", "A case must not displace a settings action");
+    await input.fill("эйхаус темная тема");
+    assert.equal(await first.getAttribute("data-result-id"), "a-house");
+  } finally { release?.(); await page.close(); }
+
+  page = await open();
+  try {
+    const held = new Promise(resolve => { release = resolve; });
+    await page.route("**/case-search.json*", async route => { await held; await route.continue(); });
     await page.goto(origin);
     await page.locator("[data-spatial-search]").click();
     await page.locator("[data-command-input]").fill("51 420");
@@ -188,15 +205,18 @@ export async function checkDeferredCaseContent(browser, origin) {
     release();
     await page.waitForFunction(() => document.querySelector("[data-map-inspector]").dataset.selectedMapId === "narkomfin"
       && document.querySelector("[data-map-inspector]").classList.contains("is-open"));
+    await page.locator("[data-map-evidence-result]").filter({ hasText: /51\s420/ }).waitFor();
     assert.match(await page.locator("[data-map-evidence-result]").innerText(), /51\s420/);
   } finally { release?.(); await page.close(); }
 
   page = await open();
   try {
     const held = new Promise(resolve => { release = resolve; });
-    const response = page.waitForResponse(response => response.url().includes("case-content.json"));
-    await page.route("**/case-content.json*", async route => { await held; await route.continue(); });
+    const response = page.waitForResponse(response => response.url().includes("cases/ks-fish.json"));
+    const pending = page.waitForRequest("**/cases/ks-fish.json*");
+    await page.route("**/cases/ks-fish.json*", async route => { await held; await route.continue(); });
     await page.goto(origin + "/?point=ks-fish");
+    await pending;
     await page.locator("[data-close-inspector]").click();
     release();
     await response;
@@ -204,6 +224,28 @@ export async function checkDeferredCaseContent(browser, origin) {
     assert.equal(await page.locator("[data-map-inspector]").evaluate(element => element.classList.contains("is-open")), false,
       "A response cannot reopen a dismissed card");
   } finally { release?.(); await page.close(); }
+  page = await open();
+  try {
+    const requests = [];
+    await page.route("**/js/**/*.json*", route => {
+      const url = new URL(route.request().url());
+      requests.push(url);
+      if (url.pathname.endsWith("/cases/a-house.json") && requests.length === 2)
+        return route.fulfill({ status: 503, body: "Unavailable" });
+      return route.continue();
+    });
+    await page.goto(origin + "/?point=a-house");
+    const retry = page.locator("[data-case-retry]");
+    await retry.waitFor({ state: "visible" });
+    await retry.focus();
+    await page.keyboard.press("Enter");
+    await page.locator("[data-map-evidence-role]").filter({ hasText: "цифровые" }).waitFor();
+    assert.equal(await page.locator("[data-map-title]").evaluate(el => el === document.activeElement), true,
+      "A keyboard retry moves focus to the case title before the retry button disappears");
+    assert.deepEqual(requests.map(url => url.pathname), ["/js/case-content.json", "/js/cases/a-house.json",
+      "/js/cases/a-house.json"], "A failed point retries without loading other cases or the search index");
+    assert.ok(requests.every(url => /^[a-f0-9]{12}$/.test(url.searchParams.get("v"))));
+  } finally { await page.close(); }
   assert.deepEqual(errors, [], "Deferred content has no uncaught browser errors");
   await checkDeferredCaseReturn(browser, origin);
 }

@@ -285,6 +285,20 @@ const maskHtmlCopy = (source, publication = false, mainShare = false) => {
   return masked;
 };
 
+const caseRecordPath = /^js\/cases\/[a-z0-9-]+\.json$/;
+// Reuse the evidence/description contract for point files. Figure metadata,
+// study markup and all unknown keys stay byte-for-byte equivalent as JSON.
+const maskCaseRecord = source => {
+  const { description, evidence, ...metadata } = parseCaseContent(source);
+  return JSON.stringify({ descriptions: { point: description }, evidence: { point: evidence }, metadata });
+};
+const sameGeneratedKeys = (before, after, pattern) => {
+  const keys = data => data && typeof data === "object" && !Array.isArray(data)
+    && Object.entries(data).every(([id, value]) => /^[a-z0-9-]+$/.test(id)
+      && typeof value === "string" && pattern.test(value)) && JSON.stringify(Object.keys(data));
+  return Boolean(keys(before)) && keys(before) === keys(after);
+};
+
 export const isCopyOnly = (path, before, after) => {
   if (before === after) return true;
   if (["README.md", "AGENTS.md"].includes(path) || /^docs\/[^\n]+\.md$/.test(path)) return true;
@@ -294,7 +308,17 @@ export const isCopyOnly = (path, before, after) => {
     if (copyArrays[path]) return maskJavaScriptCopy(path, before) === maskJavaScriptCopy(path, after);
     if (focusedHomePaths.has(path)) return maskLandmarkCopy(before) === maskLandmarkCopy(after);
     if (sharePages.has(path)) return maskHtmlCopy(before, true) === maskHtmlCopy(after, true);
-    if (path === "js/case-content.json") return isCaseContentCopy(before, after);
+    if (caseRecordPath.test(path)) return isCaseContentCopy(maskCaseRecord(before), maskCaseRecord(after));
+    // The cache check independently reconstructs both generated outputs from source.
+    if (path === "js/case-search.json") return sameGeneratedKeys(parseCaseContent(before), parseCaseContent(after), /^[a-zа-я0-9 ]+$/);
+    if (path === "js/case-content.json" || path === "js/case-links.json") {
+      const left = parseCaseContent(before), right = parseCaseContent(after);
+      if (path === "js/case-content.json" && (left.versions || right.versions)) {
+        if (!sameGeneratedKeys(left.versions, right.versions, /^[a-f0-9]{12}$/)) return false;
+        delete left.versions; delete right.versions;
+      }
+      return isCaseContentCopy(JSON.stringify(left), JSON.stringify(right));
+    }
     if (path === "index.html") return maskHtmlCopy(before, false, true) === maskHtmlCopy(after, false, true);
     if (["404.html", "assets/map-story/content.html"].includes(path)) return maskHtmlCopy(before) === maskHtmlCopy(after);
   } catch {
@@ -425,7 +449,7 @@ export const planRelease = ({ projectRoot, base = "origin/gh-pages", target } = 
       const [status, path] = entries.slice(index, index + 2);
       const owner = ownedCheckComponent(path);
       let classification = staticCheckPaths.has(path) ? { mode: "copy", components: [] } : owner ? { mode: "components", components: [owner] } : { mode: "full", components: [] };
-      if (status === "M" && (copyArrays[path] || sharePages.has(path) || focusedHomePaths.has(path) || audienceSnapshotPaths.has(path) || [".github/workflows/quality.yml", "js/case-content.json", "js/case-view.js", "js/map-story.js", "rendering/js/map-story.js", "index.html", "404.html", "assets/map-story/content.html", "styles.css", "js/focused-home.js", "js/map-media.js", "js/map-engine.js", "rendering/js/map-engine.js", "js/spatial-home.js", "rendering/js/spatial-home.js", "js/whoop-day.js", "js/practice-orbits.js", "rendering/practice-orbits.js", "js/viewport-ui.js", "rendering/js/viewport-ui.js", "scripts/browser-contracts.cjs", "scripts/check-live-surface.mjs", "scripts/reel-specs.json", "README.md", "AGENTS.md"].includes(path) || /^docs\/.*\.md$/.test(path))) {
+      if (status === "M" && (caseRecordPath.test(path) || path === "js/case-links.json" || path === "js/case-search.json" || copyArrays[path] || sharePages.has(path) || focusedHomePaths.has(path) || audienceSnapshotPaths.has(path) || [".github/workflows/quality.yml", "js/case-content.json", "js/case-view.js", "js/map-story.js", "rendering/js/map-story.js", "index.html", "404.html", "assets/map-story/content.html", "styles.css", "js/focused-home.js", "js/map-media.js", "js/map-engine.js", "rendering/js/map-engine.js", "js/spatial-home.js", "rendering/js/spatial-home.js", "js/whoop-day.js", "js/practice-orbits.js", "rendering/practice-orbits.js", "js/viewport-ui.js", "rendering/js/viewport-ui.js", "scripts/browser-contracts.cjs", "scripts/check-live-surface.mjs", "scripts/reel-specs.json", "README.md", "AGENTS.md"].includes(path) || /^docs\/.*\.md$/.test(path))) {
         const before = git("show", `${baseSha}:${path}`);
         const after = targetSha ? git("show", `${targetSha}:${path}`) : readFileSync(resolve(projectRoot, path), "utf8");
         classification = classifyChange(path, before, after);

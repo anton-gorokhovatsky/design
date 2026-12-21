@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
 export const runtimeFiles = [
@@ -36,7 +36,9 @@ export const runtimeFiles = [
   "js/practice-orbits.js",
 ];
 
-export const runtimeDataFiles = ["js/case-content.json"];
+export const runtimeDataFiles = ["js/case-content.json", "js/case-search.json"];
+export const caseFiles = readdirSync(new URL("../js/cases/", import.meta.url))
+  .filter(name => name.endsWith(".json")).sort().map(name => "js/cases/" + name);
 
 export const readRuntimeSource = (projectRoot) => runtimeFiles
   .map((path) => readFileSync(join(projectRoot, path), "utf8"))

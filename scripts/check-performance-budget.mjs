@@ -10,6 +10,7 @@ import { gzipSync } from "node:zlib";
 import * as manifest from "./runtime-files.mjs";
 const {runtimeFiles,runtimeDataFiles}=manifest;
 const storyFiles=manifest.storyFiles||[];
+const caseFiles = manifest.caseFiles || [];
 
 const scriptDirectory = dirname(fileURLToPath(import.meta.url));
 const projectRoot = resolve(scriptDirectory, "..");
@@ -72,6 +73,10 @@ const htmlGzip = gzipSync(indexSource, { level: 9 }).length;
 const cssGzip = gzipSync(readProjectFile("styles.css"), { level: 9 }).length;
 const runtimeGzip = runtimeFiles.reduce((total, path) => total
   + gzipSync(readProjectFile(path), { level: 9 }).length, 0);
+// Bound a complete search-to-card journey, including the shared links and
+// the largest individual record. Raw and compressed leaders may differ.
+const largestCase = measure => Math.max(0, ...caseFiles.map(measure));
+const gzipBytes = path => gzipSync(readProjectFile(path), { level: 9 }).length;
 const measured = {
   story: storyFiles.reduce((sum,path)=>sum+fileBytes(path),0),
   storyGzip: storyFiles.reduce((sum,path)=>sum+gzipSync(readProjectFile(path),{level:9}).length,0),
@@ -79,8 +84,8 @@ const measured = {
   html: htmlBytes, htmlGzip, initialPage: initialSourceBytes + htmlBytes,
   initialPageCompressed: htmlGzip + cssGzip + runtimeGzip + fontBytes,
   cssGzip, runtimeGzip, initialCompressed: cssGzip + runtimeGzip + fontBytes,
-  deferredData: runtimeDataFiles.reduce((total, path) => total + fileBytes(path), 0),
-  deferredDataGzip: runtimeDataFiles.reduce((total, path) => total + gzipSync(readProjectFile(path), { level: 9 }).length, 0),
+  deferredData: runtimeDataFiles.reduce((total, path) => total + fileBytes(path), largestCase(fileBytes)),
+  deferredDataGzip: runtimeDataFiles.reduce((total, path) => total + gzipBytes(path), largestCase(gzipBytes)),
 };
 const failures = [];
 

@@ -4,7 +4,8 @@ import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { runtimeFiles, runtimeDataFiles, storyFiles } from "./runtime-files.mjs";
+import { syncCaseData } from "./case-data.mjs";
+import { runtimeFiles, runtimeDataFiles, storyFiles, caseFiles } from "./runtime-files.mjs";
 
 const scriptDirectory = dirname(fileURLToPath(import.meta.url));
 const defaultProjectRoot = resolve(scriptDirectory, "..");
@@ -20,6 +21,7 @@ export const cacheVersionFiles = [
   stylesheetPath,
   ...runtimeFiles,
   ...runtimeDataFiles,
+  ...caseFiles,
   ...storyFiles,
   notFoundKernelPath,
   notFoundMotionPath,
@@ -134,7 +136,8 @@ const versionPage = (path, source, versions) => path === indexPath
   });
 
 export const syncRuntimeAssetVersions = (projectRoot = defaultProjectRoot) => {
-  const changedPaths = [];
+  const caseVersions = new Map(caseFiles.map(path => [path, hashFile(projectRoot, path)]));
+  const changedPaths = syncCaseData(projectRoot, caseVersions, true);
   const motionFile = resolve(projectRoot, notFoundMotionPath);
   const motionSource = readFileSync(motionFile, "utf8");
   const nextMotionSource = versionNotFoundMotion(motionSource, getCacheVersions(projectRoot));
@@ -158,6 +161,7 @@ export const syncRuntimeAssetVersions = (projectRoot = defaultProjectRoot) => {
 
 export const verifyRuntimeAssetVersions = (projectRoot = defaultProjectRoot) => {
   const versions = getCacheVersions(projectRoot);
+  syncCaseData(projectRoot, versions);
   const motionSource = readFileSync(resolve(projectRoot, notFoundMotionPath), "utf8");
   if (motionSource !== versionNotFoundMotion(motionSource, versions)) {
     throw new Error(`${notFoundMotionPath} has a stale dependency hash; run pnpm cache.`);

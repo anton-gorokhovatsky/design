@@ -72,6 +72,15 @@ const waitForExpression = async (
   }
   return false;
 };
+// Run inside the same browser evaluation as the click. The link directory
+// may be warm while this particular case is still loading.
+const waitForCaseDetails = `{
+  const state = document.querySelector("[data-case-load-state]");
+  const deadline = performance.now() + 5000;
+  while (!state.hidden && performance.now() < deadline)
+    await new Promise(resolve => requestAnimationFrame(resolve));
+  if (!state.hidden) throw new Error("Case details did not load: " + location.search);
+}`;
 const waitForHoverTransition = (client, selector) => waitForExpression(
   client,
   `(() => {
@@ -2057,7 +2066,7 @@ const auditBrowser = async (client, origin) => {
 
   await navigate(client, `${origin}/?scene=map&qa=ui-contracts-employer-cases#work`);
   await delay(80);
-  const casesPanelContract = await evaluate(client, `(() => {
+  const casesPanelContract = await evaluate(client, `(async () => {
     const panel = document.querySelector("[data-content-panel]");
     const rows = Array.from(document.querySelectorAll(".work-row[data-map-point]"));
     const selectedCase = document.querySelector('.work-row[data-map-point="ks-fish"]');
@@ -2067,6 +2076,7 @@ const auditBrowser = async (client, origin) => {
       heading: document.querySelector("#work-title")?.textContent.replace(/\\s+/g, " ").trim(),
     };
     selectedCase?.click();
+    ${waitForCaseDetails}
     const evidence = document.querySelector("[data-map-evidence]");
     return {
       ...before,
@@ -2079,7 +2089,7 @@ const auditBrowser = async (client, origin) => {
       hash: location.hash,
       focusOnInspectorClose: document.activeElement?.matches?.("[data-close-inspector]") || false,
     };
-  })()`);
+  })()`, true);
   const casesPanelFocus = await waitForExpression(
     client,
     "document.activeElement?.matches?.('.is-case-view [data-map-title]') || false",
@@ -2709,7 +2719,7 @@ const auditBrowser = async (client, origin) => {
   await saveElementScreenshot(client, "crop-desktop-ilmix-copy", ".map-inspector");
 
   await navigate(client, `${origin}/?scene=map&qa=ui-contracts-optimal-copy&point=optimal#map`);
-  const academyEvidence = JSON.parse(readFileSync(join(projectRoot, "js/case-content.json"), "utf8")).evidence.optimal;
+  const academyEvidence = JSON.parse(readFileSync(join(projectRoot, "js/cases/optimal.json"), "utf8")).evidence;
   const optimalCopy = await evaluate(client, `(() => {
     const evidence = document.querySelector("[data-map-evidence]");
     const task = document.querySelector("[data-map-evidence-task]");
@@ -2757,7 +2767,7 @@ const auditBrowser = async (client, origin) => {
     client,
     `${origin}/?scene=map&qa=ui-contracts-notion-project-evidence&point=garage-site#map`,
   );
-  const notionProjectEvidence = await evaluate(client, `(() => {
+  const notionProjectEvidence = await evaluate(client, `(async () => {
     const ids = [
       "garage-site",
       "narkomfin",
@@ -2773,10 +2783,12 @@ const auditBrowser = async (client, origin) => {
     const role = document.querySelector("[data-map-evidence-role]");
     const result = document.querySelector("[data-map-evidence-result]");
 
-    return ids.map((id) => {
+    const checks = [];
+    for (const id of ids) {
       const button = document.querySelector('[data-map-id="' + id + '"]');
       button?.click();
-      return {
+      ${waitForCaseDetails}
+      checks.push({
         id,
         buttonFound: Boolean(button),
         selectedId: document.querySelector("[data-map-id].is-selected")?.dataset.mapId || "",
@@ -2788,9 +2800,10 @@ const auditBrowser = async (client, origin) => {
         horizontalOverflow: inspector
           ? Math.max(0, inspector.scrollWidth - inspector.clientWidth)
           : -1,
-      };
-    });
-  })()`);
+      });
+    }
+    return checks;
+  })()`, true);
   const brokenNotionProjectEvidence = notionProjectEvidence.filter((entry) => (
     !entry.buttonFound
     || entry.selectedId !== entry.id

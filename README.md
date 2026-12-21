@@ -48,15 +48,20 @@ the first stop without opening it; the axes remain visible below the entry.
   a conventional scrolling page.
 - Node selection opens a compact readout assembled around the selected point as
   the composition's anchor object. Cases draw `ЗАДАЧА / МОЯ РОЛЬ / РЕЗУЛЬТАТ`
-  from `js/case-content.json`. The Works list keeps its eight opening entries
+  from `js/cases/<point-id>.json`. Update the point once and run `pnpm cache`
+  to refresh links and search as described in [the module guide](js/README.md#case-content).
+  The Works list keeps its eight opening entries
   and adds the remaining `workItems` from the map in order.
 - The A–House case uses the platform’s [own definition](https://ahouseproject.com/about/)
   and distinguishes ongoing responsibility for its digital products from the
   website launch on 21 December 2026. The migration register pairs 1,174
   WordPress posts with their new URLs. The journal's home page is a separate
-  redirect. The two A–House images in `assets/case-figures/` are full 1200 × 800
-  Chromium captures of [the home page](https://ahouseproject.com/) and
-  [A–News](https://ahouseproject.com/news/) on launch day.
+  redirect. The four images in `assets/case-figures/` are full 1200 × 800
+  Chromium captures from launch day. [Home](https://ahouseproject.com/) and
+  [A–News](https://ahouseproject.com/news/) use the light theme. The
+  [filtered calendar](https://ahouseproject.com/calendar/?format=lecture) and
+  [A–Press book](https://ahouseproject.com/press/books/moscow-new-time/) use
+  the site's dark theme selected by the system colour preference.
 - A card's primary external link sits inside its heading fragment, below the
   metadata and before the story. It shares the existing text-link style, with no
   nested material. Labels name the destination; related map points remain last.

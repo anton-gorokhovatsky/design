@@ -1,5 +1,5 @@
 import {pane} from './pane-viewport.js';
-import { getCaseContent, loadCaseContent } from "./case-content.js";
+import { getCaseSearch, loadCaseContent, loadCaseSearch, normalizeSearch } from "./case-content.js";
 import { isMapPreviewActive, hideMapPreview } from "./map-media.js";
 import {
   openSettingsPanel,
@@ -935,16 +935,8 @@ const setCommandStatus = (message = "") => {
   }
 };
 
-const normalizeSearch = (value) => String(value || "")
-  .toLocaleLowerCase("ru")
-  .replaceAll("ё", "е")
-  .replace(/[^a-zа-я0-9]+/gi, " ")
-  .trim();
-
 const tokenizeSearch = (value) => normalizeSearch(value).split(" ").filter(Boolean);
 const getMapItemSearchFields = (item) => {
-  const evidence = getCaseContent()?.evidence[item.id] || {};
-
   return [
     item.label,
     ...(item.searchAliases || []),
@@ -955,16 +947,7 @@ const getMapItemSearchFields = (item) => {
     item.meta,
     item.kindLabel,
     item.description,
-    evidence.task,
-    evidence.role,
-    evidence.idea,
-    evidence.result,
-    evidence.feature,
-    evidence.details,
-    evidence.weather,
-    evidence.timePreview,
-    evidence.technical,
-    evidence.keywords,
+    getCaseSearch()?.[item.id],
   ];
 };
 const scoreSearchCandidate = ({
@@ -1020,8 +1003,8 @@ const commandViews = [
     id: "settings",
     title: "НАСТРОЙКИ САЙТА",
     meta: "ТЕМА / ДВИЖЕНИЕ / КОНТРАСТ / АНАЛИТИКА",
-    intents: "настройки сайт экран тема движение контраст аналитика приватность метрика",
-    keywords: "светлая темная анимация доступность яндекс вебвизор cookie согласие",
+    intents: "настройки сайт экран тема светлая темная движение контраст аналитика приватность метрика",
+    keywords: "анимация доступность яндекс вебвизор cookie согласие",
   },
   {
     type: "panel",
@@ -1328,9 +1311,9 @@ const refreshCommandSearch = async () => {
   const request = ++searchRequest;
   applySearchHighlight(commandInput.value);
   renderCommandResults(commandInput.value);
-  if (getCaseContent()) return true;
+  if (!commandInput.value.trim() || getCaseSearch()) return true;
   if (!currentCommandResults.length) setCommandStatus("Загружается поиск…");
-  try { await loadCaseContent(); }
+  try { await loadCaseSearch(); }
   catch {
     if (request === searchRequest && commandForm.classList.contains("is-open") && !currentCommandResults.length)
       setCommandStatus("Не удалось загрузить поиск по описаниям. Повторите запрос.");
@@ -1348,7 +1331,7 @@ const openSelectedCommand = async () => {
   const selected = currentCommandResults[activeCommandIndex] || currentCommandResults[0];
   if (selected) {
     runCommandResult(selected);
-  } else if (!getCaseContent() && await refreshCommandSearch()) {
+  } else if (!getCaseSearch() && await refreshCommandSearch()) {
     runCommandResult(currentCommandResults[activeCommandIndex] || currentCommandResults[0]);
   }
 };

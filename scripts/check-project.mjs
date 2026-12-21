@@ -54,6 +54,7 @@ const contractScripts = [
   "scripts/native-webkit-capture.mjs",
   "scripts/material-contract.mjs",
   "scripts/cache-versions.mjs",
+  "scripts/case-data.mjs",
   "scripts/check-assets.mjs",
   "scripts/check-performance-budget.mjs",
   "scripts/check-performance-budget.test.mjs",
