@@ -120,6 +120,10 @@ dialog.atlas {
   .atlas header { padding:var(--corner-pad); padding-left:var(--text-pad); }
   .atlas-frame { padding:var(--space-4) var(--text-pad) var(--corner-pad); }
   .atlas-index { padding-block:var(--space-6); }
+  /* The grid already separates the pager. Reserve room for the header,
+     two control rows, caption and gaps before shrinking the illustration. */
+  .atlas-pager { padding-top:0; }
+  .atlas-picture { max-height:max(17rem,calc(100dvh - 2 * var(--edge) - 17.5rem)); }
   .atlas .atlas-transport button { padding-inline:0; }
 }
 /* WebKit can omit the modal's backdrop blur. Keep the paused page out of focus there. */
