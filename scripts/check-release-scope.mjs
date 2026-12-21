@@ -6,7 +6,8 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse as parseAudienceJs } from "acorn";
-import { classifyChange, isCopyOnly, planRelease, requireReleaseBase } from "./release-scope.mjs";
+import { minify_sync } from "terser";
+import { classifyMediaPair, classifyChange, isCopyOnly, planRelease, requireReleaseBase } from "./release-scope.mjs";
 import { reelSpecs } from "./reel-specs.mjs";
 import { browserMatrix, browserSteps, componentCoverage } from "./check-catalog.mjs";
 import { localBrowserChecksFor } from "./check-profiles.mjs";
@@ -1223,7 +1224,7 @@ assert.throws(() => browserMatrix("skip"));
 // New owners prove actual boundaries; shared code, syntax errors and unknown
 // test helpers still select the complete suite.
 for (const path of ['js/panels.js', 'js/map-media.js', 'js/observation-route.js']) {
-  const before = read(path);
+  const before = read(path === 'js/map-media.js' ? 'rendering/js/map-media.js' : path);
   const needle = path === 'js/panels.js' ? 'requestAnimationFrame(() => mapOverview.focus({ preventScroll: true }))'
     : path === 'js/map-media.js' ? 'observationVideo.hidden = false' : 'duration: 20000';
   const after = before.replace(needle, path === 'js/panels.js' ? 'requestAnimationFrame(() => mapOverview.focus())'
@@ -1234,7 +1235,7 @@ for (const path of ['js/panels.js', 'js/map-media.js', 'js/observation-route.js'
   scoped(path, before, 'import "./unrelated.js";\n' + after, 'full');
   scoped(path, before, after + '\nconst broken = ;', 'full');
 }
-const mediaSource = read('js/map-media.js');
+const mediaSource = read('rendering/js/map-media.js');
 const hoverTimerEdit = mediaSource.replace('const pauseReelMosaic = () => {', 'const pauseReelMosaic = () => { previewHideTimer = 1;');
 scoped('js/map-media.js', mediaSource, hoverTimerEdit, 'components', ['hover-reel']);
 scoped('js/map-media.js', mediaSource, hoverTimerEdit.replace('observationVideo.hidden = false', 'observationVideo.hidden = true'), 'full');
@@ -1906,9 +1907,14 @@ scoped("styles.css", "", linkedMarker + ".map-node__glyph { background-color: re
 scoped("styles.css", "", linkedMarker + ".control-console { display: none; }", "full");
 scoped("styles.css", "", ".map-hover-preview.is-visible .map-hover-preview__media { pointer-events: auto; }", "components", ["hover-reel"]);
 scoped("styles.css", "", ".map-hover-preview ~ .map-grid { pointer-events: auto; }", "full");
-const hoverSource = read("js/map-media.js");
+const hoverSource = mediaSource;
 const hoverTweak = hoverSource.replace("const previewExitDelay = 240;", "const previewExitDelay = 250;");
 assert.notEqual(hoverSource, hoverTweak);
+const compiledPair = source => ({source,output:minify_sync(source,{module:true}).code + "\n"});
+const mediaBase = {source:hoverSource,output:read("js/map-media.js")};
+assert.deepEqual(classifyMediaPair(mediaBase,compiledPair(hoverTweak))?.components, ["hover-reel"]);
+assert.equal(classifyMediaPair(mediaBase,{source:hoverTweak,output:mediaBase.output}),null);
+assert.equal(classifyMediaPair(mediaBase,compiledPair(hoverTweak.replace('observationVideo.hidden = false','observationVideo.hidden = true')))?.mode,'full');
 scoped("js/map-media.js", hoverSource, hoverTweak, "components", ["hover-reel"]);
 scoped("js/map-media.js", hoverSource, hoverTweak.replace("observationVideo.loop = !step.scenes", "observationVideo.loop = true"), "full");
 const cueSource = read("js/case-view.js");

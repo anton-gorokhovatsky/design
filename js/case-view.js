@@ -170,7 +170,7 @@ function moveMedia(parent, node, before = null) {
 function syncPlayback() {
   if (!pinnedItem) return;
   const request = ++playbackRequest;
-  const playing = wantsPlayback && !document.hidden;
+  const playing = wantsPlayback && !document.hidden && !body.classList.contains("has-atlas");
   pause.textContent = playing ? "Пауза" : "Смотреть фрагмент";
   pause.setAttribute("aria-label", `${pause.textContent}. Видео проекта`);
   if (playing) video.play().catch(() => {
@@ -265,6 +265,7 @@ video.addEventListener("pause", () => {
   if (pinnedItem && wantsPlayback && !document.hidden) syncPlayback();
 });
 document.addEventListener("visibilitychange", syncPlayback);
+document.addEventListener("atlas-visibility", syncPlayback);
 reducedMotion.addEventListener("change", () => {
   if (reducedMotion.matches) wantsPlayback = false;
   else if (!deliberatelyPaused) wantsPlayback = true;

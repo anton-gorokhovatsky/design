@@ -305,9 +305,11 @@ const finalVideoRule = finalViewerSource.match(
   /\.map-hover-preview\.has-video\s+\.map-hover-preview__media video\s*\{([^}]*)\}/,
 )?.[1] ?? "";
 
+// The build check verifies exact parity between the authoring module and the shipped one.
+const mediaSource = readFileSync(join(projectRoot, "rendering/js/map-media.js"), "utf8");
 if (
-  !scriptSource.includes('const reelMosaicEnabled = reelMosaicMode !== "single";')
-  || !scriptSource.includes('mapPreview.dataset.reelLayout = "mosaic";')
+  !mediaSource.includes('const reelMosaicEnabled = reelMosaicMode !== "single";')
+  || !mediaSource.includes('mapPreview.dataset.reelLayout = "mosaic";')
 ) {
   failures.push(
     "receiver: the reel mosaic must be the default desktop layout with an explicit single-reel fallback",

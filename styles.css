@@ -9815,7 +9815,7 @@ color: var(--content-muted);
 }
 
 /* Desktop map controls: open typography and native disclosures. */
-.map-about-trigger, .system-dock .map-control-group--secondary { display: none; }
+.map-about-trigger, .atlas-trigger, .system-dock .map-control-group--secondary { display: none; }
 
 @container map-viewport (min-width: 901px) {
 .system-dock .map-controls,
@@ -9890,7 +9890,7 @@ transition: color var(--duration-feedback) var(--motion-shift);
 .map-disclosure__chevron { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; }
 .map-disclosure[aria-expanded="true"] .map-disclosure__chevron { transform: rotate(180deg); }
 .system-dock .map-control-group--secondary { display: grid; }
-.map-about-trigger { display: grid; grid-template-columns: 16px minmax(0, 1fr); padding: 0 7px; }
+.map-about-trigger, .atlas-trigger { display: grid; grid-template-columns: 16px minmax(0, 1fr); padding: 0 7px; }
 .map-about-trigger__icon { display: block; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
 .map-popover {
 position: fixed;
@@ -10092,6 +10092,9 @@ transition: opacity 200ms var(--motion-enter), transform 240ms var(--motion-ente
 .map-surface.has-focused-home.has-constellation-nav .focused-home {
 pointer-events: none;
 }
+/* Keep underlying text from competing with the menu where the WebKit
+   compositor passes glyphs through a blurred layer. Keep the glass intact. */
+.map-surface.has-constellation-nav :is(.site-header > *, .spatial-intro, .focused-return) { opacity:.12; }
 .map-surface.has-constellation-nav :is(.site-header,.whoop-field) {
 filter: none; pointer-events: none;
 }
@@ -10104,6 +10107,8 @@ transform: none; transition: none;
 @media (prefers-reduced-motion: reduce) {
 .map-surface.has-focused-home .focused-home { transform: none !important; transition: none; }
 }
+/* At first paint the camera is still in its desktop location. */
+html[data-theme] .map-surface:not([data-mobile-preview-ui]) :is(.map-camera,.map-labels) { visibility:hidden; }
 /* Shared card inset 12px; introductory field inset 20px. */
 .focused-home .site-header[data-material-surface] {
 position: relative; inset: auto; margin: -8px -8px var(--space-4);
@@ -10691,3 +10696,50 @@ html[data-celestial-volume] .site-header .brand__name::before{content:'';float:r
 .practice-map[data-time-scroll] .time-map-viewport{display:block;position:absolute;z-index:var(--map-layer-field);inset:var(--mobile-map-top) 0 var(--time-scroll-bottom,var(--mobile-map-reserve));overflow:hidden auto;touch-action:pan-y;overscroll-behavior:contain;}
 .practice-map[data-time-scroll] .map-camera{min-height:max(640px,20rem);inset:0 0 auto;}
 .practice-map[data-time-scroll] .signal-constellation{touch-action:pan-y;}
+
+/* Stories enter through the existing map, index and related project. */
+.atlas-mobile-film,.atlas-mobile-film svg { display:none; }
+@container map-viewport (min-width:901px) and (max-height:54rem) {
+  /* The menu already names the western sector where it crosses the axis. */
+  .map-axis-label--west { display:none; }
+}
+@container map-viewport (max-width:20rem) {
+  .atlas-mobile-film { width:44px; justify-content:center; }
+  .atlas-mobile-film svg { display:block; width:20px; height:20px; }
+  .atlas-mobile-film span { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; }
+}
+@container map-viewport (max-width:900px) {
+.map-surface.has-full-mobile-map:not(.has-point-preview,.has-reading-surface,.has-constellation-nav,.has-command-focus,.has-settings-panel) .practice-map[data-time-view] .atlas-mobile-film {
+display:flex; align-items:center; position:absolute; top:calc(var(--focused-author-bottom,172px) + 4px); right:20px; min-height:48px; z-index:20; pointer-events:auto; font-size:var(--type-detail); color:var(--signal); text-decoration:none;
+}
+}
+.atlas-center { transform:translate(-50%,-50%); width:44px; height:44px; }
+.atlas-center span { position:absolute; top:100%; left:50%; transform:translateX(-50%); opacity:0; }
+.atlas-center:is(:hover,:focus-visible) span { opacity:1; }
+.practice-map:not([data-time-view]) .atlas-film { display:none; }
+.practice-map[data-time-view] .atlas-film { visibility:visible; pointer-events:auto; }
+.atlas-related { display:grid; gap:var(--space-2); padding-block:var(--space-3); }
+.atlas-related a { display:flex; align-items:center; gap:.6em; min-height:var(--control-target); text-decoration:none; color:inherit; }
+.atlas-center span { pointer-events:none; }
+.atlas-center:is(:hover,:focus-visible) span { pointer-events:auto; }
+.atlas-related a:last-child { color:var(--signal); }
+.atlas-related a:not(:last-child)::before { content:""; flex:none; width:.5em; height:.5em; border:1px solid currentColor; border-radius:50%; }
+.atlas-related a:focus-visible { outline:var(--focus-width) solid var(--signal); }
+.atlas-related a:hover { color:var(--signal); }
+.atlas-related:empty, body:has([data-observation-active]) .atlas-related { display:none; }
+.content-panel .atlas-work { display:flex; width:fit-content; text-decoration:none; color:var(--signal); }
+.map-trace { display:none; }
+@media (prefers-reduced-motion:no-preference) and (forced-colors:none) {
+  html:not([data-reduce-motion=true],[data-capture]) .map-node[aria-hidden=false] > .map-trace {
+    display:block; position:absolute; left:50%; top:50%; pointer-events:none;
+    width:1.25rem; aspect-ratio:1; border-radius:50%; border:1px solid transparent;
+    border-top-color:var(--signal); transform:translate(-50%,-50%);
+    animation:map-trace 1.6s ease-out both;
+  }
+  .map-trace.is-new { min-width:2.7rem; border-bottom-color:var(--signal); }
+}
+@keyframes map-trace {
+  from { opacity:0; rotate:-35deg; scale:.8; transform-origin:0 0; }
+  25% { opacity:.5; }
+  to { opacity:0; rotate:85deg; scale:1.4; transform-origin:0 0; }
+}

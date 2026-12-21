@@ -5,6 +5,7 @@ import { appendFileSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse as parseJs } from "acorn";
+import { minify_sync } from "terser";
 import { parse as parseHtml } from "parse5";
 import { cacheVersionFiles } from "./cache-versions.mjs";
 import { affectedComponents, projectPresentationComponents } from "./component-scope.mjs";
@@ -382,6 +383,17 @@ export const requireReleaseBase = (plan, includeUnpublished = false) => {
   }
 };
 
+// Only scope a compiled receiver by its readable AST if both revisions have
+// matching output. A missing source, changed compiler or hand edit stays full.
+export const classifyMediaPair = (before, after) => {
+  try {
+    for (const pair of [before, after]) {
+      if (minify_sync(pair.source, {module:true}).code + "\n" !== pair.output) return null;
+    }
+    return classifyChange("js/map-media.js", before.source, after.source);
+  } catch { return null; }
+};
+
 export const planRelease = ({ projectRoot, base = "origin/gh-pages", target } = {}) => {
   const git = (...args) => execFileSync("git", args, { cwd: projectRoot, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
   try {
@@ -398,6 +410,15 @@ export const planRelease = ({ projectRoot, base = "origin/gh-pages", target } = 
           after: targetSha ? git("show", `${targetSha}:${path}`) : readFileSync(resolve(projectRoot, path), "utf8"),
         }])));
       } catch { /* Missing owners cannot prove an address-only rename. */ }
+    }
+    const source = "rendering/js/map-media.js";
+    const output = "js/map-media.js";
+    let mediaPair;
+    if (entries.includes(source) && entries.includes(output)) {
+      const read = (sha,path) => sha ? git("show",sha+":"+path) : readFileSync(resolve(projectRoot,path),"utf8");
+      const pair = sha => ({source:read(sha,source),output:read(sha,output)});
+      try { mediaPair = classifyMediaPair(pair(baseSha), pair(targetSha)); }
+      catch { /* First publication or missing file. Keep full coverage. */ }
     }
     const changes = [];
     for (let index = 0; index < entries.length; index += 2) {
@@ -420,6 +441,7 @@ export const planRelease = ({ projectRoot, base = "origin/gh-pages", target } = 
       if (["A", "M", "D"].includes(status) && projectPresentationAssets.has(path)) classification = projectPresentationScope;
       if (["A", "M"].includes(status) && mediaAssetPaths.has(path)) classification = { mode: "components", components: ["media"] };
       if (status === "M" && pointRename?.paths.includes(path)) classification = { mode: "components", components: ["point-address"] };
+      if (status === "M" && mediaPair && (path === source || path === output)) classification = mediaPair;
       changes.push({ path, ...classification });
     }
     if (!targetSha) {

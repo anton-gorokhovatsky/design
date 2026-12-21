@@ -583,12 +583,16 @@ const drawSignalConstellation = (time = performance.now()) => {
   signalContext.globalAlpha = 1;
 };
 
+// On busy devices leave time for input between expensive background frames.
+let frameCost = 0;
 const renderSignalConstellation = (time = performance.now()) => {
   if (root.hasAttribute("data-celestial-paused")) { signalFrame = 0; return; }
-  const renderInterval = signalDrag.active ? 15 : 30;
+  const renderInterval = signalDrag.active ? 15 : Math.max(30, Math.min(96, frameCost * 3));
 
   if (time - lastSignalRender > renderInterval || time === 0) {
+    const start = performance.now();
     drawSignalConstellation(time);
+    frameCost = frameCost * .75 + (performance.now() - start) * .25;
     lastSignalRender = time;
   }
 
@@ -628,19 +632,27 @@ const initializeSignalConstellation = () => {
   }
 
   signalContext = signalConstellation.getContext("2d");
-  signalPointSets = signalEmojis.map(createEmojiPointSet);
   signalStartedAt = performance.now();
   signalLastFrameAt = signalStartedAt;
   signalReleasedAt = signalStartedAt - 2200;
   resizeSignalConstellation();
-  renderSignalConstellation(0);
+  // The silhouettes use the system emoji font. Sample once in small batches
+  // so the author card and touch controls can settle before the first morph.
+  const sets = [];
+  const sample = () => {
+    sets.push(createEmojiPointSet(signalEmojis[sets.length]));
+    if (sets.length < signalEmojis.length) {
+      setTimeout(sample, 0);
+      return;
+    }
+    signalPointSets = sets;
+    if (!signalFrame) renderSignalConstellation(0);
+    else drawSignalConstellation();
+  };
+  sample();
 };
 
 initializeSignalConstellation();
-document.fonts?.ready.then(() => {
-  signalPointSets = signalEmojis.map(createEmojiPointSet);
-  drawSignalConstellation();
-});
 
 const resetSignalParallax = () => {
   [

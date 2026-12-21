@@ -42,6 +42,8 @@ const mapItems = [
   },
   {
     id: "a-house",
+    mapAddedOn: "2026-11-24",
+    mapUpdatedOn: "2026-12-09",
     searchAliases: ["эйхаус", "эй-хаус", "ahouse"],
     kind: "company",
     label: "A–House",
@@ -379,6 +381,7 @@ const mapItems = [
   },
   {
     id: "hotline-camp",
+    mapUpdatedOn: "2026-12-21",
     parent: "private-practice",
     relatedTo: ["running"],
     kind: "project",
@@ -388,7 +391,7 @@ const mapItems = [
     meta: "ТРИАТЛОННЫЙ КЭМП / СОЧИ",
     description: "Сайт триатлонного кэмпа Hotline Camp в Сочи: программа, тренеры, условия и заявка.",
     timeYear: 2026,
-    href: "https://hotlinecamp.ru/",
+    href: "https://anton-gorokhovatsky.github.io/hotline-camp/",
     kindLabel: "ПРОЕКТ / ЧАСТНАЯ ПРАКТИКА",
     previewVideo: "assets/reels/hotline-camp.mp4?v=b0efcbbba5d7",
     previewPoster: "assets/reel-posters/hotline-camp.jpg?v=cc54b4358c35",

@@ -8,7 +8,7 @@ import {
 } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { readRuntimeSource, runtimeDataFiles, storyFiles } from "./runtime-files.mjs";
+import { readRuntimeSource, runtimeDataFiles, storyFiles, atlasFiles } from "./runtime-files.mjs";
 import { notFoundAssetPaths } from "./check-profiles.mjs";
 
 const scriptDirectory = dirname(fileURLToPath(import.meta.url));
@@ -36,6 +36,7 @@ const source = [
   readRuntimeSource(projectRoot),
   ...runtimeDataFiles.map(readProjectFile),
   ...storyFiles.map(readProjectFile),
+  ...atlasFiles.map(readProjectFile),
   readProjectFile("README.md"),
   ...sharePageSources,
 ].join("\n");

@@ -25,6 +25,7 @@ export const runtimeFiles = [
   "js/viewport-ui.js",
   "js/scroll-edges.js",
   "js/panels.js",
+  "js/atlas-entry.js",
   "js/case-view.js",
   "js/favicon.js",
   "js/work-tags.js",
@@ -44,3 +45,5 @@ export const readRuntimeSource = (projectRoot) => runtimeFiles
 
 // Loaded only after the reader opens “О карте”; all bytes remain versioned and bounded.
 export const storyFiles = ["assets/map-story/content.html", "assets/map-story/story.css", "assets/map-story/story.js", "assets/map-story/focus.js", "assets/map-story/gravity-lens.js", "assets/map-story/null-geodesics.js", "assets/map-story/text-field.js", "js/map-scene-primitives.js"];
+
+export const atlasFiles = ["js/atlas.js", "js/atlas-scenes.js", "js/atlas-map.js", "assets/atlas/atlas.css"];

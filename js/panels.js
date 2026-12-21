@@ -74,7 +74,7 @@ export const syncConstellationNavInteractivity = () => {
   }
 };
 
-const setConstellationNavOpen = (isOpen) => {
+export const setConstellationNavOpen = (isOpen) => {
   isConstellationNavOpen = isOpen;
   constellationNav?.classList.toggle("is-open", isOpen);
   constellationNavToggle?.setAttribute("aria-expanded", String(isOpen));
@@ -272,7 +272,7 @@ for (const row of document.querySelectorAll(".work-row[data-map-point]")) {
   image.classList.toggle("work-row__preview--logo", item.previewKind === "logo");
   image.classList.toggle("work-row__preview--square", ["square", "squircle"].includes(item.relatedPosterShape));
   image.classList.toggle("work-row__preview--squircle", item.relatedPosterShape === "squircle");
-  image.src = poster;
+  image.dataset.poster = poster;
   image.alt = "";
   image.width = 900;
   image.height = 600;
@@ -399,7 +399,14 @@ const openContentPanel = (
   contentPanel?.classList.toggle("is-restoring-position", Boolean(position));
   if (observationRoute.active) stopObservation({ updateHistory: false });
 
-  if (view === "work") loadCaseContent().catch(() => {});
+  if (view === "work") {
+    loadCaseContent().catch(() => {});
+    // A translated panel can be inside the browser's lazy-loading margin.
+    for (const image of contentPanel.querySelectorAll("img.work-row__preview[data-poster]")) {
+      image.src = image.dataset.poster;
+      delete image.dataset.poster;
+    }
+  }
   let indexLabel = config.title;
   if (view === "principles") {
     const params = new URLSearchParams(location.search);
@@ -589,6 +596,10 @@ function returnToPrinciplesList() {
 }
 
 setInspectorReturnHandler(() => {
+  if (history.state?.atlasPoint && history.state.atlasPoint === mapInspector.dataset.selectedMapId) {
+    history.back();
+    return true;
+  }
   const step = window.history.state?.inspectorOverviewStep;
   if (Number.isInteger(step)) {
     if (history.state.inspectorOverviewFromMap) document.body.dataset.overviewFromMap = "";
@@ -1462,7 +1473,7 @@ document.addEventListener("keydown", (event) => {
   }
 });
 
-const applyUrlState = () => {
+export const applyUrlState = () => {
   setApplyingUrlState(true);
 
   try {

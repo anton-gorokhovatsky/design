@@ -15,12 +15,14 @@ export const readSiteVersion = html => {
   return matches[0][2];
 };
 export const nextSiteVersion = version => {
-  if (!/^2\.\d+$/.test(version)) throw new Error(`Unknown site version: ${version}`);
-  return `2.${Number(version.split('.')[1]) + 1}`;
+  // Last 2.x release before the interactive stories and time player.
+  if (version === "2.156") return "3.0";
+  if (!/^[23]\.\d+$/.test(version)) throw new Error(`Unknown site version: ${version}`);
+  return `${version[0]}.${Number(version.split('.')[1]) + 1}`;
 };
 
 export const rebaseSiteVersion = version => {
-  if (/^2\.\d+$/.test(version)) return version;
+  if (/^[23]\.\d+$/.test(version)) return version;
   if (!/^1\.\d+$/.test(version) || Number(version.split('.')[1]) < versionEpoch.previousMinor) {
     throw new Error(`Publication predates the version 2 baseline: ${version}`);
   }

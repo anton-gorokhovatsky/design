@@ -265,11 +265,13 @@ function initializePracticeOrbits() {
           tooltip.style.top=`${Math.max(12,Math.min(pane.height-h-12,top))}px`;
         }
       }
-      syncMapAtmospherePosition();
+      // A resting mobile map has no focused atmosphere. Avoid forcing layout
+      // of every satellite after placing them when there is nothing to track.
+      if(!mobile.matches||map.hasAttribute('data-focus-id'))syncMapAtmospherePosition();
       canvas.dataset.orbitTime=system.time.toFixed(2);canvas.dataset.projectCount=String(moons.length);
       canvas.dataset.gravity='true';
     };
-    const playing=()=>enabled&&!layer.inert&&!stopped()&&!active&&!system.failure;
+    const playing=()=>enabled&&!doc.body.classList.contains('has-atlas')&&!layer.inert&&!stopped()&&!active&&!system.failure;
     const schedule=()=>{if(!raf&&!doc.hidden)raf=requestAnimationFrame(tick);};
     const tick=time=>{
       raf=0;if(doc.hidden)return;

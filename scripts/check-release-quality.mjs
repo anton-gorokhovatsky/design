@@ -155,6 +155,8 @@ assert.equal(rebaseSiteVersion('2.97'), '2.97');
 assert.throws(() => rebaseSiteVersion('1.269'), /predates/);
 assert.throws(() => rebaseSiteVersion('garbage'), /predates/);
 assert.equal(nextSiteVersion('2.96'), '2.97');
+assert.equal(nextSiteVersion('2.156'), '3.0');
+assert.equal(nextSiteVersion(rebaseSiteVersion('3.0')), '3.1');
 assert.throws(() => nextSiteVersion('1.366'), /Unknown/);
 assert.deepEqual(await readPublishedVersion({
   readApi: async endpoint => endpoint.startsWith('deployments?') ? [{id: 1, sha: versionBaseline.sha}] : [{state:'success'}],
