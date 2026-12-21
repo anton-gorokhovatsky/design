@@ -1493,9 +1493,9 @@ const applyUrlState = () => {
   try {
     const url = new URL(window.location.href);
     // Old story bookmarks open the map without adding a second history entry.
-    const retiredStory = url.searchParams.has("atlas");
-    if (retiredStory) {
+    if (url.searchParams.has("atlas")) {
       for (const key of ["atlas", "frame", "year"]) url.searchParams.delete(key);
+      window.history.replaceState(window.history.state, "", url);
     }
     // Preserve published point and mobile-preview links after the slug rename.
     let hasLegacyPoint = false;
@@ -1505,7 +1505,7 @@ const applyUrlState = () => {
         hasLegacyPoint = true;
       }
     }
-    if (retiredStory || hasLegacyPoint) window.history.replaceState(window.history.state, "", url);
+    if (hasLegacyPoint) window.history.replaceState(window.history.state, "", url);
     const panelView = url.hash.slice(1);
     const route = url.searchParams.get("route");
     const pointId = url.searchParams.get("point");
