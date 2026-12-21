@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { runtimeFiles, runtimeDataFiles, storyFiles, atlasFiles, atlasRideMedia } from "./runtime-files.mjs";
+import { runtimeFiles, runtimeDataFiles, storyFiles } from "./runtime-files.mjs";
 
 const scriptDirectory = dirname(fileURLToPath(import.meta.url));
 const defaultProjectRoot = resolve(scriptDirectory, "..");
@@ -21,8 +21,6 @@ export const cacheVersionFiles = [
   ...runtimeFiles,
   ...runtimeDataFiles,
   ...storyFiles,
-  ...atlasFiles,
-  ...atlasRideMedia,
   notFoundKernelPath,
   notFoundMotionPath,
 ];
@@ -39,7 +37,7 @@ export const getCacheVersions = (projectRoot = defaultProjectRoot) => new Map(
 );
 
 const renderImportMap = (versions) => {
-  const imports = Object.fromEntries([...runtimeFiles, ...runtimeDataFiles, ...storyFiles, ...atlasFiles, ...atlasRideMedia].map((path) => [
+  const imports = Object.fromEntries([...runtimeFiles, ...runtimeDataFiles, ...storyFiles].map((path) => [
     `./${path}`,
     `./${path}?v=${versions.get(path)}`,
   ]));

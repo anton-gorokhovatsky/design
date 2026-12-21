@@ -271,7 +271,7 @@ function initializePracticeOrbits() {
       canvas.dataset.orbitTime=system.time.toFixed(2);canvas.dataset.projectCount=String(moons.length);
       canvas.dataset.gravity='true';
     };
-    const playing=()=>enabled&&!doc.body.classList.contains('has-atlas')&&!layer.inert&&!stopped()&&!active&&!system.failure;
+    const playing=()=>enabled&&!layer.inert&&!stopped()&&!active&&!system.failure;
     const schedule=()=>{if(!raf&&!doc.hidden)raf=requestAnimationFrame(tick);};
     const tick=time=>{
       raf=0;if(doc.hidden)return;

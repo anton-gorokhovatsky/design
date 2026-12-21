@@ -503,7 +503,8 @@ try{
  await axisPage.setViewportSize({width:320,height:844});
  await axisPage.goto(origin+'/?qa&font=200&story=1#map');
  await axisPage.waitForSelector('#story-pane[data-ready="true"]');
- await axisPage.addStyleTag({content:'#story-pane::-webkit-scrollbar{width:16px}'});
+ assert.equal(await axisPage.locator('#story-pane').evaluate(e=>getComputedStyle(e).scrollbarWidth),'none');
+ await axisPage.addStyleTag({content:'#story-pane{scrollbar-width:auto;scrollbar-gutter:stable}#story-pane::-webkit-scrollbar{display:block;width:16px}'});
  await axisPage.evaluate(()=>window.dispatchEvent(new Event('resize')));
  await axisPage.waitForFunction(()=>{
   const menu=document.querySelector('.constellation-nav__cluster').getBoundingClientRect();

@@ -10,9 +10,6 @@ import { gzipSync } from "node:zlib";
 import * as manifest from "./runtime-files.mjs";
 const {runtimeFiles,runtimeDataFiles}=manifest;
 const storyFiles=manifest.storyFiles||[];
-const atlasFiles=manifest.atlasCoreFiles||manifest.atlasFiles||[];
-const stageFiles=manifest.atlasStageFiles||[];
-const rideMedia=manifest.atlasRideMedia||[];
 
 const scriptDirectory = dirname(fileURLToPath(import.meta.url));
 const projectRoot = resolve(scriptDirectory, "..");
@@ -58,14 +55,6 @@ const budgets = {
   // 1 November: the requested mass explanation brings the deferred story to
   // 28.9 KiB gzip. The author requested useful headroom instead of byte fitting;
   // keep both bounds explicit without changing the initial-page budget.
-  atlas: 64 * 1024,
-  atlasGzip: 24 * 1024,
-  // Additional scenes only after choosing a story. Includes the ride module.
-  // The scrub preview and track arrive on demand, detail one chapter at a time.
-  stage: 40 * 1024,
-  stageGzip: 16 * 1024,
-  ridePreview: 448 * 1024,
-  rideMedia: 2 * 1024 * 1024,
   story: 112 * 1024,
   storyGzip: 40 * 1024,
   deferredData: 56 * 1024,
@@ -84,12 +73,6 @@ const cssGzip = gzipSync(readProjectFile("styles.css"), { level: 9 }).length;
 const runtimeGzip = runtimeFiles.reduce((total, path) => total
   + gzipSync(readProjectFile(path), { level: 9 }).length, 0);
 const measured = {
-  stage: stageFiles.reduce((sum,path)=>sum+fileBytes(path),0),
-  stageGzip: stageFiles.reduce((sum,path)=>sum+gzipSync(readProjectFile(path),{level:9}).length,0),
-  ridePreview: rideMedia.slice(0,2).reduce((sum,path)=>sum+fileBytes(path),0),
-  rideMedia: rideMedia.reduce((sum,path)=>sum+fileBytes(path),0),
-  atlas: atlasFiles.reduce((sum,path)=>sum+fileBytes(path),0),
-  atlasGzip: atlasFiles.reduce((sum,path)=>sum+gzipSync(readProjectFile(path),{level:9}).length,0),
   story: storyFiles.reduce((sum,path)=>sum+fileBytes(path),0),
   storyGzip: storyFiles.reduce((sum,path)=>sum+gzipSync(readProjectFile(path),{level:9}).length,0),
   css: cssBytes, runtime: runtimeBytes, fonts: fontBytes, initialSource: initialSourceBytes,

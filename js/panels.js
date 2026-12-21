@@ -74,7 +74,7 @@ export const syncConstellationNavInteractivity = () => {
   }
 };
 
-export const setConstellationNavOpen = (isOpen) => {
+const setConstellationNavOpen = (isOpen) => {
   isConstellationNavOpen = isOpen;
   constellationNav?.classList.toggle("is-open", isOpen);
   constellationNavToggle?.setAttribute("aria-expanded", String(isOpen));
@@ -538,6 +538,24 @@ const closeContentPanel = (
 };
 
 const workOverview = document.querySelector("[data-start-observation]");
+// Date of publication on this map, independent of when the work began.
+// One brief trace for a recent change, no perpetual animation.
+const today = Date.now();
+function recent(date, days) {
+  const age = (today - Date.parse(date)) / 86400000;
+  return age >= 0 && age < days;
+}
+for (const item of mapItems) {
+  const fresh = recent(item.mapAddedOn, 30);
+  if (!fresh && !recent(item.mapUpdatedOn, 14)) continue;
+  const button = mapButtons.get(item.id);
+  if (!button) continue;
+  const trace = document.createElement("i");
+  trace.setAttribute("aria-hidden", "true");
+  trace.className = fresh ? "map-trace is-new" : "map-trace";
+  button.append(trace);
+}
+
 const mapOverview = document.querySelector("[data-start-map-observation]");
 mapOverview.addEventListener("click", () => {
   document.body.dataset.overviewFromMap = "";
@@ -596,10 +614,6 @@ function returnToPrinciplesList() {
 }
 
 setInspectorReturnHandler(() => {
-  if (history.state?.atlasPoint && history.state.atlasPoint === mapInspector.dataset.selectedMapId) {
-    history.back();
-    return true;
-  }
   const step = window.history.state?.inspectorOverviewStep;
   if (Number.isInteger(step)) {
     if (history.state.inspectorOverviewFromMap) document.body.dataset.overviewFromMap = "";
@@ -1478,6 +1492,11 @@ const applyUrlState = () => {
 
   try {
     const url = new URL(window.location.href);
+    // Old story bookmarks open the map without adding a second history entry.
+    const retiredStory = url.searchParams.has("atlas");
+    if (retiredStory) {
+      for (const key of ["atlas", "frame", "year"]) url.searchParams.delete(key);
+    }
     // Preserve published point and mobile-preview links after the slug rename.
     let hasLegacyPoint = false;
     for (const key of ["point", "preview"]) {
@@ -1486,7 +1505,7 @@ const applyUrlState = () => {
         hasLegacyPoint = true;
       }
     }
-    if (hasLegacyPoint) window.history.replaceState(window.history.state, "", url);
+    if (retiredStory || hasLegacyPoint) window.history.replaceState(window.history.state, "", url);
     const panelView = url.hash.slice(1);
     const route = url.searchParams.get("route");
     const pointId = url.searchParams.get("point");
@@ -1576,6 +1595,5 @@ const applyUrlState = () => {
   }
 };
 
-export { applyUrlState };
 window.addEventListener("popstate", applyUrlState);
 applyUrlState();
