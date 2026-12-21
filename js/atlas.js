@@ -1,7 +1,8 @@
 import {typographUiText} from "./preferences.js";
 import {applyUrlState} from "./panels.js";
 import {getMapPreviewPoster} from "./map-data.js";
-import {items, routeMap, miniature, timeline, playHistory, lens, orbits} from "./atlas-map.js";
+import {dayPalette} from "./whoop-day.js";
+import {items, routeMap, routeMark, miniature, timeline, playHistory, lens, orbits} from "./atlas-map.js";
 import {scenes, figures} from "./atlas-scenes.js";
 
 const number = n => String(n).padStart(2,"0");
@@ -35,11 +36,27 @@ function illustrate(host, [id,,,study], path, abort, route) {
   const caption = s => {label.textContent=s;};
   if (figures[study]) {
     const set = figures[study];
-    const alternate = (route==="portrait" && ["fish","archive"].includes(study)) || (route==="run" && study==="weather");
+    const alternate = route==="portrait" && ["fish","archive"].includes(study);
+    // Hold the current photo until the next one is decoded. A fast reversal
+    // must never allow a late image to supersede the reader's last choice.
+    const photos=set.map(([,src,alt])=>{
+      const img=new Image();
+      img.className="atlas-photo";
+      img.alt=alt;
+      img.src=src;
+      return img;
+    });
+    let requested;
     choose("Изображение",set.map(([title])=>title),n => {
-      const [,src,alt]=set[n];
-      art.innerHTML=image(src,alt);
-      caption(study==="covers" ? "Обложка ссылки · июль 2026" : alt);
+      const photo=photos[n];
+      requested=photo;
+      const insert=()=>{
+        if (abort.aborted || photo!==requested) return;
+        art.replaceChildren(photo);
+        caption(study==="covers" ? "Обложка ссылки · июль 2026" : photo.alt);
+      };
+      if (study==="fish" || !art.firstChild || photo.complete) insert();
+      else photo.decode().then(insert,insert);
       if (study==="fish") {
         const product = n ? "Куда ведёт запись" : "Из рецепта в каталог";
         art.insertAdjacentHTML("beforeend",`<button class="atlas-tag">${product}</button>`);
@@ -50,18 +67,10 @@ function illustrate(host, [id,,,study], path, abort, route) {
           button.textContent=expanded ? product : "Вернуться к "+(n ? "записи" : "рецепту");
           if (expanded) art.querySelector(".atlas-product").remove();
           else art.insertAdjacentHTML("afterbegin",`<div class="atlas-product"><small>${n ? "Судовой журнал · № 698" : "Из рецепта в каталог"}</small><strong>${n ? "Малосольный каспийский залом" : "Филе трески"}</strong><a target="_blank" rel="noopener" href="${item.href}">Открыть лавку</a></div>`);
-          caption(expanded ? alt : "Схема перехода на сайте лавки");
+          caption(expanded ? photo.alt : "Схема перехода на сайте лавки");
         };
       }
     },alternate ? 1 : 0);
-    if (study==="weather") {
-      const model=()=>caption("Свет с сайта «11 111» · погода смоделирована");
-      choose("Видимость",["Ясно","Дымка","Пыль"],n=>{
-        art.dataset.air=["clear","mist","dust"][n];
-        model();
-      });
-      controls.addEventListener("click",model);
-    }
   } else if (study==="visit") {
     const steps=["Вместе обсудить, что хочется увидеть в музее.","Заранее посмотреть, где вход и куда идти дальше.","Выбрать занятие и договориться, когда сделать перерыв."];
     choose("Подготовка к визиту",["Дома","У входа","В зале"],n=>{
@@ -70,11 +79,10 @@ function illustrate(host, [id,,,study], path, abort, route) {
     });
   } else if (study==="network") {
     const sequence=id==="garage" ? [id,"collection","narkomfin","garage-app"] : path;
-    choose("Точки на карте",sequence.map((i,n)=>number(n+1)),n=>{
-      art.innerHTML=routeMap(sequence,from(sequence[n]),null,id==="garage");
-      const target=from(sequence[n]);
-      label.innerHTML=`<a href="?point=${target.id}">${target.label}</a>`;
-    });
+    const draw=routeMap(art,abort);
+    const running=id==="running";
+    draw(sequence,item,id==="garage",(target,n)=>running ? href(route,n) : "?point="+target.id);
+    caption(running ? "Выберите сайт, чтобы перейти к его истории" : "Выберите название, чтобы открыть карточку");
   } else if (study==="nova") {
     choose("A–House на карте",["24 ноября","29 ноября","9 декабря"],n=>{
       art.innerHTML=`<div class="atlas-remnant" style="--growth:${.65+n*.175}">${nova}</div>`;
@@ -106,20 +114,30 @@ function illustrate(host, [id,,,study], path, abort, route) {
     draw(0);
     caption("Свет от дальней части диска виден и над тенью, и под ней");
   } else if (study==="day") {
+    // Use the same colour scale as the map, without changing the visitor's settings.
+    const scores=[25,50,80];
+    let selected=0;
+    art.innerHTML='<div class="atlas-day"><span></span><strong></strong></div>';
+    const [light]=art.children;
     const update=()=>{
-      const value = document.querySelector("[data-whoop-recovery]")?.textContent.match(/\d+\s*%/)?.[0];
-      const live = value && value!=="—" && getComputedStyle(document.documentElement).getPropertyValue("--day-enabled").trim()==="1";
-      art.innerHTML='<div class="atlas-day"><strong>Антон Гороховатский</strong></div>';
-      art.firstElementChild.classList.toggle("is-lit",Boolean(live));
-      caption(live ? "Восстановление · "+value : "Подсветка выключена или свежих данных пока нет");
+      const reading=document.querySelector("[data-whoop-recovery]")?.textContent.match(/(\d+)\s*%/);
+      const live=reading && document.documentElement.style.getPropertyValue("--day-enabled")==="1";
+      const score=selected ? scores[selected-1] : live ? Number(reading[1]) : null;
+      const palette=score===null ? null : dayPalette(score);
+      light.style.setProperty("--recovery-color",palette ? "rgb("+palette.rgb+")" : "transparent");
+      light.children[0].textContent=palette ? palette.label+" восстановление" : "Без подсветки";
+      light.children[1].textContent=palette ? score+" %" : "";
+      caption(selected ? "Пример · цвет на карте не изменится" :
+        live ? document.querySelector("[data-whoop-date]").textContent+" · WHOOP" :
+        "Цвет выключен или нет свежих данных");
     };
+    choose("Восстановление",["На карте",...scores.map(n=>n+" %")],n=>{selected=n;update();});
     const changes=new MutationObserver(update);
-    changes.observe(document.documentElement,{attributes:true,attributeFilter:["style"]});
+    changes.observe(document.querySelector("[data-whoop-recovery]"),{childList:true});
     abort.addEventListener("abort",()=>changes.disconnect(),{once:true});
-    update();
   } else {
     art.innerHTML=image(getMapPreviewPoster(item),item.label);
-    caption(item.label);
+    label.hidden=true;
   }
 }
 
@@ -138,7 +156,7 @@ export async function init(routes) {
   modal.dataset.materialActive="always";
   modal.setAttribute("aria-labelledby","atlas-heading");
   document.body.append(modal);
-  let scope, opener, current, previous;
+  let scope, opener;
   const q=selector=>modal.querySelector(selector);
   const close=()=>{
     if (history.state?.fromMap) history.back();
@@ -158,7 +176,6 @@ export async function init(routes) {
       const target = entry.offsetWidth ? entry : document.querySelector("[data-constellation-nav-toggle]");
       target?.focus({preventScroll:true});
     }
-    previous=null;
     opener=null;
   }
   window.addEventListener("popstate",event=>{
@@ -216,17 +233,33 @@ export async function init(routes) {
         <nav aria-label="Истории о проектах">${Object.entries(routes).map(([id,[title]],n)=>
           `<a href="${href(id)}"><small>${number(n+1)}</small><span>${title}</span></a>`).join("")}
           <a href="?atlas=time"><small>08</small><span>16 лет за минуту</span></a></nav>`;
+      const draw=routeMap(q(".atlas-finder"),scope.signal);
+      const links=[...content.querySelectorAll("nav a")];
+      let hover;
       const trace=target=>{
+        clearTimeout(hover);
         const id=new URL(target.href).searchParams.get("atlas");
         const path=scenes[id]?.map(([i])=>i) || ["early-career","ilmix","garage","optimal","a-house"];
-        q(".atlas-finder").innerHTML=routeMap([...new Set(path)],null,null);
+        draw([...new Set(path)]);
+        for (const a of links) a.classList.toggle("is-traced",a===target);
       };
-      trace(q("nav a"));
-      for (const a of content.querySelectorAll("nav a")) a.onpointerenter=a.onfocus=()=>trace(a);
+      trace(links[0]);
+      q(".atlas-finder").setAttribute("aria-hidden","true");
+      for (const a of links) {
+        a.onpointerenter=e=>{
+          if (e.pointerType==="touch") return;
+          clearTimeout(hover);
+          hover=setTimeout(()=>trace(a),130);
+        };
+        a.onpointerleave=()=>clearTimeout(hover);
+        a.onfocus=()=>trace(a);
+      }
+      scope.signal.addEventListener("abort",()=>clearTimeout(hover),{once:true});
     } else if (key==="time") {
       content.classList.add("atlas-time");
       content.innerHTML=timeline();
-      playHistory(content,params,year=>{
+      modal.append(q(".atlas-transport"));
+      playHistory(modal,params,year=>{
         const url=new URL(location.href);
         url.searchParams.set("year",year);
         history.replaceState(history.state,"",url);
@@ -235,23 +268,21 @@ export async function init(routes) {
       const stop=list[frame];
       const item=from(stop[0]);
       const path=list.map(([id])=>id);
-      const target=key===current ? previous : null;
       const end=frame===list.length-1;
       const point=item.id!=="self" ? `<a class="atlas-point" href="?point=${item.id}">${item.label}</a>` : "";
       content.innerHTML=`<div class="atlas-stage"></div><div class="atlas-copy">
-        <div class="atlas-key">${routeMap([...new Set(path)],item,target)}<small>${routes[key][0]}</small></div>
+        <div class="atlas-key">${routeMark([...new Set(path)],item)}<small>${routes[key][0]}</small></div>
         <h2 tabindex="-1" id="atlas-heading">${stop[1]}</h2><p>${stop[2]}</p>${point}</div>
         <nav class="atlas-pager" aria-label="Шаги истории">
           ${frame ? `<a data-prev href="${href(key,frame-1)}">Назад</a>` : "<span></span>"}
           <small>${number(frame+1)} / ${number(list.length)}</small>
           <a data-next href="${end ? href("stories") : href(key,frame+1)}">${end ? "К историям" : "Дальше"}</a>
         </nav>`;
+      modal.append(q(".atlas-pager"));
       illustrate(q(".atlas-stage"),stop,path,scope.signal,key);
-      previous=item;
     }
-    current=key;
     if (!modal.open) modal.showModal();
-    content.querySelectorAll("p,.atlas-copy h2").forEach(node => {
+    content.querySelectorAll("p,.atlas-copy h2,.atlas-key small,.atlas-index a span").forEach(node => {
       node.textContent=typographUiText(node.textContent);
     });
     content.tabIndex=-1;
