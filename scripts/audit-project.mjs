@@ -544,8 +544,8 @@ const invalidMaterialModes = materialSurfaceTags.filter(
 );
 const dynamicMaterialSurfaces = ["story-close", "case-story", "map-node-label",
   "project-picker-header", "project-picker-body", "layout-selection", "story-readout", "story-map-label"];
-const materialSourceFiles = ["index.html", ...runtimeFiles, ...storyFiles].filter(path => /\.(?:js|html)$/.test(path));
-const materialRegistry = materialSourceFiles.flatMap(path => [...readProjectFile(path).matchAll(
+const uiSourceFiles = ["index.html", ...runtimeFiles, ...storyFiles].filter(path => /\.(?:js|html)$/.test(path));
+const materialRegistry = uiSourceFiles.flatMap(path => [...readProjectFile(path).matchAll(
   /(?:data-material-surface=["']|\.materialSurface\s*=\s*["'])([^"']+)/g,
 )].map(match => ({path, name:match[1]})));
 const allMaterialNames = new Set(materialRegistry.map(item => item.name));
@@ -1128,7 +1128,8 @@ requireContract(
   requiredAgentEvalCases.filter((id) => !agentEvalsSource.includes(`\`${id}\``)),
 );
 
-const codeReferences = `${indexSource}\n${scriptSource}`;
+// Include the lazy HTML and scripts for “О карте”, never their own CSS.
+const codeReferences = uiSourceFiles.map(readProjectFile).join("\n");
 const ignoredClassLikeExtensions = new Set([
   "com",
   "html",
@@ -1157,6 +1158,10 @@ const runtimeGeneratedClassNames = new Set(
       `map-node--${kind}`,
       `map-speck--${kind}`,
     ]),
+    // The two canvases mounted by mountVolumes in rendering/celestial-bodies.js.
+    ...["garage", "running"].map(id => `celestial-volume--${id}`),
+    ...mapItems.filter(item => item.shape === "sphere").map(item => `map-node--${item.id}`),
+    ...mapItems.filter(item => item.relatedPosterShape).map(item => `map-related__preview--${item.relatedPosterShape}`),
     ...["context", "detail"].map(
       (slot) => `map-hover-preview__mosaic-slot--${slot}`,
     ),

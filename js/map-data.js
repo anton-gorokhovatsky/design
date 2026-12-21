@@ -43,18 +43,22 @@ const mapItems = [
   {
     id: "a-house",
     mapAddedOn: "2026-11-24",
-    mapUpdatedOn: "2026-12-09",
+    mapUpdatedOn: "2026-12-21",
     searchAliases: ["эйхаус", "эй-хаус", "ahouse"],
     kind: "company",
     label: "A–House",
     title: "A–House",
-    meta: "С НОЯБРЯ 2026 / НОВЫЙ САЙТ",
-    description: "Независимая московская институция, посвящённая архитектуре, дизайну и городской среде. A–House проводит выставки и встречи, выпускает книги и журналы, развивает школу и клуб.\n\nВместе с командой делаю новый сайт. Связываю программы двух Домов с общим календарём, собираю архив публикаций и проектирую, как оформить подписку или подать заявку в клуб.",
+    meta: "С НОЯБРЯ 2026",
+    description: "A–\u2060House — платформа развития среды через архитектуру, дизайн и культуру.",
+    caseStudy: {
+      title: "Цифровые продукты A–\u2060House",
+      summary: "Запуск нового сайта и перенос архива A–\u2060News за месяц",
+      previewPoster: "assets/case-figures/a-house-1.jpg",
+    },
     timeYear: 2026,
     timeLabel: "С НОЯБРЯ 2026",
-    href: "https://ahouseproject.com/about",
-    linkLabel: "ОБ A–HOUSE",
-    kindLabel: "ИНСТИТУЦИЯ",
+    href: "https://ahouseproject.com/",
+    kindLabel: "ПЛАТФОРМА",
     x: 37,
     y: 29,
     size: 42,
@@ -969,6 +973,8 @@ const mapItems = [
   },
 ];
 
+// Institutional points appear in Works only when they have a specific case.
+const workItems = mapItems.filter(item => (item.kind === "project" && item.parent) || item.caseStudy);
 const principleItems = mapItems.filter(item => item.kind === "practice");
 
 // Unaltered frames from the existing 900×600 masters; time records the source.
@@ -980,6 +986,7 @@ const getMapPreviewPoster = item => item.relatedPoster || item.previewPoster || 
 export {
   getMapPreviewPoster,
   mapItems,
+  workItems,
   principleItems,
   reelChapterSources,
 };

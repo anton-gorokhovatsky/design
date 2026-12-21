@@ -6394,7 +6394,7 @@ forced-color-adjust: none;
 
 /* Routes reuse the map and MATERIAL / 01. */
 
-.observation-index { position: relative; display: flex; align-items: center; gap: var(--space-3); min-height: 48px; padding: 0 var(--space-4); border-radius: 24px; color: var(--content-ink); }
+.observation-index { position: relative; display: flex; align-items: center; gap: min(var(--space-3), 4cqw); min-height: 48px; padding: 0 min(var(--space-4), 5cqw); border-radius: 24px; color: var(--content-ink); }
 .observation-index[hidden],.map-surface:has(.practice-map[data-observation-active]) .case-header > .map-readout__kind { display: none; }
 .observation-index svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; }
 .observation-index span { font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -10694,6 +10694,8 @@ html[data-celestial-volume] .site-header .brand__name::before{content:'';float:r
 .content-panel .content-panel__frame .work-list .work-row > :not(.work-row__preview),.content-panel .content-panel__frame .approach-grid li > *{grid-area:auto;}}
 @container map-viewport (max-width: 12rem){
 .map-surface{--window-pad:20px;}
+/* Keep up to 9.5rem for the title and outer edges as text grows. */
+.map-inspector{--window-pad:clamp(8px, 50cqw - 4.75rem, 20px);}
 }
 
 .time-map-viewport{display:contents;}

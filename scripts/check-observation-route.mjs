@@ -208,6 +208,15 @@ try {
   await reader.waitForFunction(() => document.querySelector("[data-observation-progress]").textContent === "7 / 9"
     && !document.querySelector("[data-observation-controls]").hidden);
   assert.equal(await reader.locator("[data-observation-pause]").getAttribute("data-paused"), "true");
+  await reader.evaluate(() => { document.documentElement.style.fontSize = "32px"; });
+  await reader.locator("[data-observation-steps]").selectOption("8");
+  await reader.evaluate(() => document.fonts.ready);
+  const closeButton = reader.locator("[data-close-inspector]");
+  const closeBox = await closeButton.boundingBox();
+  assert.ok(closeBox && closeBox.x >= 0 && closeBox.x + closeBox.width <= reader.viewportSize().width,
+    "The overview close button fits at 320px with 200% text.");
+  await closeButton.click();
+  await reader.locator('[data-content-panel].is-open[data-view="work"]').waitFor();
   await sourceDocument.dispose();
   await reader.close();
   assert.deepEqual(errors, []);

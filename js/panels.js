@@ -5,7 +5,7 @@ import {
   openSettingsPanel,
   trackPortfolioEvent,
 } from "./analytics.js";
-import { mapItems, principleItems, getMapPreviewPoster } from "./map-data.js";
+import { mapItems, workItems, principleItems, getMapPreviewPoster } from "./map-data.js";
 import { createWorkTags } from "./work-tags.js";
 import {
   clearMapSelection,
@@ -221,10 +221,9 @@ function showPrinciples(currentId) {
 }
 
 // Keep the accepted opening order; include every remaining project from the map.
-// Institutional hubs and early career describe experience rather than a separate work.
 const workList = document.querySelector(".work-list");
 const listedWorks = new Set(Array.from(workList.querySelectorAll("[data-map-point]"), row => row.dataset.mapPoint));
-for (const item of mapItems.filter(item => (item.kind === "project" && item.parent) || item.caseStudy)) {
+for (const item of workItems) {
   if (listedWorks.has(item.id)) continue;
   const row = document.createElement("a");
   row.className = "work-row";
@@ -233,7 +232,7 @@ for (const item of mapItems.filter(item => (item.kind === "project" && item.pare
   const context = item.parent === "garage" ? "МУЗЕЙ «ГАРАЖ»"
     : item.parent === "private-practice" ? "ЧАСТНАЯ ПРАКТИКА" : item.label.toLocaleUpperCase("ru");
   const year = item.timeLabel || (Number.isInteger(item.timeYear) ? String(item.timeYear) : "");
-  const description = (item.caseStudy?.description || item.description).split(/(?<=[.!?])\s+/)[0];
+  const description = item.caseStudy?.summary || (item.caseStudy?.description || item.description).split(/(?<=[.!?])\s+/)[0];
   const fields = {
     number: String(listedWorks.size + 1).padStart(2, "0"),
     title: item.caseStudy?.title || item.title,
@@ -249,7 +248,9 @@ for (const item of mapItems.filter(item => (item.kind === "project" && item.pare
   workList.append(row);
   listedWorks.add(item.id);
 }
-document.querySelector("[data-work-count]").textContent = `${listedWorks.size} работа`;
+const workForms = { one: "работа", few: "работы", many: "работ" };
+const workUnit = workForms[new Intl.PluralRules("ru").select(listedWorks.size)];
+document.querySelector("[data-work-count]").textContent = `${listedWorks.size} ${workUnit}`;
 
 // A single static preview belongs to the work link in every input mode.
 for (const row of document.querySelectorAll(".work-row[data-map-point]")) {
@@ -950,6 +951,7 @@ const getMapItemSearchFields = (item) => {
     item.mapLabel,
     item.title,
     item.caseStudy?.title,
+    item.caseStudy?.summary,
     item.meta,
     item.kindLabel,
     item.description,

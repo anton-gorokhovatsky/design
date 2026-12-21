@@ -10,7 +10,7 @@ import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { inflateSync } from "node:zlib";
 import { fileURLToPath } from "node:url";
-import { mapItems } from "../js/map-data.js";
+import { mapItems, workItems } from "../js/map-data.js";
 
 const scriptDirectory = dirname(fileURLToPath(import.meta.url));
 const projectRoot = resolve(scriptDirectory, "..");
@@ -2086,7 +2086,7 @@ const auditBrowser = async (client, origin) => {
     { timeout: 1200, interval: 40 },
   );
   if (
-    casesPanelContract.rowCount !== 21
+    casesPanelContract.rowCount !== workItems.length
     || casesPanelContract.title !== "Работы"
     || casesPanelContract.heading !== "Работы"
     || casesPanelContract.panelHidden !== "true"

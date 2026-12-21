@@ -3,7 +3,7 @@ import { mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { chromium, webkit } from "playwright";
-import { mapItems } from "../js/map-data.js";
+import { mapItems, workItems } from "../js/map-data.js";
 import { readMapTargets } from "./accessibility-audit.mjs";
 
 const require = createRequire(import.meta.url);
@@ -150,7 +150,13 @@ try {
         if (width <= 900) await page.locator("[data-constellation-nav-toggle]").click();
         await page.locator('.constellation-nav__item[data-open-panel="work"]').click();
         await capture(page, `work-${name}-${theme}`);
-        assert.equal(await page.locator(".work-row").count(), 21);
+        const rowIds = await page.locator(".work-row").evaluateAll(rows => rows.map(row => row.dataset.mapPoint));
+        assert.deepEqual([...rowIds].sort(), workItems.map(item => item.id).sort(), "Every work appears exactly once.");
+        assert.ok(rowIds.includes("a-house"), "A–House is available through Works as well as the map.");
+        const launchSummary = await page.locator('.work-row[data-map-point="a-house"] .work-row__scope').innerText();
+        assert.match(launchSummary, /запуск.*сайта.*архива/iu, "Works presents the launch and archive migration before opening A–House.");
+        const unit = { one: "работа", few: "работы", many: "работ" }[new Intl.PluralRules("ru").select(rowIds.length)];
+        assert.equal(await page.locator("[data-work-count]").textContent(), `${rowIds.length} ${unit}`);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
         const scopes = await page.locator(".work-row__scope").evaluateAll((elements) => elements.map((element) => ({
           size: parseFloat(getComputedStyle(element).fontSize),
@@ -169,7 +175,7 @@ try {
           assert.equal(await page.locator('[data-content-panel]').getAttribute('aria-hidden'), 'false');
           // WebKit follows the host default: Option+Tab includes links.
           const nextLinkKey = engine === "webkit" ? "Alt+Tab" : "Tab";
-          for (let index = 1; index < 21; index++) await page.keyboard.press(nextLinkKey);
+          for (let index = 1; index < rowIds.length; index++) await page.keyboard.press(nextLinkKey);
           assert.equal(await page.locator(".work-row").last().evaluate((element) => element === document.activeElement), true, "Keyboard navigation reaches the final case.");
           await capture(page, `work-end-${name}-${theme}`);
           const last = await page.locator(".work-row").last().boundingBox();

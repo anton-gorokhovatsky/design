@@ -47,9 +47,16 @@ the first stop without opening it; the axes remain visible below the entry.
 - The map is the full-screen default state; the portfolio does not continue as
   a conventional scrolling page.
 - Node selection opens a compact readout assembled around the selected point as
-  the composition's anchor object. Twelve anchor points add the evidence fields
-  `ЗАДАЧА / МОЯ РОЛЬ / РЕЗУЛЬТАТ`; numerical claims are included only where
-  they are supported by the source résumé.
+  the composition's anchor object. Cases draw `ЗАДАЧА / МОЯ РОЛЬ / РЕЗУЛЬТАТ`
+  from `js/case-content.json`. The Works list keeps its eight opening entries
+  and adds the remaining `workItems` from the map in order.
+- The A–House case uses the platform’s [own definition](https://ahouseproject.com/about/)
+  and distinguishes ongoing responsibility for its digital products from the
+  website launch on 21 December 2026. The migration register pairs 1,174
+  WordPress posts with their new URLs. The journal's home page is a separate
+  redirect. The two A–House images in `assets/case-figures/` are full 1200 × 800
+  Chromium captures of [the home page](https://ahouseproject.com/) and
+  [A–News](https://ahouseproject.com/news/) on launch day.
 - A card's primary external link sits inside its heading fragment, below the
   metadata and before the story. It shares the existing text-link style, with no
   nested material. Labels name the destination; related map points remain last.
