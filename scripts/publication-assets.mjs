@@ -1,4 +1,4 @@
-import { runtimeDataFiles, storyFiles, atlasFiles } from "./runtime-files.mjs";
+import { runtimeDataFiles, storyFiles, atlasFiles, atlasRideMedia } from "./runtime-files.mjs";
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -9,7 +9,9 @@ export const getPublicationAssets = (root, plan) => {
   const html = readFileSync(resolve(root, 'index.html'), 'utf8');
   const references = !independent ? [...html.matchAll(/(?:src|href)=["']((?:styles\.css|(?:js|assets)\/[^"'?#]+)(?:\?[^"']*)?)["']/g)].map(m => m[1]) : [];
   const linkedReferences = new Set(references);
-  const required = new Set([...runtimeDataFiles, ...storyFiles, ...atlasFiles, "assets/atlas/july23.jpg", "assets/atlas/july25.jpg"]);
+  const required = new Set([...runtimeDataFiles, ...storyFiles, ...atlasFiles, ...atlasRideMedia,
+    "assets/atlas/july23.jpg", "assets/atlas/july25.jpg", "assets/atlas/hotline-trainers.jpg",
+    "assets/atlas/katya-run.jpg", "assets/atlas/katya-coach.jpg"]);
   if (!independent) references.push(...required);
   if (!independent && (plan.mode === 'full' || plan.components.some(id => ['not-found', 'check:not-found'].includes(id))
     || (plan.files || []).some(path => path === '404.html' || notFoundAssetPaths.has(path)))) {

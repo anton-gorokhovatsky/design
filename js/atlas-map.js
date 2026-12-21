@@ -20,7 +20,7 @@ const dot = (x,y,r,ink,extra="") => `<circle cx="${x}" cy="${y}" r="${r}" fill="
 const line = (a,b,branch) => {
   const mid=(a.x+b.x)/2;
   const curve=branch ? `C${mid} ${a.y} ${mid} ${b.y}` : `Q${mid} ${Math.min(a.y,b.y)-6}`;
-  return `<path d="M${a.x} ${a.y} ${curve} ${b.x} ${b.y}" fill="none" stroke="currentColor" stroke-width=".42"/>`;
+  return `<path data-to="${b.id}" data-from="${a.id}" d="M${a.x} ${a.y} ${curve} ${b.x} ${b.y}" fill="none" stroke="currentColor" stroke-width=".42"/>`;
 };
 const svg = content => `<svg class="atlas-sky" viewBox="0 0 120 96" aria-hidden="true">${content}</svg>`;
 
@@ -152,12 +152,24 @@ export function routeMap(host,abort) {
     current?.classList.remove("is-shown");
     host.insertAdjacentHTML("beforeend",routeLayer(sequence,active,hub,linkTo));
     current=host.lastElementChild;
+    const layer=current;
+    const trace=anchor=>{
+      layer.querySelectorAll(".is-path").forEach(el=>el.classList.remove("is-path"));
+      let id=anchor?.dataset.for;
+      while (id) {
+        layer.querySelector(`[data-stop="${id}"]`)?.classList.add("is-path");
+        layer.querySelector(`[data-for="${id}"]`)?.classList.add("is-path");
+        const edge=layer.querySelector(`path[data-to="${id}"]`);
+        edge?.classList.add("is-path");
+        id=edge?.dataset.from;
+      }
+    };
     for (const anchor of current.querySelectorAll("a[data-for]")) {
       const stop=current.querySelector('[data-stop="'+anchor.dataset.for+'"]');
       stop.classList.add("is-link");
       stop.onclick=()=>anchor.click();
-      anchor.onpointerenter=anchor.onfocus=()=>stop.classList.add("is-chosen");
-      anchor.onpointerleave=anchor.onblur=()=>stop.classList.remove("is-chosen");
+      stop.onpointerenter=anchor.onpointerenter=anchor.onfocus=()=>trace(anchor);
+      stop.onpointerleave=anchor.onpointerleave=anchor.onblur=()=>trace(layer.querySelector("a:focus-visible"));
     }
     placeNames(current);
     current.classList.add("is-shown");
@@ -182,23 +194,25 @@ const dated = mapItems.filter(i => Number.isFinite(i.timeYear)).sort((a,b) => st
 const first = started(dated[0]);
 const last = started(dated.at(-1));
 const milestones = [
-  [2010,"В «ВАЛЛЕКС М» начинал с контента. Там же занялся интернет-магазином и онлайн-оплатой."],
+  [2010,"В «ВАЛЛЕКС М» я наполнял сайт. Потом взялся за интернет-магазин. Теперь на сайте можно было ещё и заплатить."],
   [2012,"Перешёл в «ИльмиксГрупп». Теперь отвечал за сайты компании и их продвижение."],
   [2014,"Стал одним из основателей Freya Project. Впервые отвечал за весь продукт, от идеи до продаж.","early-career"],
   [2017,"Вернулся в «ИльмиксГрупп» продюсером цифровых проектов. Перезапустил шесть сайтов, занимался фирменным стилем и упаковкой.","ilmix"],
-  [2020,"Олег Гугунава, капитан Рыбной лавки, стал моим первым частным клиентом."],
+  [2020,"Появился мой первый частный клиент. Если вы уже заглядывали в Рыбную лавку капитана Селёдкина, то знакомы с ним. Это Олег Гугунава."],
   [2021,"Пришёл в Музей «Гараж». Взялся за сайт, на котором у каждой выставки своя страница и своя программа событий."],
   [2023,"У музея появился ещё один адрес в интернете. На сайте Дома Наркомфина здание можно рассмотреть со всех сторон."],
   [2024,"Теперь до похода в музей можно заглянуть в открытое хранение или подготовиться к визиту с приложением «Я иду в музей»."],
   [2025,"Перешёл в ОптималГрупп. Параллельно делал сайты для людей, с которыми познакомился благодаря бегу."],
-  [2026,"В ноябре пришёл в A–House. Вместе с командой делаю новый сайт, где программы двух Домов встретятся в одном календаре."],
+  [2026,"В ноябре я пришёл в A⁠–⁠House. Шестнадцать лет назад я наполнял сайт. Теперь мы с командой решаем, как на одном сайте уместить два Дома."],
 ];
 
 const duration = 60;
 const clock = seconds => Math.floor(seconds/60)+":"+String(Math.floor(seconds%60)).padStart(2,"0");
 
 export function timeline() {
-  return `<div class="atlas-stage atlas-history"></div>
+  return `<div class="atlas-stage atlas-history">
+      <div class="atlas-years"><button data-earlier></button><small></small><button data-later></button></div>
+    </div>
     <div class="atlas-copy"><small>16 лет за минуту</small><h2 tabindex="-1" id="atlas-heading"></h2>
       <p data-era></p><div class="atlas-born"></div></div>
     <div class="atlas-transport"><button data-play>Смотреть</button>
@@ -231,6 +245,20 @@ export function playHistory(root, params, onYear, abort) {
     const v = getTimeLayout({timeYear:y,x:50,y:90},false);
     return `<ellipse cx="60" cy="48" rx="${r.x-50}" ry="${v.y-54}" stroke="currentColor" stroke-width=".2" opacity=".5" fill="none"/>`;
   }).join("");
+  const stage=q(".atlas-history");
+  const yearsNav=stage.querySelector(".atlas-years");
+  stage.insertAdjacentHTML("afterbegin",svg(paths+dated.map(i=>{
+    const {x,y}=coords(i);
+    const r=i.parent ? 1.22 : 2.45;
+    const mark=i.id==="a-house" ? '<path fill="var(--signal)" d="M0 -5 1 -1 5 0 1 1 0 5 -1 1 -5 0 -1 -1Z"/>' : dot(0,0,r,color(i));
+    return `<g transform="translate(${x} ${y})" data-year-id="${i.id}">${dot(0,0,r+1.65,"none",'class="atlas-arrival" stroke="var(--signal)" stroke-width=".5"')}${mark}</g>`;
+  }).join("")+'<path d="M57 48h6M60 45v6" stroke="var(--signal)" stroke-width=".45"/>'));
+  const marks=stage.querySelectorAll("[data-year-id]");
+  const jumps=[q("[data-earlier]"),q("[data-later]")];
+  jumps.forEach((button,n)=>button.onclick=()=>{
+    const step=schedule[years.indexOf(year)+(n?1:-1)];
+    if (step) seek(step.at);
+  });
   function show(y) {
     if (year === y) return;
     year = y;
@@ -242,17 +270,19 @@ export function playHistory(root, params, onYear, abort) {
     const additions = visible.filter(i => started(i)===date);
     q("[data-era]").textContent = typographUiText(copy);
     const links = related ? [items.get(related)] : additions;
-    const circles = visible.map(i => {
-      const {x,y} = coords(i);
-      const radius = i.parent ? 1.22 : 2.45;
-      const current = links.includes(i);
-      const ring = current ? dot(x,y,radius+1.65,"none",'class="atlas-arrival" stroke="var(--signal)" stroke-width=".5"') : "";
-      const mark = i.id==="a-house" ? `<path transform="translate(${x} ${y})" fill="var(--signal)" d="M0 -5 1 -1 5 0 1 1 0 5 -1 1 -5 0 -1 -1Z"/>` : dot(x,y,radius,color(i));
-      return `<g data-year-id="${i.id}">${ring}${mark}</g>`;
-    }).join("");
-    const stage = q(".atlas-stage");
-    stage.innerHTML = svg(paths+circles+'<path d="M57 48h6M60 45v6" stroke="var(--signal)" stroke-width=".45"/>')+
-      `<small>На карте ${visible.length} из ${dated.length} · по году начала</small>`;
+    marks.forEach((mark,n)=>{
+      mark.style.display=started(dated[n])<=year ? "" : "none";
+      mark.classList.toggle("is-current",links.includes(dated[n]));
+    });
+    yearsNav.querySelector("small").textContent=`На карте ${visible.length} из ${dated.length}`;
+    jumps.forEach((button,n)=>{
+      const next=years[years.indexOf(y)+(n?1:-1)];
+      button.setAttribute("aria-disabled",!next);
+      button.setAttribute("aria-label",next ? "К "+next+" году" : n ? "Последний год" : "Первый год");
+      button.textContent=next ? n ? next+" →" : "← "+next : "";
+    });
+    const focused=jumps.indexOf(document.activeElement);
+    if (focused!==-1 && jumps[focused].getAttribute("aria-disabled")==="true") jumps[1-focused].focus({preventScroll:true});
     q(".atlas-born").innerHTML = links.map(i => `<a href="?point=${i.id}" style="--planet:${color(i)}" data-mark="${i.id}">${name(i)}</a>`).join("");
   }
   function update(time) {
@@ -299,6 +329,7 @@ export function playHistory(root, params, onYear, abort) {
   };
   reset.onclick = () => seek(0);
   const born=q(".atlas-born");
+  yearsNav.onfocusin=e=>{if(e.target.matches(":focus-visible")) pause();};
   function highlight(id) {
     root.querySelectorAll("[data-year-id]").forEach(g=>g.classList.toggle("is-chosen",g.dataset.yearId===id));
   }

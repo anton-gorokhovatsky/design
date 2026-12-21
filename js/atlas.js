@@ -1,155 +1,42 @@
 import {typographUiText} from "./preferences.js";
 import {applyUrlState} from "./panels.js";
-import {getMapPreviewPoster} from "./map-data.js";
-import {dayPalette} from "./whoop-day.js";
-import {items, routeMap, routeMark, miniature, timeline, playHistory, lens, orbits} from "./atlas-map.js";
-import {scenes, figures} from "./atlas-scenes.js";
+import {items, routeMap, routeMark, timeline, playHistory} from "./atlas-map.js";
+import {scenes} from "./atlas-scenes.js";
 
 const number = n => String(n).padStart(2,"0");
 const href = (key,n=0) => "?atlas="+key+(n ? "&amp;frame="+(n+1) : "");
-const markup = (group, options) => `<div class="atlas-options" role="group" aria-label="${group}">${options.map((s,n) =>
-  `<button type="button" aria-pressed="${n===0}">${s}</button>`).join("")}</div>`;
-function options(host,title,values,select,start=0) {
-  host.insertAdjacentHTML("beforeend",markup(title,values));
-  const buttons = host.lastElementChild.querySelectorAll("button");
-  const pick = i => {
-    buttons.forEach((b,n) => b.setAttribute("aria-pressed",i===n));
-    select(i);
-  };
-  const key="choice"+host.children.length;
-  const initial=history.state?.[key] ?? start;
-  buttons.forEach((b,n) => { b.onclick=()=>{
-    history.replaceState({...history.state,[key]:n},"",location.href);
-    pick(n);
-  }; });
-  pick(buttons[initial] ? initial : start);
-}
-const image = (src,alt) => `<img class="atlas-photo" src="${src}" alt="${alt}">`;
-const nova = '<span class="scene-supernova" aria-hidden="true"></span>';
 const from = id => items.get(id);
 
-function illustrate(host, [id,,,study], path, abort, route) {
-  host.innerHTML = '<div class="atlas-picture"></div><div class="atlas-controls"></div><small aria-live="polite"></small>';
-  const [art, controls, label] = host.children;
-  const item = from(id);
-  const choose = (...args) => options(controls,...args);
-  const caption = s => {label.textContent=s;};
-  if (figures[study]) {
-    const set = figures[study];
-    const alternate = route==="portrait" && ["fish","archive"].includes(study);
-    // Hold the current photo until the next one is decoded. A fast reversal
-    // must never allow a late image to supersede the reader's last choice.
-    const photos=set.map(([,src,alt])=>{
-      const img=new Image();
-      img.className="atlas-photo";
-      img.alt=alt;
-      img.src=src;
-      return img;
-    });
-    let requested;
-    choose("Изображение",set.map(([title])=>title),n => {
-      const photo=photos[n];
-      requested=photo;
-      const insert=()=>{
-        if (abort.aborted || photo!==requested) return;
-        art.replaceChildren(photo);
-        caption(study==="covers" ? "Обложка ссылки · июль 2026" : photo.alt);
-      };
-      if (study==="fish" || !art.firstChild || photo.complete) insert();
-      else photo.decode().then(insert,insert);
-      if (study==="fish") {
-        const product = n ? "Куда ведёт запись" : "Из рецепта в каталог";
-        art.insertAdjacentHTML("beforeend",`<button class="atlas-tag">${product}</button>`);
-        const button=art.lastElementChild;
-        button.onclick=()=>{
-          const expanded=button.getAttribute("aria-expanded")==="true";
-          button.setAttribute("aria-expanded",!expanded);
-          button.textContent=expanded ? product : "Вернуться к "+(n ? "записи" : "рецепту");
-          if (expanded) art.querySelector(".atlas-product").remove();
-          else art.insertAdjacentHTML("afterbegin",`<div class="atlas-product"><small>${n ? "Судовой журнал · № 698" : "Из рецепта в каталог"}</small><strong>${n ? "Малосольный каспийский залом" : "Филе трески"}</strong><a target="_blank" rel="noopener" href="${item.href}">Открыть лавку</a></div>`);
-          caption(expanded ? photo.alt : "Схема перехода на сайте лавки");
-        };
-      }
-    },alternate ? 1 : 0);
-  } else if (study==="visit") {
-    const steps=["Вместе обсудить, что хочется увидеть в музее.","Заранее посмотреть, где вход и куда идти дальше.","Выбрать занятие и договориться, когда сделать перерыв."];
-    choose("Подготовка к визиту",["Дома","У входа","В зале"],n=>{
-      art.innerHTML=`<div class="atlas-visit">${image(getMapPreviewPoster(item),"Иконка приложения «Я иду в музей»")}<strong>${steps[n]}</strong></div>`;
-      caption("Пример маршрута · схема, составленная для этой истории");
-    });
-  } else if (study==="network") {
-    const sequence=id==="garage" ? [id,"collection","narkomfin","garage-app"] : path;
-    const draw=routeMap(art,abort);
-    const running=id==="running";
-    draw(sequence,item,id==="garage",(target,n)=>running ? href(route,n) : "?point="+target.id);
-    caption(running ? "Выберите сайт, чтобы перейти к его истории" : "Выберите название, чтобы открыть карточку");
-  } else if (study==="nova") {
-    choose("A–House на карте",["24 ноября","29 ноября","9 декабря"],n=>{
-      art.innerHTML=`<div class="atlas-remnant" style="--growth:${.65+n*.175}">${nova}</div>`;
-      caption(["Сверхновая появилась на карте","Звезда появилась и в разделе «О карте»","К A–House ведёт финал обзора"][n]+" · 2026");
-    });
-  } else if (study==="opening") {
-    art.innerHTML=image(getMapPreviewPoster(from("garage-site")),"Сайт Музея «Гараж»");
-    caption("Сайт музея · первая работа в обзоре");
-  } else if (study==="bow") {
-    art.innerHTML='<a class="atlas-bow" href="?atlas=site&amp;frame=2" aria-label="К следующей обложке">🙇‍♂️</a>';
-    caption("Знак с моей страницы на Readymag · июль 2026");
-  } else if (study==="layout") {
-    choose("Как показать проекты",["Список","Карта"],n=>{
-      art.innerHTML=miniature(!n,false);
-      caption("Те же шесть точек · можно открыть каждую");
-    });
-  } else if (study==="recursive") {
-    art.innerHTML=miniature(false,true);
-    caption("Откройте точку или начните заново с «Этого сайта»");
-  } else if (study==="orbits") {
-    choose("Состав орбит",["Одна","Две","Три"],n=>{
-      art.innerHTML=orbits(n+1);
-      caption(["Культурные проекты","Добавились коммерческие","Внешняя орбита — спорт"][n]+" · схема");
-    });
-  } else if (study==="hole") {
-    art.innerHTML='<canvas role="img" aria-label="Светящийся диск вокруг чёрной дыры"></canvas>';
-    const canvas=art.firstElementChild;
-    const draw=lens(canvas);
-    draw(0);
-    caption("Свет от дальней части диска виден и над тенью, и под ней");
-  } else if (study==="day") {
-    // Use the same colour scale as the map, without changing the visitor's settings.
-    const scores=[25,50,80];
-    let selected=0;
-    art.innerHTML='<div class="atlas-day"><span></span><strong></strong></div>';
-    const [light]=art.children;
-    const update=()=>{
-      const reading=document.querySelector("[data-whoop-recovery]")?.textContent.match(/(\d+)\s*%/);
-      const live=reading && document.documentElement.style.getPropertyValue("--day-enabled")==="1";
-      const score=selected ? scores[selected-1] : live ? Number(reading[1]) : null;
-      const palette=score===null ? null : dayPalette(score);
-      light.style.setProperty("--recovery-color",palette ? "rgb("+palette.rgb+")" : "transparent");
-      light.children[0].textContent=palette ? palette.label+" восстановление" : "Без подсветки";
-      light.children[1].textContent=palette ? score+" %" : "";
-      caption(selected ? "Пример · цвет на карте не изменится" :
-        live ? document.querySelector("[data-whoop-date]").textContent+" · WHOOP" :
-        "Цвет выключен или нет свежих данных");
-    };
-    choose("Восстановление",["На карте",...scores.map(n=>n+" %")],n=>{selected=n;update();});
-    const changes=new MutationObserver(update);
-    changes.observe(document.querySelector("[data-whoop-recovery]"),{childList:true});
-    abort.addEventListener("abort",()=>changes.disconnect(),{once:true});
-  } else {
-    art.innerHTML=image(getMapPreviewPoster(item),item.label);
-    label.hidden=true;
-  }
-}
-
-export async function init(routes) {
-  const sheet=document.createElement("link");
-  sheet.rel="stylesheet";
-  sheet.href=import.meta.resolve("../assets/atlas/atlas.css");
-  await new Promise((ok,fail)=>{
+function style(path) {
+  return new Promise((ok,fail)=>{
+    const sheet=document.createElement("link");
+    sheet.rel="stylesheet";
+    sheet.href=import.meta.resolve(path);
     sheet.onload=ok;
     sheet.onerror=()=>{sheet.remove();fail();};
     document.head.append(sheet);
   });
+}
+
+// Index and history work without the interactive studies and ride media.
+let stageSheet;
+async function illustrate(host,stop,path,signal,key) {
+  host.innerHTML='<div class="atlas-picture" role="status">Загружаю иллюстрацию…</div>';
+  stageSheet ??= style("../assets/atlas/stage.css").catch(error=>{stageSheet=null;throw error;});
+  let module;
+  try {
+    [module]=await Promise.all([import("./atlas-stage.js"),stageSheet]);
+  } catch {
+    if (signal.aborted) return;
+    host.innerHTML='<div class="atlas-picture"><button>Иллюстрация не загрузилась. Повторить</button></div>';
+    host.querySelector("button").onclick=()=>illustrate(host,stop,path,signal,key);
+    return;
+  }
+  if (!signal.aborted) module.illustrate(host,stop,path,signal,key,href);
+}
+
+export async function init(routes) {
+  await style("../assets/atlas/atlas.css");
   const modal=document.createElement("dialog");
   modal.className="atlas";
   modal.dataset.materialSurface="stories";
@@ -266,6 +153,8 @@ export async function init(routes) {
       },scope.signal);
     } else {
       const stop=list[frame];
+      content.dataset.route=key;
+      content.dataset.study=stop[3] || "still";
       const item=from(stop[0]);
       const path=list.map(([id])=>id);
       const end=frame===list.length-1;
