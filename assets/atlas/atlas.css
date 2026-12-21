@@ -1,14 +1,14 @@
 /* One reading surface for the routes, with a shared picture plane and type scale. */
 dialog.atlas {
-  --margin: clamp(1.15rem,4.5vw,6rem);
-  --rule: color-mix(in srgb,currentColor 19%,transparent);
-  width:100%; height:100%; max-width:none; max-height:none;
-  position:fixed; inset:0; margin:0; padding:0; border:0; overflow:hidden;
-  background:var(--bg); color:var(--ink); font:400 var(--type-body)/1.48 var(--font-sans);
+  --margin: clamp(min(1.15rem,6vw),4.5vw,6rem);
+  --edge:clamp(4px,.6vw,10px);
+  width:auto; height:auto; max-width:none; max-height:none;
+  position:fixed; inset:var(--edge); margin:0; padding:0; border:0; border-radius:var(--window-radius); overflow:hidden;
+  color:var(--ink); font:400 var(--type-body)/1.48 var(--font-sans);
   text-align:left; overscroll-behavior:contain; overflow-wrap:anywhere;
 }
 .atlas[open] { display:grid; grid-template-rows:auto minmax(0,1fr); }
-.atlas::backdrop { background:var(--bg); }
+.atlas::backdrop { background:transparent; }
 .atlas * { box-sizing:border-box; }
 .atlas :is(h2,p) { margin:0; }
 .atlas h2 { font:400 var(--type-title)/1.12 var(--font-author); text-transform:uppercase; overflow-wrap:anywhere; text-wrap:balance; }
@@ -21,8 +21,7 @@ dialog.atlas {
 .atlas header,.atlas small { font:500 var(--type-label)/1.45 var(--font-sans); text-transform:uppercase; letter-spacing:.045em; color:var(--content-muted, var(--ink)); }
 .atlas header { padding:max(.6rem,env(safe-area-inset-top)) var(--margin) .6rem; display:flex; justify-content:space-between; align-items:center; }
 .atlas header a,.atlas .atlas-point,.atlas small a,.atlas .atlas-product a { display:inline-flex; align-items:center; }
-.atlas .atlas-close { flex:none; padding:0; width:44px; display:grid; place-items:center; border-radius:50%; border:1px solid var(--rule); }
-.atlas-close svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.7; }
+.atlas .atlas-close { padding:0; }
 .atlas-scroll { min-height:0; overflow:auto; overscroll-behavior:contain; }
 .atlas-frame {
   width:min(100%,106rem); margin:auto; min-height:100%; padding:var(--margin) var(--margin) max(1.5rem,env(safe-area-inset-bottom));
@@ -38,7 +37,7 @@ dialog.atlas {
   padding:.83em 0; font-size:clamp(1rem,1.58vw,1.65rem); line-height:1.24;
 }
 .atlas-index nav a small { font:inherit; font-variant-numeric:tabular-nums; letter-spacing:0; color:var(--content-muted); }
-.atlas-index nav a span { text-wrap:pretty; }
+.atlas-index nav a span { text-wrap:pretty; hyphens:auto; }
 .atlas-index nav a:is(:hover,:focus-visible) small { color:var(--signal); }
 .atlas-copy { display:grid; gap:1.25rem; align-content:center; max-width:34rem; }
 .atlas-copy p { font-size:clamp(1rem,1.35vw,1.35rem); line-height:1.5; text-wrap:pretty; }
@@ -108,14 +107,33 @@ dialog.atlas {
 }
 @keyframes atlas-travel { from { transform:var(--from); } to { transform:var(--to); } }
 @keyframes atlas-appear { from { transform:scale(.25);opacity:.2; } to { transform:scale(1);opacity:1; } }
+/* Inset the desktop sheet. Align the close glyph and pager centres to the text inset. */
+@media (min-width:841px) {
+  body.has-atlas #split-shell { filter:blur(3px); }
+  dialog.atlas {
+    --edge:clamp(16px,min(2.75vw,4dvh),48px);
+    --corner-pad:max(var(--space-2),calc(var(--window-pad) - var(--control-target) / 2));
+    --text-pad:calc(var(--corner-pad) + var(--control-target) / 2);
+    max-width:98rem;
+    margin-inline:auto;
+  }
+  .atlas header { padding:var(--corner-pad); padding-left:var(--text-pad); }
+  .atlas-frame { padding:var(--space-4) var(--text-pad) var(--corner-pad); }
+  .atlas-index { padding-block:var(--space-6); }
+  .atlas .atlas-transport button { padding-inline:0; }
+}
+/* WebKit can omit the modal's backdrop blur. Keep the paused page out of focus there. */
+@supports (-webkit-backdrop-filter:blur(1px)) or (not (backdrop-filter:blur(1px))) {
+  body.has-atlas #split-shell { filter:var(--material-01-backdrop); }
+}
 @media(max-width:840px) {
+  .atlas .atlas-close { border:1px solid color-mix(in srgb,currentColor 19%,transparent); }
   .atlas-frame { display:flex; flex-direction:column; align-items:stretch; gap:1.2rem; padding-top:1.25rem; padding-bottom:calc(1rem + env(safe-area-inset-bottom)); }
   .atlas-intro { min-height:4rem; align-items:center; }
   .atlas-finder { left:auto; top:0; width:25%; }
   .atlas-stage { align-self:stretch; gap:.3rem; }
   .atlas-picture,.atlas-history { height:clamp(12rem,65vw,37dvh); }
   .atlas-copy { max-width:none; gap:.8rem; }
-  .atlas-copy h2 { font-size:clamp(1.38rem,5.2vw,2.3rem); }
   .atlas-key .atlas-sky { width:3.5rem; height:2.6rem; }
   .atlas-time .atlas-copy h2 { font-size:2.5rem; }
   .atlas-history { margin-bottom:0; height:clamp(11rem,58vw,33dvh); grid-template-rows:minmax(0,1fr) auto; }
@@ -158,10 +176,14 @@ dialog.atlas {
 .atlas-frame nav a small { align-self:baseline; }
 .atlas [data-play] { text-align:center; }
 .atlas .atlas-key,.atlas .atlas-born { overflow-wrap:anywhere; }
-.atlas-copy h2 { hyphens:auto; }
-@media (min-width:841px) {
-  .atlas-copy { container-type:inline-size; }
-  .atlas-frame:not(.atlas-time) .atlas-copy h2 { font-size:clamp(1.38rem,6.9cqi,var(--type-title)); }
+.atlas-copy { min-width:0; container-type:inline-size; }
+.atlas-copy h2 { hyphens:none; overflow-wrap:normal; }
+.atlas-frame:not(.atlas-time) .atlas-copy h2 { font-size:clamp(1.25rem,6.9cqi,var(--type-title)); }
+@media (max-width:840px) {
+  .atlas-frame:not(.atlas-time) .atlas-copy h2 { font-size:clamp(1.25rem,6.9cqi,clamp(1.38rem,5.2vw,2.3rem)); }
+}
+@container (max-width:17rem) {
+  .atlas-copy h2 { hyphens:manual; overflow-wrap:anywhere; }
 }
 .atlas-copy p { hyphens:auto; }
 .atlas .atlas-tag { font-size:var(--type-body); left:50%; transform:translateX(-50%); width:max-content; max-width:94%; }

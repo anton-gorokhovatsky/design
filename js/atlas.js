@@ -134,6 +134,8 @@ export async function init(routes) {
   });
   const modal=document.createElement("dialog");
   modal.className="atlas";
+  modal.dataset.materialSurface="stories";
+  modal.dataset.materialActive="always";
   modal.setAttribute("aria-labelledby","atlas-heading");
   document.body.append(modal);
   let scope, opener, current, previous;
@@ -204,7 +206,7 @@ export async function init(routes) {
     }
     const index=!list && key!=="time";
     modal.innerHTML=`<header>${index ? '<span>Карта · Антон Гороховатский</span>' : '<a href="?atlas=stories">Все истории</a>'}
-      <button type="button" aria-label="Закрыть" class="atlas-close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4L16 16M16 4L4 16"/></svg></button></header>
+      <button type="button" aria-label="Закрыть" class="ui-close atlas-close"><svg class="ui-close__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 7 17 17M17 7 7 17"/></svg></button></header>
       <div class="atlas-scroll"><section class="atlas-frame"></section></div>`;
     q(".atlas-close").onclick=close;
     const content=q(".atlas-frame");

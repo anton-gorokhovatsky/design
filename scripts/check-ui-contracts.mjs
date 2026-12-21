@@ -2506,6 +2506,7 @@ const auditBrowser = async (client, origin) => {
     const labels = items.map(item => item.querySelector(".constellation-nav__label").getBoundingClientRect());
     const utilityLabels = [...document.querySelectorAll(".constellation-nav__utility > span:last-child")]
       .map(label => label.getBoundingClientRect());
+    const stories = document.querySelector('.constellation-nav__utility[href="?atlas=stories"]');
     const steps = list => list.slice(1).map((label, index) => label.top - list[index].top);
     const labelSteps = [...steps(labels), ...steps(utilityLabels)];
     const iconOffsets = items.map((item, index) => {
@@ -2518,6 +2519,7 @@ const auditBrowser = async (client, origin) => {
       count: items.length,
       minimumHeight: Math.min(...heights),
       maximumHeight: Math.max(...heights),
+      stories: stories?.innerText.trim(),
       labelSteps,
       maximumIconOffset: Math.max(...iconOffsets),
       parentBackdrop: consoleStyle.backdropFilter || consoleStyle.webkitBackdropFilter,
@@ -2537,7 +2539,8 @@ const auditBrowser = async (client, origin) => {
     || mobileNavigationContract.count !== 5
     || !mobileNavigationContract.allVisible
     || mobileNavigationContract.minimumHeight < 40
-    || mobileNavigationContract.labelSteps.length !== 6
+    || mobileNavigationContract.stories !== "ИСТОРИИ"
+    || mobileNavigationContract.labelSteps.length !== 7
     || Math.min(...mobileNavigationContract.labelSteps) < 40
     || Math.max(...mobileNavigationContract.labelSteps) - Math.min(...mobileNavigationContract.labelSteps) > 1
     || mobileNavigationContract.maximumIconOffset > 1

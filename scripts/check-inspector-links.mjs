@@ -150,7 +150,10 @@ try {
             target: link.target, rel: link.rel, principles: link.hasAttribute("data-open-principles"), inside: link.parentElement === identity,
             surface: link.getAttribute("data-material-surface"), count: document.querySelectorAll("[data-map-link]").length,
             link: box(link), identity: box(identity), description: box(description),
-            sources: Array.from(description.querySelectorAll("a"), source => [
+            storyLinks: Array.from(description.querySelectorAll("nav.atlas-related a"), link => [
+              link.textContent.replace(/\s+/gu, " "), link.getAttribute("href"),
+            ]),
+            sources: Array.from(description.querySelectorAll("a:not(nav.atlas-related a)"), source => [
               source.textContent.replace(/\s+/gu, " "), source.getAttribute("href"),
             ]),
             paragraphs: Array.from(description.querySelectorAll("p[data-map-description], p[data-map-description-continuation]"),
@@ -172,6 +175,9 @@ try {
         assert.equal(state.hidden, Boolean(item.youtube && !item.youtube.href) || !(item.href || item.kind === "practice"), context);
         assert.equal(state.principles, item.kind === "practice", context + ": only principles open the internal list");
         if (item.kind === "practice") {
+          assert.deepEqual(state.storyLinks, item.id === "principle-experiment"
+            ? [["До того, как открыть дверь", "?atlas=door"], ["Все истории", "?atlas=stories"]] : [],
+            context + ": related stories stay in their own navigation");
           const source = item.descriptionCredit;
           assert.deepEqual(state.sources, source ? [[source.label, source.href]] : [],
             context + ": the author's inline sources are preserved separately from list navigation");

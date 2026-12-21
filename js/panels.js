@@ -1473,7 +1473,7 @@ document.addEventListener("keydown", (event) => {
   }
 });
 
-export const applyUrlState = () => {
+const applyUrlState = () => {
   setApplyingUrlState(true);
 
   try {
@@ -1576,5 +1576,6 @@ export const applyUrlState = () => {
   }
 };
 
+export { applyUrlState };
 window.addEventListener("popstate", applyUrlState);
 applyUrlState();
