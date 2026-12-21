@@ -36,21 +36,74 @@ if (process.argv.length === 3 && argument.startsWith("--public-map=")) {
 }
 
 const checks = new Set(argument.replace(/^--checks=/, "").split(","));
-const supported = ["map-glyphs", "case-cue", "hover-reel"];
+const supported = ["navigation", "preferences", "map-glyphs", "case-cue", "hover-reel"];
 if (process.argv.length !== 3 || !argument.startsWith("--checks=") || [...checks].some(id => !supported.includes(id))) {
-  throw new Error("Usage: node scripts/check-release-preflight.mjs --checks=map-glyphs,case-cue,hover-reel");
+  throw new Error("Usage: node scripts/check-release-preflight.mjs --checks=navigation,preferences,map-glyphs,case-cue,hover-reel");
 }
 
 const { origin, server } = await startStaticServer({ projectRoot: process.cwd(), presence: false });
-const visit = async (browser, options, path, check) => {
+const visit = async (browser, options, path, check, firstVisit = false) => {
   const page = await browser.newPage(options);
   page.setDefaultTimeout(9000);
+  const pageErrors = [];
+  page.on("pageerror", error => pageErrors.push(error.message));
   try {
-    // These profiles represent a returning visitor. Consent is covered in core.
-    await page.addInitScript(() => localStorage.setItem("anton-signal-analytics", "denied"));
+    if (!firstVisit) await page.addInitScript(() => localStorage.setItem("anton-signal-analytics", "denied"));
     await page.goto(origin + path, { waitUntil: "domcontentloaded" });
     await check(page);
+    assert.deepEqual(pageErrors, [], "The visitor path must run without application errors");
   } finally { await page.close(); }
+};
+
+// A short real visit checks navigation, the scrollable explanation, opening
+// a case and the overview. Feature-specific local review still covers the
+// changed screen and its actual interactions.
+const visitOptions = mobile => mobile
+  ? { ...devices["iPhone 13"], colorScheme: "light" }
+  : { viewport: { width: 1440, height: 900 }, colorScheme: "dark" };
+const checkNavigation = async (browser, mobile) => {
+  await visit(browser, visitOptions(mobile), "/?point=garage-app", async page => {
+    const inspector = page.locator('[data-map-inspector][data-selected-map-id="garage-app"]');
+    await inspector.waitFor();
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !document.querySelector('[data-map-inspector]').classList.contains("is-open")
+      && !new URL(location.href).searchParams.has("point"));
+    await page.goto(origin + "/?story=1", { waitUntil: "domcontentloaded" });
+    const pane = page.locator('#story-pane[data-ready="true"]');
+    await pane.waitFor();
+    await pane.evaluate(element => { element.scrollTop = 480; });
+    await page.waitForFunction(() => document.querySelector("#story-pane").scrollTop >= 100);
+    const close = pane.locator("[data-close-story]");
+    if (mobile) await close.tap();
+    else await close.click();
+    await page.waitForFunction(() => !document.body.classList.contains("has-story-pane"));
+    await page.goto(origin + "/#work", { waitUntil: "domcontentloaded" });
+    const overview = page.locator("[data-start-observation]");
+    if (mobile) await overview.tap();
+    else await overview.click();
+    await page.locator("[data-observation-active]").waitFor({ state: "attached" });
+  });
+};
+
+const checkPreferences = async (browser, mobile) => {
+  await visit(browser, visitOptions(mobile), "/", async page => {
+    const activate = locator => mobile ? locator.tap() : locator.click();
+    const notice = page.locator("[data-analytics-notice]");
+    await notice.waitFor();
+    await activate(notice.locator('[data-analytics-choice="denied"]'));
+    await notice.waitFor({ state: "hidden" });
+    assert.equal(await page.evaluate(() => localStorage.getItem("anton-signal-analytics")), "denied");
+    if (mobile) await activate(page.locator("[data-constellation-nav-toggle]"));
+    await activate(page.locator(mobile ? ".constellation-nav [data-open-settings]" : "#screen-controls-trigger"));
+    const panel = page.locator("#settings-panel");
+    await panel.waitFor();
+    assert.equal(await panel.locator("[data-analytics-toggle]").getAttribute("aria-checked"), "false");
+    const theme = mobile ? "dark" : "light";
+    await activate(panel.locator(`label:has([data-theme-choice="${theme}"])`));
+    await page.waitForFunction(value => document.documentElement.dataset.theme === value, theme);
+    await activate(panel.locator("[data-close-settings]"));
+    await page.waitForFunction(() => !document.body.classList.contains("has-settings-panel"));
+  }, true);
 };
 
 const checkGlyphs = async browser => {
@@ -101,6 +154,8 @@ const checkCue = async (browser, options) => {
 
 async function runBrowser(engine) {
   const tasks = [];
+  if (checks.has("navigation")) tasks.push(["navigation", browser => checkNavigation(browser, engine === webkit)]);
+  if (checks.has("preferences")) tasks.push(["preferences", browser => checkPreferences(browser, engine === webkit)]);
   if (checks.has("hover-reel")) {
     tasks.push(["hover-reel", browser => checkHoverReel(browser, origin)]);
     if (engine === chromium) {

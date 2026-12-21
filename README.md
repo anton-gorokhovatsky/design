@@ -279,7 +279,7 @@ the first stop without opening it; the axes remain visible below the entry.
   a local scrim, dimmed map, or persistent transform must not make one family
   look more opaque or prevent the shared backdrop blur from sampling the map.
   Every surface is registered in markup with `data-material-surface` and an
-  explicit responsive mode. The release gate compares computed fill, blur,
+  explicit responsive mode. The full audit compares computed fill, blur,
   border, shadow, and material ancestry in every active state; a mismatch or
   nested glass surface fails the entire family.
   Subtle blush and lilac belong to the field behind `MATERIAL / 01`, so colour
@@ -370,8 +370,8 @@ instead of adding Storybook:
   A bounded `--fix-overridden-range=<first>:<last>` is allowed only as one
   historical-layer cleanup followed by matched renders and the full gate.
 - `pnpm install --frozen-lockfile && pnpm check` reproduces that full gate with
-  the pinned Playwright version. `.github/workflows/quality.yml` runs the same
-  command and retains browser frames as CI artifacts.
+  the pinned Playwright version. The manual audit in `.github/workflows/quality.yml`
+  runs the browser inventory in separate jobs and retains browser frames as CI artifacts.
 - `docs/ui-state-matrix.md` is the visual state catalog used for matched
   desktop, tablet, mobile, theme, zoom, contrast, and reduced-motion renders.
   Dated runs and revoked acceptances live separately in
@@ -401,9 +401,10 @@ repository's `gh-pages` branch.
 command. Before validation it derives SHA-256 cache keys for the stylesheet and
 all native modules, updates the managed import map, and automatically
 adds that `index.html` change to the release scope. It then verifies the real
-Git push credential path, runs a short static preflight, stages only the approved
-files, and pushes a candidate to `main`. Quality uses `scripts/release-scope.mjs`
-to compare the entire unpublished change against `origin/gh-pages`:
+Git push credential path, runs local static and affected browser checks, stages
+only the approved files, and pushes a candidate to `main`. The classifier in
+`scripts/release-scope.mjs` compares the entire unpublished change against
+`origin/gh-pages` and also selects coverage for an audit.
 
 - **Copy:** existing display strings in `commandViews`, `mapItems` and
   `observationSteps`, text and accessible labels in `index.html` / `404.html`, case evidence
@@ -414,7 +415,7 @@ to compare the entire unpublished change against `origin/gh-pages`:
   `.settings-panel*`, `.settings-whoop*` or `.settings-presence*`, and changes inside
   `js/whoop-day.js` with unchanged module bindings. HTML/CSS parsers protect the
   boundary; shared selectors, siblings and executable markup require full checks.
-  Settings run the existing core panel/consent/keyboard contracts, accessibility
+  The settings audit inventory covers core panel/consent/keyboard contracts, accessibility
   and WHOOP checks in both engines. WHOOP also runs hover and first-visit checks.
   Core currently contains some broader UI safeguards, retained intentionally.
   Unrelated reel previews, route geometry, lenses and FFmpeg are not run for
@@ -423,15 +424,15 @@ to compare the entire unpublished change against `origin/gh-pages`:
   capture/range changes in `scripts/reel-specs.json` with unchanged project/file
   identities, and generated hashes/durations in the existing map data and HTML.
   All static contracts, FFmpeg checks and generated-metadata verification remain.
-  Seven existing browser jobs cover reel playback, case view/flow, hover layout
+  Seven browser jobs in the media audit cover reel playback, case view/flow, hover layout
   and the observation route in Chromium/WebKit. New or removed media identities,
   executable capture/generation code and changes outside those fields require
   full checks.
 - **Full:** shared tokens, materials, typography, navigation, other modules,
   dependencies, release tooling, unknown changes, or an unavailable baseline.
-  The complete Chromium/WebKit inventory runs **once in CI**, split into independent
-  jobs instead of a long serial component job. All four WebKit viewport/theme
-  profiles remain. Do not duplicate the full CI locally as a release ritual.
+  The complete Chromium/WebKit inventory is available through an explicit
+  audit, split into independent jobs with four WebKit viewport/theme profiles.
+  Routine releases use the local preflight and the affected visitor journey.
 
 `scripts/check-catalog.mjs` defines executable checks, component dependencies and
 CI shards in one place. The four component shards retain the same inventory;
@@ -447,26 +448,22 @@ The choice is automatic; there is no force-copy or skip-tests switch.
 `node scripts/check-release-scope.mjs` tests the choice itself, including mixed
 unpublished commits, escaping component boundaries and the final CI gate for all three paths.
 
-Production stays unchanged until the exact commit's GitHub Quality push run succeeds.
-Only then does the script advance `gh-pages` and verify the public HTML and
-byte-identical runtime assets. Failed, cancelled, skipped or timed-out Quality
-runs cannot publish. In copy mode only the unrelated browser jobs are skipped;
-the static checks and final result must succeed. When the only outstanding
-job is native WebKit and GitHub has left it unassigned for at least three
-minutes, the release command cancels that attempt and reruns the one job on
-the alternate macOS queue. WebKit viewport and header checks stay on
-Apple silicon for both attempts. The checks and commit stay the same.
-GitHub retains the successful jobs and reruns the aggregate result. A single
-confirmed runner-allocation failure also gets a targeted retry. If several
-jobs have confirmed allocation failures, GitHub retries the workflow once.
+For routine releases, local review covers the actual change. The release
+command runs the static preflight, a short Chromium and native macOS WebKit
+visitor journey for behavioural changes, and the selected local regression
+checks. Preference changes also exercise first-visit consent, settings and theme selection.
+Browser contract changes and dedicated components exercise their existing checks. A local failure blocks the commit.
 
-If the alternate WebKit job stays unassigned for five minutes after the other
-jobs pass, the command reports the queue and stops waiting. The job remains
-queued in GitHub. A failed browser test stops publication. After an interruption,
-`node scripts/release.mjs --resume <full-SHA>` continues the exact commit from a
-clean checkout. A completed cancellation with one never-assigned native job can
-resume the targeted retry. A finished release still requires a successful
-Quality run for that commit.
+GitHub Quality on push and pull request runs the selected static checks.
+Publication requires a successful Quality push run for the exact candidate
+and waits at most five minutes for it. After an interruption,
+`pnpm release --resume <full-SHA>` reuses the candidate from a clean checkout.
+The script advances `gh-pages` and verifies the public HTML and runtime bytes.
+
+For a full independent audit, use Actions → Quality → Run workflow. It runs
+all 16 browser jobs on their existing platforms, including native macOS
+WebKit. The local equivalent is `pnpm check`. Use the audit for explicit
+cross-site investigation, while everyday releases use the short command.
 
 Akt is self-hosted under the SIL Open Font License 1.1; the
 license is included at `assets/fonts/OFL-Akt.txt`.

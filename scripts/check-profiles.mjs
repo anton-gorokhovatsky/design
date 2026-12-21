@@ -74,13 +74,28 @@ export const staticScopeFor = (mode, components) => {
 export const localScopeFor = plan => plan.staticScope === 'static' ? 'copy' : plan.staticScope;
 export const onlyIndependentChecks = plan => ['signature', 'checks'].includes(plan.staticScope);
 
-// The local browser smoke uses the same affected behaviour as Quality. It
-// checks representative receivers and regressions without running CI's matrix.
+// Check the real visitor path locally for site changes, then select the
+// fast regression scenarios from the full-audit inventory.
 export const localBrowserChecksFor = plan => {
+  if (plan.staticScope === "checks" && plan.components.every(id => ["checks", "signature"].includes(id))) return [];
   const checks = new Set(plan.matrix.include.flatMap(job => job.checks.split(",")));
   return [
+    ...([...checks].some(id => id !== "signature") ? ["navigation"] : []),
+    ...((plan.components || []).some(id => ["settings", "consent", "whoop"].includes(id)) ? ["preferences"] : []),
     ...(checks.has("map-routes") || checks.has("core") ? ["map-glyphs"] : []),
     ...(checks.has("case-flow") || checks.has("case-view") ? ["case-cue"] : []),
     ...(checks.has("hover-layout") ? ["hover-reel"] : []),
   ];
+};
+
+// Changes to a specific browser contract, signature or point address must
+// exercise that existing contract locally in both engines.
+export const localContractChecksFor = plan => {
+  const components = plan.components || [];
+  const exact = components.filter(id => id.startsWith("check:")).map(id => id.slice(6));
+  exact.push(...components.filter(id => Object.hasOwn(componentChecks, id)));
+  if (components.includes("whoop")) exact.push("whoop-ui");
+  if (components.includes("overview")) exact.push("observation-route");
+  if (plan.pointAddresses?.length || plan.files?.includes("js/panels.js")) exact.push("point-address");
+  return [...new Set(exact)];
 };

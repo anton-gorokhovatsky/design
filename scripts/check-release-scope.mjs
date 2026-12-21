@@ -10,11 +10,12 @@ import { minify_sync } from "terser";
 import { classifyMediaPair, classifyChange, isCopyOnly, planRelease, requireReleaseBase } from "./release-scope.mjs";
 import { reelSpecs } from "./reel-specs.mjs";
 import { browserMatrix, browserSteps, componentCoverage } from "./check-catalog.mjs";
-import { localBrowserChecksFor } from "./check-profiles.mjs";
-import { pointAddressPaths, pointAddressRename } from "./point-address-scope.mjs";
+import { localBrowserChecksFor, localContractChecksFor } from "./check-profiles.mjs";
+import { pointAddressPaths, pointAddressRename, readPointAliases } from "./point-address-scope.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (path) => readFileSync(join(root, path), "utf8");
+readPointAliases(read("js/panels.js"));
 let checks = 0;
 const change = (path, before, from, to, expected) => {
   assert.ok(before.includes(from), `Fixture must contain ${from}`);
@@ -1809,8 +1810,8 @@ for (const [scope, staticResult, browserResult, pass] of [
 assert.match(workflow, /matrix: \$\{\{ fromJSON\(needs.static-contracts.outputs.matrix\) \}\}/);
 assert.match(workflow, /--checks=\$\{\{ matrix.checks \}\}/);
 assert.match(workflow, /if: steps.scope.outputs.static-scope == 'static'/, "Full and media lanes require FFmpeg");
-assert.match(workflow, /concurrency:\n  group: quality-\$\{\{ github.ref \}\}\n  cancel-in-progress: true/,
-  'Only a newer candidate on the same ref cancels obsolete work; PRs stay independent');
+assert.ok(workflow.includes("group: quality-${{ github.ref }}${{ github.event_name == 'workflow_dispatch' && '-audit' || '' }}\n  cancel-in-progress: true"),
+  "The explicitly requested audit has an independent concurrency group");
 // Independently published signatures keep one component job per engine. Known
 // check tooling uses its own contracts; neither boundary masks runtime edits.
 for (const path of ['signature/src/component.js', 'signature/src/motion.css', 'signature/src/mark.svg', 'signature/build.mjs', 'signature/demo.html', 'signature/v1/signature.js', 'signature/1.0.3/signature.js']) {
@@ -1937,10 +1938,10 @@ scoped("index.html", sceneBefore, sceneAfter.replace("<video>", '<video onclick=
 scoped("index.html", sceneBefore, sceneAfter.replace('</section>', '<form></form></section>'), "full");
 
 for (const [component, expected] of [
-  ["map-relationships", ["map-glyphs", "hover-reel"]],
-  ["case-cue", ["case-cue"]],
-  ["hover-reel", ["case-cue", "hover-reel"]],
-  ["check:hover-layout", ["hover-reel"]],
+  ["map-relationships", ["navigation", "map-glyphs", "hover-reel"]],
+  ["case-cue", ["navigation", "case-cue"]],
+  ["hover-reel", ["navigation", "case-cue", "hover-reel"]],
+  ["check:hover-layout", ["navigation", "hover-reel"]],
   ["signature", []],
 ]) {
   const matrix = browserMatrix("components", [component]);
@@ -1953,9 +1954,18 @@ assert.deepEqual(reelMatrix.filter(job => job.browser === "webkit").map(job => [
   ["webkit-reading", "macos-15"], ["webkit-interface", "macos-26"], ["webkit-map", "macos-26"],
 ]);
 assert.deepEqual(localBrowserChecksFor({ matrix: browserMatrix("copy") }), []);
-assert.deepEqual(localBrowserChecksFor({ matrix: browserMatrix("full") }), ["map-glyphs", "case-cue", "hover-reel"]);
+assert.deepEqual(localBrowserChecksFor({ matrix: browserMatrix("full") }), ["navigation", "map-glyphs", "case-cue", "hover-reel"]);
 const releaseScript = read("scripts/release.mjs");
-assert.match(releaseScript, /await run\(process.execPath, \["scripts\/check-release-preflight\.mjs"[\s\S]*?Stage the approved release scope[\s\S]*?Send the candidate to Quality/);
+assert.match(releaseScript, /await checkLocalBrowsers\(plan\);[\s\S]*?Stage the approved release scope[\s\S]*?Send the candidate to Quality/);
+assert.deepEqual(localContractChecksFor({ components: ["signature", "check:header"], pointAddresses: [{ from: "old", to: "new" }] }), ["header", "signature", "point-address"]);
+assert.deepEqual(localContractChecksFor({ components: ["settings"] }), []);
+assert.deepEqual(localContractChecksFor({ components: ["header", "search-icon"] }), ["header", "search-icon"]);
+assert.deepEqual(localContractChecksFor({ files: ["js/panels.js"] }), ["point-address"]);
+assert.deepEqual(localBrowserChecksFor({ staticScope: "checks", components: ["checks"], matrix: browserMatrix("components", ["checks"]) }), []);
+for (const component of ["settings", "consent", "whoop"]) {
+  const plan = { components: [component], matrix: browserMatrix("components", [component]) };
+  assert(localBrowserChecksFor(plan).includes("preferences"));
+}
 scoped("scripts/check-release-preflight.mjs", "before", "after", "copy");
 scoped("scripts/hover-reel-contract.mjs", "before", "after", "components", ["check:hover-layout"]);
 

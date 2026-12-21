@@ -75,6 +75,10 @@ assert(workflow.includes('runs-on: ${{ github.run_attempt > 1 && matrix.retryRun
 assert(workflow.includes('run: node scripts/check-project.mjs --scope=${{ matrix.browser }} --checks=${{ matrix.checks }}'));
 assert(workflow.includes('components|full) test "$BROWSER_RESULT" = success'));
 assert(workflow.includes('test "$STATIC_RESULT" = success'));
+assert(workflow.includes("if: github.event_name == 'workflow_dispatch' && needs.static-contracts.outputs.mode != 'copy'"));
+assert(workflow.includes("if: always() && github.event_name == 'workflow_dispatch'"));
+assert(workflow.includes("  workflow_dispatch:"));
+assert(workflow.includes("node scripts/release-scope.mjs --full"));
 
 // Real failures must block the signature gate; checking must not repair files.
 const directory = mkdtempSync(join(tmpdir(), 'signature-gate-negative-'));

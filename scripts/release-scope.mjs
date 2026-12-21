@@ -476,13 +476,17 @@ export const planRelease = ({ projectRoot, base = "origin/gh-pages", target } = 
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
+  const fullAudit = args.length === 1 && args[0] === "--full";
+  if (fullAudit) args.pop();
   const options = { projectRoot: resolve(dirname(fileURLToPath(import.meta.url)), "..") };
   for (let index = 0; index < args.length; index += 2) {
     const key = args[index].slice(2);
-    if (!["base", "target"].includes(key) || !args[index + 1]) throw new Error("Usage: release-scope.mjs [--base ref] [--target ref]");
+    if (!["base", "target"].includes(key) || !args[index + 1]) throw new Error("Usage: release-scope.mjs [--base ref] [--target ref] | --full");
     options[key] = args[index + 1];
   }
-  const plan = planRelease(options);
+  const plan = fullAudit
+    ? { mode: "full", staticScope: "static", components: [], matrix: browserMatrix("full"), pointAddresses: [], reason: "Explicit full audit" }
+    : planRelease(options);
   console.log(JSON.stringify(plan, null, 2));
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT,
     `mode=${plan.mode}\nstatic-scope=${plan.staticScope}\nmatrix=${JSON.stringify(plan.matrix)}\npoint-addresses=${JSON.stringify(plan.pointAddresses || [])}\n`);

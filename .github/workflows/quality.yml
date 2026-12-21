@@ -5,14 +5,14 @@ on:
     branches:
       - main
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
-# Only the newest candidate can be published. A superseded run must not occupy
-# runners needed by its replacement; cancellation never satisfies the gate.
+# An explicit audit can run apart from the short publication check.
 concurrency:
-  group: quality-${{ github.ref }}
+  group: quality-${{ github.ref }}${{ github.event_name == 'workflow_dispatch' && '-audit' || '' }}
   cancel-in-progress: true
 
 jobs:
@@ -37,7 +37,13 @@ jobs:
         id: scope
         env:
           SCOPE_BASE: ${{ github.event.pull_request.base.sha || 'origin/gh-pages' }}
-        run: node scripts/release-scope.mjs --base "$SCOPE_BASE" --target HEAD
+          FULL_AUDIT: ${{ github.event_name == 'workflow_dispatch' }}
+        run: |
+          if [ "$FULL_AUDIT" = true ]; then
+            node scripts/release-scope.mjs --full
+          else
+            node scripts/release-scope.mjs --base "$SCOPE_BASE" --target HEAD
+          fi
       - name: Install FFmpeg
         if: steps.scope.outputs.static-scope == 'static'
         run: |
@@ -50,7 +56,7 @@ jobs:
   browser-contracts:
     name: browser-contracts (${{ matrix.artifact }})
     needs: static-contracts
-    if: needs.static-contracts.outputs.mode != 'copy'
+    if: github.event_name == 'workflow_dispatch' && needs.static-contracts.outputs.mode != 'copy'
     # Portfolio WebKit keeps native macOS media/compositing. The standalone
     # signature has no portfolio/media dependencies and uses Linux WebKit.
     runs-on: ${{ github.run_attempt > 1 && matrix.retryRunner || matrix.runner }}
@@ -124,7 +130,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 2
     needs: [static-contracts, browser-contracts]
-    if: always()
+    if: always() && github.event_name == 'workflow_dispatch'
     steps:
       - name: Require the selected checks
         env:

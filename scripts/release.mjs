@@ -7,7 +7,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { waitForQuality } from "./release-quality.mjs";
 import { readPublishedVersion, prepareSiteVersion, verifyCandidateVersion } from "./release-version.mjs";
-import { onlyIndependentChecks, localScopeFor, localBrowserChecksFor } from "./check-profiles.mjs";
+import { onlyIndependentChecks, localScopeFor, localBrowserChecksFor, localContractChecksFor } from "./check-profiles.mjs";
 import { getPublicationAssets } from "./publication-assets.mjs";
 import { planRelease, requireReleaseBase } from "./release-scope.mjs";
 import {
@@ -35,6 +35,7 @@ const run = (
   args,
   {
     capture = false,
+    timeoutMs,
     label = `${command} ${args.join(" ")}`,
   } = {},
 ) => new Promise((resolveRun, rejectRun) => {
@@ -42,6 +43,7 @@ const run = (
   const child = spawn(command, args, {
     cwd: projectRoot,
     env: process.env,
+    signal: timeoutMs === undefined ? undefined : AbortSignal.timeout(timeoutMs),
     stdio: capture ? ["ignore", "pipe", "pipe"] : "inherit",
   });
   let stdout = "";
@@ -241,34 +243,34 @@ const ensureMainCandidate = async commit => {
     throw new Error("main changed during verification; refusing to publish an older commit.");
   }
 };
-const readQualityApi = async path => JSON.parse((await run("gh", ["api", `repos/{owner}/{repo}/${path}`], {
-  capture: true, label: "",
-})).stdout);
+const checkLocalBrowsers = async plan => {
+  const browserSmoke = localBrowserChecksFor(plan);
+  if (browserSmoke.length) {
+    await run(process.execPath, ["scripts/check-release-preflight.mjs", `--checks=${browserSmoke.join(",")}`], {
+      label: `Run local browser preflight: ${browserSmoke.join(",")}`,
+    });
+  }
+  const exactChecks = localContractChecksFor(plan);
+  if (exactChecks.length) {
+    const results = await Promise.allSettled(["chromium", "webkit"].map(browser => {
+      const selected = exactChecks.filter(id => browser === "chromium" || id !== "reels");
+      if (!selected.length) return;
+      return run(process.execPath, ["scripts/check-project.mjs", `--scope=${browser}`, `--checks=${selected.join(",")}`]);
+    }));
+    const failures = results.filter(result => result.status === "rejected");
+    if (failures.length) throw new Error(failures.map(result => result.reason.message).join("\n"));
+  }
+};
 
 const publishVerifiedCommit = async (commit, publicUrl, localRuntime, plan, resume = false) => {
   await waitForQuality({
     commit,
-    resume,
-    matrix: plan.matrix.include,
-    readJobs: quality => readQualityApi(`actions/runs/${quality.databaseId}/attempts/${quality.attempt || 1}/jobs?per_page=100`),
-    readAnnotations: jobId => readQualityApi(`check-runs/${jobId}/annotations?per_page=100`),
-    cancelRun: async (quality, job) => {
-      await ensureMainCandidate(commit);
-      const current = await readQualityApi(`actions/jobs/${job.id}`);
-      if (current.status !== "queued" || current.runner_id || current.runner_name || current.steps?.length !== 0) return false;
-      await run("gh", ["run", "cancel", String(quality.databaseId)], { label: "Release the unassigned Mac request" });
-      return true;
-    },
-    retryRun: async (quality, job) => {
-      await ensureMainCandidate(commit);
-      await run("gh", ["run", "rerun", ...(job ? ["--job", String(job.id)] : [String(quality.databaseId)])]);
-    },
-    readRuns: async () => {
+    readRuns: async timeoutMs => {
       const { stdout } = await run("gh", [
         "run", "list", "--workflow", "quality.yml", "--branch", "main",
         "--event", "push", "--commit", commit, "--limit", "10",
         "--json", "databaseId,attempt,headSha,headBranch,event,workflowName,status,conclusion,url",
-      ], { capture: true, label: "" });
+      ], { capture: true, label: "", timeoutMs });
       return JSON.parse(stdout);
     },
   });
@@ -301,6 +303,7 @@ if (options.resume) {
     await fetchPublishedBaseline();
     const plan = planRelease({ projectRoot, target: head });
     if (!onlyIndependentChecks(plan)) verifyRuntimeAssetVersions(projectRoot);
+    await checkLocalBrowsers(plan);
     await publishVerifiedCommit(head, options.publicUrl, getLocalRuntimeAssets(plan), plan, true);
     console.log(`\nRelease complete: ${head}`);
     process.exit(0);
@@ -410,17 +413,13 @@ try {
   );
   const plan = planRelease({ projectRoot });
   console.log(`\nRelease checks: ${plan.mode}. ${plan.reason}`);
-  console.log(`Browser jobs: ${plan.matrix.include.length}; checks: ${[...new Set(plan.matrix.include.flatMap(job => job.checks.split(",")))].join(", ") || "none"}.`);
-  // Check affected receivers before staging; the full selected matrix stays in Quality.
+  // The blocking browser pass is local. GitHub's push run checks the
+  // static contract of this exact commit. The matrix remains an audit plan.
+  console.log(`Affected audit plan: ${plan.matrix.include.length} browser jobs. Full audit is an explicit GitHub workflow run.`);
   await run(process.execPath, ["scripts/check-project.mjs", `--scope=${localScopeFor(plan)}`], {
     label: `Run the selected local preflight: ${localScopeFor(plan)}`,
   });
-  const browserSmoke = localBrowserChecksFor(plan);
-  if (browserSmoke.length) {
-    await run(process.execPath, ["scripts/check-release-preflight.mjs", `--checks=${browserSmoke.join(",")}`], {
-      label: `Run local browser preflight: ${browserSmoke.join(", ")}`,
-    });
-  }
+  await checkLocalBrowsers(plan);
   if (!onlyIndependentChecks(plan)) verifyRuntimeAssetVersions(projectRoot);
   console.log("\n✓ The selected publication assets are ready.");
   await run("git", ["add", "--", ...options.files], {
