@@ -421,7 +421,8 @@ requireContract(
     // Approved edits: four principles on 2026-10-29, and the sentence and
     // paragraph boundary before “Такие проекты” in principle 17 on 2026-11-09.
     // Author-approved copy edits to principles 1, 3, 11 and 14 on 2026-12-22.
-    === "e65fdfd31c3775e67348fded073e162fe160eaf9429825dfa570e4a8b3f8c955",
+    // Second approved pass on 2026-12-22: 1, 3, 4, 5, 8, 12, 14, 15, 16, 17.
+    === "17475905049aac3ccd8a28a640c0479476a8690bd1a93f341a44008e561871c9",
   "principle-authorial-copy",
   "Principle descriptions are authorial source text and must stay verbatim; only headings and labels may be edited without an approved source-copy update.",
   { actual: authorialPrincipleDigest },
