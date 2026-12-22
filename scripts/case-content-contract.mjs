@@ -248,10 +248,11 @@ export async function checkDeferredCaseContent(browser, origin) {
     assert.equal(await page.locator(".case-figure img").count(), 0);
     const website = page.locator('[data-map-related] a[href="?point=a-house-site"]');
     await website.click();
-    await page.locator("[data-map-evidence-result]").filter({ hasText: /1\s174/ }).waitFor();
+    await page.locator("[data-map-evidence-feature]").filter({ hasText: /1\s174/ }).waitFor();
     assert.equal(new URL(page.url()).searchParams.get("point"), "a-house-site");
     assert.equal(requests.at(-1).pathname, "/js/cases/a-house-site.json");
     assert.equal(await page.locator(".case-figure img").count(), 4);
+    assert.equal(await page.locator("[data-map-evidence] .text-link--inline").count(), 6);
     await page.locator('[data-map-related] a[href="?point=a-house"]').waitFor();
     await page.goBack();
     await website.waitFor();

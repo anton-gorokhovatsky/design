@@ -278,18 +278,26 @@ export {
 
 export function setLinkedText(element, value, reference) {
   const text = typographUiText(value);
-  element.textContent = text;
-  if (!reference) return;
-  const label = typographUiText(reference.label);
-  const start = text.indexOf(label);
-  if (start < 0) return;
-  const link = document.createElement("a");
-  link.className = "text-link text-link--inline";
-  link.href = reference.href;
-  link.textContent = label;
-  link.target = "_blank";
-  link.rel = "noreferrer";
-  element.replaceChildren(text.slice(0, start), link, text.slice(start + label.length));
+  if (!reference) {
+    element.textContent = text;
+    return;
+  }
+  const parts = [];
+  let cursor = 0;
+  for (const { label, href } of [].concat(reference)) {
+    const title = typographUiText(label);
+    const start = text.indexOf(title, cursor);
+    if (!title || start < 0) continue;
+    const link = document.createElement("a");
+    link.className = "text-link text-link--inline";
+    link.href = href;
+    link.textContent = title;
+    link.target = "_blank";
+    link.rel = "noreferrer";
+    parts.push(text.slice(cursor, start), link);
+    cursor = start + title.length;
+  }
+  element.replaceChildren(...parts, text.slice(cursor));
 }
 // Shared by modal controllers: layout rectangles alone include invisible controls.
 export const getTabStops = (root) => Array.from(root.querySelectorAll(
