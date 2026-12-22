@@ -137,9 +137,9 @@
           "./js/analytics.js": "./js/analytics.js?v=010e9056afc9",
           "./js/cipher-field.js": "./js/cipher-field.js?v=646034d9be18",
           "./js/signal-scene.js": "./js/signal-scene.js?v=24b79a1caffd",
-          "./js/map-data.js": "./js/map-data.js?v=7cdb7a7f6412",
+          "./js/map-data.js": "./js/map-data.js?v=bf4af90ecaba",
           "./js/case-content.js": "./js/case-content.js?v=662cb85a57e7",
-          "./js/observation-route.js": "./js/observation-route.js?v=764ffdd46ae6",
+          "./js/observation-route.js": "./js/observation-route.js?v=3b7dd020dce5",
           "./js/personal-media.js": "./js/personal-media.js?v=ee51495df325",
           "./js/sphere-surfaces.js": "./js/sphere-surfaces.js?v=019656696ae9",
           "./js/map-media.js": "./js/map-media.js?v=caebd06a7476",
@@ -149,7 +149,7 @@
           "./js/map-controls.js": "./js/map-controls.js?v=3acd869d4d4e",
           "./js/viewport-ui.js": "./js/viewport-ui.js?v=d84f58f723e2",
           "./js/scroll-edges.js": "./js/scroll-edges.js?v=4042d85fcd5e",
-          "./js/panels.js": "./js/panels.js?v=6d119582b625",
+          "./js/panels.js": "./js/panels.js?v=264593ffbbb3",
           "./js/case-view.js": "./js/case-view.js?v=d92d2aa64c62",
           "./js/favicon.js": "./js/favicon.js?v=4696b5898b0d",
           "./js/work-tags.js": "./js/work-tags.js?v=e3b039a3a4b3",
@@ -159,9 +159,9 @@
           "./js/orbit-physics.js": "./js/orbit-physics.js?v=19fb6f636266",
           "./js/practice-audience.js": "./js/practice-audience.js?v=e4bda87ecf57",
           "./js/practice-orbits.js": "./js/practice-orbits.js?v=b1518448dd02",
-          "./js/case-content.json": "./js/case-content.json?v=ed5c6cabd0db",
-          "./js/case-search.json": "./js/case-search.json?v=b6170f507c89",
-          "./assets/map-story/content.html": "./assets/map-story/content.html?v=cbca26c4b0b8",
+          "./js/case-content.json": "./js/case-content.json?v=0a153bd223e7",
+          "./js/case-search.json": "./js/case-search.json?v=c1d5ba1bf756",
+          "./assets/map-story/content.html": "./assets/map-story/content.html?v=a56be64dc840",
           "./assets/map-story/story.css": "./assets/map-story/story.css?v=1ad1c71bbf4e",
           "./assets/map-story/story.js": "./assets/map-story/story.js?v=c0f3e8c2fbc4",
           "./assets/map-story/focus.js": "./assets/map-story/focus.js?v=70dd26f52809",
@@ -183,8 +183,8 @@
     <script type="module" src="js/analytics.js?v=010e9056afc9"></script>
     <script type="module" src="js/cipher-field.js?v=646034d9be18"></script>
     <script type="module" src="js/signal-scene.js?v=24b79a1caffd"></script>
-    <script type="module" src="js/map-data.js?v=7cdb7a7f6412"></script>
-    <script type="module" src="js/observation-route.js?v=764ffdd46ae6"></script>
+    <script type="module" src="js/map-data.js?v=bf4af90ecaba"></script>
+    <script type="module" src="js/observation-route.js?v=3b7dd020dce5"></script>
     <script type="module" src="js/personal-media.js?v=ee51495df325"></script>
     <script type="module" src="js/sphere-surfaces.js?v=019656696ae9"></script>
     <script type="module" src="js/map-media.js?v=caebd06a7476"></script>
@@ -194,7 +194,7 @@
     <script type="module" src="js/map-controls.js?v=3acd869d4d4e"></script>
     <script type="module" src="js/viewport-ui.js?v=d84f58f723e2"></script>
     <script type="module" src="js/scroll-edges.js?v=4042d85fcd5e"></script>
-    <script type="module" src="js/panels.js?v=6d119582b625"></script>
+    <script type="module" src="js/panels.js?v=264593ffbbb3"></script>
     <script type="module" src="js/case-view.js?v=d92d2aa64c62"></script>
     <script type="module" src="js/favicon.js?v=4696b5898b0d"></script>
     <script type="module" src="js/work-tags.js?v=e3b039a3a4b3"></script>
@@ -345,12 +345,12 @@
         tabindex="-1"
       >
         <p class="visually-hidden" id="map-guide">
-          Пространственная карта разделена на четыре поля: институции сверху,
-          проекты справа, личное снизу и принципы слева. Чем ближе точки друг
-          к другу, тем ближе их смысловая связь; размер точки показывает личный
-          вес опыта, форма — тип объекта. Перемещайтесь между точками стрелками или
-          воспользуйтесь фильтрами и поиском. В разделе «Работы» можно выбрать проект или запустить короткий обзор; режим «Время»
-          перестраивает датированные точки по годовым орбитам.
+          Вверху карты — компании и институции, справа — проекты, внизу — мои увлечения,
+          слева — принципы работы. Чем ближе точки, тем теснее они связаны.
+          Форма точки подсказывает, что за ней скрывается. Самые крупные точки я отвёл местам,
+          которые особенно важны для меня. Переходите от точки к точке клавишами со стрелками
+          или воспользуйтесь поиском и фильтрами. В разделе «Работы» можно выбрать проект
+          или запустить короткий обзор. В режиме «Хронология» точки с датами расположены по годам.
         </p>
         <div
           class="practice-map"
@@ -369,7 +369,7 @@
           </div>
           <p class="share-domain" aria-hidden="true">GOROKHOVATSKY.TECH</p>
           <section class="focused-home" aria-label="Опорные точки на карте">
-            <p class="spatial-intro"><span>Выбери точку — откроется описание.</span><span>Для поворота потяни карту вбок.</span></p>
+            <p class="spatial-intro"><span>Выберите точку — откроется описание.</span><span>Чтобы повернуть карту, потяните её вбок.</span></p>
             <div class="focused-home__map" role="group" aria-label="Институции, частная практика, принципы и личное"></div>
           </section>
           <aside class="point-preview" id="mobile-point-preview" role="dialog" aria-modal="false" aria-labelledby="point-preview-title" data-material-surface="map-preview" data-material-active="always" hidden>
@@ -563,8 +563,7 @@
           >
             <div class="observation-preview" data-observation-preview aria-hidden="true" hidden></div>
             <p data-map-description>
-              Самый важный профессиональный период: здесь сошлись культура, продукт,
-              исследования, дизайн и масштабная веб-разработка.
+              Самый важный профессиональный период: в&nbsp;«Гараже» мне удалось соединить интерес к&nbsp;культуре с&nbsp;работой над&nbsp;большими веб-проектами.
             </p>
             <p data-case-load-state hidden><span role="status"></span> <button type="button" class="text-link" data-case-retry hidden>Повторить</button></p>
             <figure class="map-quotation" data-map-quotation hidden>
@@ -856,7 +855,7 @@
                   <svg class="constellation-nav__utility-mark constellation-nav__utility-mark--about" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 6.5C9.5 4.8 6.5 4.3 3 5v14c3.5-.7 6.5-.2 9 1.5 2.5-1.7 5.5-2.2 9-1.5V5c-3.5-.7-6.5-.2-9 1.5Zm0 0v14"/></svg>
                   <span>О КАРТЕ</span>
                 </a>
-                <p class="site-version site-version--menu" data-site-version>Версия 3.7</p>
+                <p class="site-version site-version--menu" data-site-version>Версия 3.8</p>
               </div>
             </div>
           </nav>
@@ -1037,7 +1036,7 @@
             </div>
             <div class="display-control__status">
             <p class="display-control__presence" data-presence hidden>Сейчас на&nbsp;сайте <span class="presence-total"><span data-presence-count>—</span><span data-presence-unit></span></span></p>
-            <p class="site-version site-version--display" data-site-version>Версия 3.7</p>
+            <p class="site-version site-version--display" data-site-version>Версия 3.8</p>
             </div>
 
           </div>
@@ -1094,8 +1093,7 @@
         >
           <h2 id="work-title">Работы</h2>
           <p>
-            Сайты, архивы и&nbsp;цифровые сервисы, которые я&nbsp;создавал
-            и&nbsp;развивал — самостоятельно и&nbsp;в&nbsp;командах.
+            Сайты, архивы и&nbsp;цифровые сервисы, которые я создавал и&nbsp;развивал один или&nbsp;вместе с&nbsp;командой.
           </p>
         </div>
 
@@ -1109,7 +1107,7 @@
           >
             <span class="work-row__number">01</span>
             <span class="work-row__title">Сайт Музея «Гараж»</span>
-            <span class="work-row__scope">Развитие после запуска: исследования, новые функции и&nbsp;релизы</span>
+            <span class="work-row__scope">Исследования, новые функции и&nbsp;развитие сайта после запуска</span>
             <span class="work-row__domain">МУЗЕЙ «ГАРАЖ» / 2021—2025</span>
           </a>
 
@@ -1120,7 +1118,7 @@
           >
             <span class="work-row__number">02</span>
             <span class="work-row__title">Дом Наркомфина</span>
-            <span class="work-row__scope">Интерактивная модель здания, световые состояния и&nbsp;календарь</span>
+            <span class="work-row__scope">Интерактивная модель дома днём и&nbsp;ночью, календарь экскурсий</span>
             <span class="work-row__domain">МУЗЕЙ «ГАРАЖ» / 2023</span>
           </a>
 
@@ -1131,7 +1129,7 @@
           >
             <span class="work-row__number">03</span>
             <span class="work-row__title">Ольга Широкоступ</span>
-            <span class="work-row__scope">Кураторская практика и&nbsp;архив проектов в&nbsp;личном портфолио</span>
+            <span class="work-row__scope">Портфолио куратора с&nbsp;избранными работами и&nbsp;архивом текстов</span>
             <span class="work-row__domain">ЧАСТНАЯ ПРАКТИКА / 2026</span>
           </a>
 
@@ -1142,7 +1140,7 @@
           >
             <span class="work-row__number">04</span>
             <span class="work-row__title">Tarski</span>
-            <span class="work-row__scope">Программа, сообщество и&nbsp;участие в&nbsp;художественных проектах</span>
+            <span class="work-row__scope">Программа Tarski, художники и&nbsp;их проекты</span>
             <span class="work-row__domain">ЧАСТНАЯ ПРАКТИКА / 2026</span>
           </a>
 
@@ -1153,7 +1151,7 @@
           >
             <span class="work-row__number">05</span>
             <span class="work-row__title">Челлендж «11&nbsp;111»</span>
-            <span class="work-row__scope">Подготовка к&nbsp;велозаезду: дневник и&nbsp;приглашение партнёров</span>
+            <span class="work-row__scope">Дневник подготовки к&nbsp;велозаезду и&nbsp;приглашение для&nbsp;партнёров</span>
             <span class="work-row__domain">ЧАСТНАЯ ПРАКТИКА / 2026</span>
           </a>
 
@@ -1164,7 +1162,7 @@
           >
             <span class="work-row__number">06</span>
             <span class="work-row__title">Герман Винокуров</span>
-            <span class="work-row__scope">Личный сайт: практика барбера, музыка и&nbsp;запись на&nbsp;стрижку</span>
+            <span class="work-row__scope">Личный сайт барбера с&nbsp;записью на&nbsp;стрижку и&nbsp;музыкальными подборками</span>
             <span class="work-row__domain">ЧАСТНАЯ ПРАКТИКА / 2026</span>
           </a>
 
@@ -1186,7 +1184,7 @@
           >
             <span class="work-row__number">08</span>
             <span class="work-row__title">Цифровые продукты «ИльмиксГрупп»</span>
-            <span class="work-row__scope">Перезапуск шести сайтов, брендинг и&nbsp;упаковки продуктов</span>
+            <span class="work-row__scope">Перезапуск шести сайтов, обновление фирменного стиля и&nbsp;дизайн упаковки</span>
             <span class="work-row__domain">ИЛЬМИКСГРУПП / 2012—2013 / 2017—2021</span>
           </a>
         </div>
@@ -1214,22 +1212,22 @@
           <li>
             <span aria-hidden="true">01</span>
             <h3>Разобраться</h3>
-            <p>Понять контекст, людей, ограничения и&nbsp;то, как задача устроена на&nbsp;самом деле.</p>
+            <p>Выяснить, кому и&nbsp;зачем нужен проект, в&nbsp;чём трудность и&nbsp;какие есть ограничения.</p>
           </li>
           <li>
             <span aria-hidden="true">02</span>
             <h3>Придать форму</h3>
-            <p>Собрать концепцию, требования и&nbsp;прототип, с&nbsp;которым уже можно работать.</p>
+            <p>Сформулировать замысел, уточнить требования и&nbsp;собрать прототип.</p>
           </li>
           <li>
             <span aria-hidden="true">03</span>
-            <h3>Соединить</h3>
-            <p>Согласовать команды, сроки, бюджет и&nbsp;документацию; зафиксировать решения.</p>
+            <h3>Договориться</h3>
+            <p>Согласовать с&nbsp;командами сроки и&nbsp;бюджет. Зафиксировать решения в&nbsp;документах.</p>
           </li>
           <li>
             <span aria-hidden="true">04</span>
             <h3>Подключиться</h3>
-            <p>Когда нужно — рисовать, верстать, тестировать и&nbsp;доводить до&nbsp;первой рабочей версии.</p>
+            <p>Если нужно, самому нарисовать интерфейс, сверстать его и&nbsp;проверить первую рабочую версию.</p>
           </li>
         </ol>
       </section>
@@ -1255,7 +1253,7 @@
               На&nbsp;связи
             </p>
             <h2 id="contact-title"><span>Привет!</span></h2>
-            <p class="contact-lede" data-contact-message>Сейчас рассматриваю постоянную работу, частичную занятость и&nbsp;отдельные проекты. Буду рад предложениям, рекомендациям, знакомствам и&nbsp;просто хорошим наводкам.</p>
+            <p class="contact-lede" data-contact-message>Готов обсудить постоянную работу, частичную занятость или&nbsp;отдельный проект. Буду рад предложениям, рекомендациям, знакомствам и&nbsp;просто хорошим наводкам.</p>
           </div>
           <div class="contact-links">
             <div class="contact-link contact-link--email">
@@ -1379,7 +1377,7 @@
               <button type="button" class="preference-toggle" role="switch" data-contrast-toggle aria-checked="false" aria-labelledby="panel-contrast-label" aria-describedby="panel-contrast-description">
                 <span class="preference-copy"><span id="panel-contrast-label">Высокий контраст</span></span><span class="preference-switch" aria-hidden="true"></span>
               </button>
-              <span class="preference-description" id="panel-contrast-description">Более заметные текст, линии и выделение.</span>
+              <span class="preference-description" id="panel-contrast-description">Текст и&nbsp;линии становятся контрастнее, выделение — заметнее.</span>
 
               <p class="preference-system" id="panel-contrast-system" data-contrast-system hidden>Включено в настройках устройства</p>
             </div>
@@ -1407,7 +1405,7 @@
             <div class="settings-details__body">
               <div class="settings-presence">
                 <p data-presence hidden>Сейчас на&nbsp;сайте <span class="presence-total"><span data-presence-count>—</span><span data-presence-unit></span></span></p>
-                <p>Примерное число тех, кто сейчас смотрит сайт. Один браузер считается один раз, даже с&nbsp;несколькими вкладками. Этот счётчик работает отдельно от&nbsp;Метрики, без&nbsp;cookie и&nbsp;истории посещений.</p>
+                <p>Счётчик показывает, сколько человек сейчас на&nbsp;сайте. Число приблизительное. Если открыть несколько вкладок в&nbsp;одном браузере, счётчик учтёт их как одного посетителя. Он работает независимо от&nbsp;Метрики, без&nbsp;файлов cookie и&nbsp;истории посещений.</p>
               </div>
               <a class="settings-panel__details text-link" href="https://yandex.ru/support/metrica/ru/general/cookie-usage" target="_blank" rel="noreferrer">Как Метрика использует файлы cookie</a>
             </div>

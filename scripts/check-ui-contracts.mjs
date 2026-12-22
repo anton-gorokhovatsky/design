@@ -14,6 +14,8 @@ import { mapItems, workItems } from "../js/map-data.js";
 
 const scriptDirectory = dirname(fileURLToPath(import.meta.url));
 const projectRoot = resolve(scriptDirectory, "..");
+const readCase = (id) => JSON.parse(readFileSync(join(projectRoot, "js/cases", id + ".json"), "utf8"));
+const normalizeCopy = (text) => text.replace(/\s+/gu, " ").trim();
 const expectedRelationCount = mapItems.reduce((total, item) => total
   + Number(Boolean(item.parent)) + (item.relatedTo?.length || 0), 0);
 const require = createRequire(import.meta.url);
@@ -2102,7 +2104,8 @@ const auditBrowser = async (client, origin) => {
     || casesPanelContract.panelHidden !== "true"
     || !casesPanelContract.inspectorOpen
     || casesPanelContract.evidenceHidden
-    || !casesPanelContract.result.includes("Покупатель может собрать список заказа")
+    || !normalizeCopy(casesPanelContract.result).startsWith(normalizeCopy(readCase("ks-fish").evidence.result))
+    || !casesPanelContract.result.includes("Посетитель составляет список покупок")
     || casesPanelContract.selectedId !== "ks-fish"
     || casesPanelContract.point !== "ks-fish"
     || casesPanelContract.hash !== "#map"
@@ -2719,7 +2722,7 @@ const auditBrowser = async (client, origin) => {
   await saveElementScreenshot(client, "crop-desktop-ilmix-copy", ".map-inspector");
 
   await navigate(client, `${origin}/?scene=map&qa=ui-contracts-optimal-copy&point=optimal#map`);
-  const academyEvidence = JSON.parse(readFileSync(join(projectRoot, "js/cases/optimal.json"), "utf8")).evidence;
+  const academyEvidence = readCase("optimal").evidence;
   const optimalCopy = await evaluate(client, `(() => {
     const evidence = document.querySelector("[data-map-evidence]");
     const task = document.querySelector("[data-map-evidence-task]");
@@ -2744,7 +2747,7 @@ const auditBrowser = async (client, origin) => {
     };
   })()`);
   const mismatchedFields = ["task", "role", "result"].filter(field => {
-    const expected = (academyEvidence[field] || "").replace(/\s+/g, " ").trim();
+    const expected = normalizeCopy(academyEvidence[field] || "");
     return !expected || optimalCopy[field] !== expected;
   });
   if (
@@ -2911,7 +2914,8 @@ const auditBrowser = async (client, origin) => {
   })()`);
   if (
     !foodForks.description.includes("гостям буквально снесло крышу")
-    || !foodForks.description.includes("точности внимания")
+    || foodForks.description !== normalizeCopy(readCase("food").description)
+    || !foodForks.description.includes("заметить, что важно именно этому человеку")
     || !foodForks.description.includes("прежде всего любить и уважать себя")
     || !foodForks.description.includes("потратить себя без остатка")
     || foodForks.description.includes("Чикаго")
@@ -2990,7 +2994,7 @@ const auditBrowser = async (client, origin) => {
     const link = document.querySelector("[data-map-link]");
     const bounds = inspector?.getBoundingClientRect();
     return {
-      startsWithSource: description.startsWith("C одной стороны считаю"),
+      startsWithSource: description.startsWith("С одной стороны, считаю"),
       endsWithSource: description.endsWith("которые возникают в душе от хорошей идеи."),
       descriptionLength: description.length,
       scrollHeight: descriptionShell?.scrollHeight,

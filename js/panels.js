@@ -1322,7 +1322,7 @@ const refreshCommandSearch = async () => {
   try { await loadCaseSearch(); }
   catch {
     if (request === searchRequest && commandForm.classList.contains("is-open") && !currentCommandResults.length)
-      setCommandStatus("Не удалось загрузить поиск по описаниям. Повторите запрос.");
+      setCommandStatus("Не удалось загрузить описания для поиска. Повторите запрос.");
     return false;
   }
   if (request !== searchRequest || !commandForm.classList.contains("is-open")) return false;
