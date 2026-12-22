@@ -152,8 +152,9 @@ try {
         await capture(page, `work-${name}-${theme}`);
         const rowIds = await page.locator(".work-row").evaluateAll(rows => rows.map(row => row.dataset.mapPoint));
         assert.deepEqual([...rowIds].sort(), workItems.map(item => item.id).sort(), "Every work appears exactly once.");
-        assert.ok(rowIds.includes("a-house"), "A–House is available through Works as well as the map.");
-        const launchSummary = await page.locator('.work-row[data-map-point="a-house"] .work-row__scope').innerText();
+        assert.ok(rowIds.includes("a-house-site") && !rowIds.includes("a-house"),
+          "Works lists the website project separately from its institution.");
+        const launchSummary = await page.locator('.work-row[data-map-point="a-house-site"] .work-row__scope').innerText();
         assert.match(launchSummary, /запуск.*сайта.*архива/iu, "Works presents the launch and archive migration before opening A–House.");
         const unit = { one: "работа", few: "работы", many: "работ" }[new Intl.PluralRules("ru").select(rowIds.length)];
         assert.equal(await page.locator("[data-work-count]").textContent(), `${rowIds.length} ${unit}`);

@@ -73,8 +73,13 @@ See the root README for capture and release commands.
 
 Keep each point's long description, evidence and illustrations in
 `js/cases/<point-id>.json`. Use the stable ID from `map-data.js`. For example,
-edit only `js/cases/a-house.json` to change this case's result. The initial map
-retains the short descriptions. Shared editorial relationships, captions and
+`js/cases/a-house.json` describes the ongoing role. Each A–House project has
+its own point with `parent: "a-house"` and its own file, such as
+`js/cases/a-house-site.json`. This relationship supplies the map line, the
+two related links and the project entry in Works. For a dated project, add
+its ID and both angles to the corresponding family in `timeGroupSectors`
+in `rendering/js/map-chronology.js` and rebuild `js/map-chronology.js`.
+The initial map retains the short descriptions. Shared editorial relationships, captions and
 destinations live in `js/case-links.json`.
 
 Run `pnpm cache` after edits. The release command also runs this step.

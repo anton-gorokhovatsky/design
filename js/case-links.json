@@ -1,6 +1,8 @@
 {
   "relatedCaptions": {
     "garage": "Веб-проекты музея, 2021—2025",
+    "a-house": "Цифровые продукты платформы с ноября 2026 года",
+    "a-house-site": "Календарь событий, издательство A–\u2060Press и журнал A–\u2060News",
     "private-practice": "Самостоятельные проекты с 2020 года",
     "shirokostup": "Портфолио куратора и исследователя",
     "tarski": "Социально ориентированное и вовлекающее искусство",
@@ -33,6 +35,10 @@
     "private-practice": {
       "light": "assets/point-thumbnails/private-practice-light.webp",
       "dark": "assets/point-thumbnails/private-practice-dark.webp"
+    },
+    "a-house": {
+      "light": "assets/point-thumbnails/a-house-light.webp",
+      "dark": "assets/point-thumbnails/a-house-dark.webp"
     },
     "garage": {
       "light": "assets/point-thumbnails/garage-light.webp",

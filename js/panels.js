@@ -229,8 +229,8 @@ for (const item of workItems) {
   row.className = "work-row";
   row.href = `?point=${encodeURIComponent(item.id)}#map`;
   row.dataset.mapPoint = item.id;
-  const context = item.parent === "garage" ? "МУЗЕЙ «ГАРАЖ»"
-    : item.parent === "private-practice" ? "ЧАСТНАЯ ПРАКТИКА" : item.label.toLocaleUpperCase("ru");
+  const parent = mapItems.find(point => point.id === item.parent);
+  const context = (parent || item).label.toLocaleUpperCase("ru");
   const year = item.timeLabel || (Number.isInteger(item.timeYear) ? String(item.timeYear) : "");
   const description = item.caseStudy?.summary || (item.caseStudy?.description || item.description).split(/(?<=[.!?])\s+/)[0];
   const fields = {
@@ -936,12 +936,18 @@ const setCommandStatus = (message = "") => {
 };
 
 const tokenizeSearch = (value) => normalizeSearch(value).split(" ").filter(Boolean);
+// A project name inherits the spellings of its institution, e.g. «Сайт Эйхаус».
+const mapSearchNames = new Map(mapItems.map(item => {
+  const parent = item.parent && mapItems.find(point => point.id === item.parent);
+  const names = [item.label, item.mapLabel, item.title, ...(item.searchAliases || [])];
+  if (parent?.searchAliases && item.label.includes(parent.label)) {
+    for (const alias of parent.searchAliases) names.push(item.label.replace(parent.label, alias));
+  }
+  return [item.id, names];
+}));
 const getMapItemSearchFields = (item) => {
   return [
-    item.label,
-    ...(item.searchAliases || []),
-    item.mapLabel,
-    item.title,
+    ...mapSearchNames.get(item.id),
     item.caseStudy?.title,
     item.caseStudy?.summary,
     item.meta,
@@ -1161,7 +1167,7 @@ const getCommandResults = (query) => {
       result: makeNodeCommandResult(item),
       order: index,
       score: scoreSearchCandidate({
-        primary: [item.label, item.mapLabel, item.title, ...(item.searchAliases || [])],
+        primary: mapSearchNames.get(item.id),
         fields: getMapItemSearchFields(item),
       }, normalizedQuery),
     })),

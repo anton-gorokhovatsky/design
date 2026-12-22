@@ -52,9 +52,10 @@ the first stop without opening it; the axes remain visible below the entry.
   to refresh links and search as described in [the module guide](js/README.md#case-content).
   The Works list keeps its eight opening entries
   and adds the remaining `workItems` from the map in order.
-- The A–House case uses the platform’s [own definition](https://ahouseproject.com/about/)
-  and distinguishes ongoing responsibility for its digital products from the
-  website launch on 21 December 2026. The migration register pairs 1,174
+- The institution (`?point=a-house`) uses the platform’s [own definition](https://ahouseproject.com/about/)
+  and describes ongoing responsibility for its digital products. Its first
+  project in Works, Сайт A–House (`?point=a-house-site`), covers the launch
+  on 21 December 2026. The migration register pairs 1,174
   WordPress posts with their new URLs. The journal's home page is a separate
   redirect. The four images in `assets/case-figures/` are full 1200 × 800
   Chromium captures from launch day. [Home](https://ahouseproject.com/) and
@@ -472,10 +473,10 @@ and waits at most five minutes for it. After an interruption,
 `pnpm release --resume <full-SHA>` reuses the candidate from a clean checkout.
 The script advances `gh-pages` and verifies the public HTML and runtime bytes.
 
-For a full independent audit, use Actions → Quality → Run workflow. It runs
-all 16 browser jobs on their existing platforms, including native macOS
-WebKit. The local equivalent is `pnpm check`. Use the audit for explicit
-cross-site investigation, while everyday releases use the short command.
+Run browser checks locally on Anton’s Mac by default. For the full Chromium
+and WebKit matrix, run `pnpm check`. Use Actions → Quality → Run workflow
+only when Anton explicitly requests a GitHub run. See [AGENTS.md, section 0](AGENTS.md)
+for the browser testing policy.
 
 Akt is self-hosted under the SIL Open Font License 1.1; the
 license is included at `assets/fonts/OFL-Akt.txt`.

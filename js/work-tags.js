@@ -1,7 +1,9 @@
 // One vocabulary of the author's contribution for the list, case and point preview.
 // Labels are grounded in the existing case roles, not inferred from a site's features.
+const digitalProductBuilding = ['Digital product building'];
 const workTags = {
-  'a-house': ['Digital product building'],
+  'a-house': digitalProductBuilding,
+  'a-house-site': digitalProductBuilding,
   'garage-site': ['UX-исследования', 'Веб-дизайн', 'Менеджмент'],
   narkomfin: ['UX-исследования', 'Веб-дизайн', 'Менеджмент'],
   collection: ['Проектирование', 'UX-исследования', 'Веб-дизайн', 'Менеджмент'],

@@ -122,7 +122,8 @@ export async function checkDeferredCaseContent(browser, origin) {
       if (width===390) await page.locator("[data-spatial-search]").click();
       const input=page.locator("[data-command-input]");
       await input.focus();
-      for (const [query,id] of [["эйхаус","a-house"],["Эй-хаус","a-house"],["Тарски","tarski"],["ютуб","youtube"],
+      for (const [query,id] of [["эйхаус","a-house"],["Эй-хаус","a-house"],
+        ["сайт эйхаус","a-house-site"],["сайт A-House","a-house-site"],["Тарски","tarski"],["ютуб","youtube"],
         ["принципы","principles"],["Все принципы","principles"],["Связаться","contact"]]) {
         await input.fill(query);
         const row=page.locator(".command-result").first();
@@ -188,10 +189,10 @@ export async function checkDeferredCaseContent(browser, origin) {
     await input.fill("Тёмная тема");
     assert.equal(await first.getAttribute("data-result-id"), "settings");
     release();
-    await page.locator('.command-result[data-result-id="a-house"]').waitFor();
+    await page.locator('.command-result[data-result-id="a-house-site"]').waitFor();
     assert.equal(await first.getAttribute("data-result-id"), "settings", "A case must not displace a settings action");
     await input.fill("эйхаус темная тема");
-    assert.equal(await first.getAttribute("data-result-id"), "a-house");
+    assert.equal(await first.getAttribute("data-result-id"), "a-house-site");
   } finally { release?.(); await page.close(); }
 
   page = await open();
@@ -244,6 +245,18 @@ export async function checkDeferredCaseContent(browser, origin) {
       "A keyboard retry moves focus to the case title before the retry button disappears");
     assert.deepEqual(requests.map(url => url.pathname), ["/js/case-content.json", "/js/cases/a-house.json",
       "/js/cases/a-house.json"], "A failed point retries without loading other cases or the search index");
+    assert.equal(await page.locator(".case-figure img").count(), 0);
+    const website = page.locator('[data-map-related] a[href="?point=a-house-site"]');
+    await website.click();
+    await page.locator("[data-map-evidence-result]").filter({ hasText: /1\s174/ }).waitFor();
+    assert.equal(new URL(page.url()).searchParams.get("point"), "a-house-site");
+    assert.equal(requests.at(-1).pathname, "/js/cases/a-house-site.json");
+    assert.equal(await page.locator(".case-figure img").count(), 4);
+    await page.locator('[data-map-related] a[href="?point=a-house"]').waitFor();
+    await page.goBack();
+    await website.waitFor();
+    assert.equal(new URL(page.url()).searchParams.get("point"), "a-house");
+    assert.equal(await page.locator(".case-figure img").count(), 0);
     assert.ok(requests.every(url => /^[a-f0-9]{12}$/.test(url.searchParams.get("v"))));
   } finally { await page.close(); }
   assert.deepEqual(errors, [], "Deferred content has no uncaught browser errors");

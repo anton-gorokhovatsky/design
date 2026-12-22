@@ -7,6 +7,13 @@ const timeGroupSectors = {
     compactChildren: [1.3, 1.55, 2.7, 2.95],
     order: ["garage-site", "collection", "narkomfin", "garage-app"],
   },
+  "a-house": {
+    parent: .27,
+    compactParent: .27,
+    children: [.77],
+    compactChildren: [.77],
+    order: ["a-house-site"],
+  },
   "private-practice": {
     parent: -0.32,
     compactParent: -0.55,
@@ -28,7 +35,6 @@ const timeGroupSectors = {
 };
 
 const timeRootAngles = {
-  "a-house": [.27, .27],
   optimal: [1.25, 1.25],
   "early-career": [-2.3, -2.08],
   ilmix: [2.9, 2.9],
