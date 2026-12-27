@@ -13,6 +13,7 @@ const close = mapInspector.querySelector("[data-close-inspector]");
 const kind = mapInspector.querySelector("[data-map-kind]");
 const identity = mapInspector.querySelector(".map-readout__identity");
 const description = mapInspector.querySelector("[data-map-description]");
+const personalMediaSlot = mapInspector.querySelector("[data-personal-media-slot]");
 const caseEntry = mapInspector.querySelector("[data-case-entry]");
 const caseInquiry = mapInspector.querySelector("[data-case-inquiry]");
 const observationControls = mapInspector.querySelector("[data-observation-controls]");
@@ -85,12 +86,14 @@ function syncFrameMaterials() {
   }
 }
 new MutationObserver(syncFrameMaterials).observe(story, { childList: true, subtree: true });
-function mount(large) {
+function mount(large, item) {
   header.append(kind, observationIndex, close);
   story.append(...originalChildren.filter(element => ![kind, observationIndex, close].includes(element)));
   identity.after(inlineSlot);
   viewport.append(story);
   sheet.append(viewport);
+  // Keep the portrait recording stationary when enlarged captions scroll.
+  if (item?.video && !observationRoute.active) sheet.prepend(personalMediaSlot);
   layout.append(sheet);
   mapInspector.append(header, layout);
   syncFrameMaterials();
@@ -354,7 +357,7 @@ function reflect() {
     }
   }
   if (nextId) {
-    if (!keepOverviewFrame) mount(large);
+    if (!keepOverviewFrame) mount(large, selected);
     if (large) {
       hideMapPreview({ immediate: true });
       mapInspector.dataset.caseMedia = selected.previewVideo ? "true" : "false";

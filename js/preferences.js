@@ -25,16 +25,17 @@ window.addEventListener("keydown", (event) => {
 const shortRussianUiWords = [
   "а", "без", "в", "во", "для", "до", "за", "и", "из", "или",
   "к", "ко", "на", "над", "не", "ни", "но", "о", "об", "от",
-  "по", "под", "при", "с", "со", "у",
+  "по", "под", "при", "про", "с", "со", "у", "вне", "обо", "из-за", "из-под",
 ].join("|");
 const shortRussianUiWordPattern = new RegExp(
   `(?<=^|[\\s([«„\"'])(${shortRussianUiWords})[\\t \\r\\n]+(?=\\S)`,
   "giu",
 );
-const typographUiText = (value = "") => String(value).replace(
-  shortRussianUiWordPattern,
-  "$1\u00a0",
-);
+// Keep Russian particles on their word. Search and URLs retain the source spelling.
+const typographUiText = (value = "") => String(value)
+  .replace(shortRussianUiWordPattern, "$1\u00a0")
+  .replace(/(?<=[а-яё])-(?=(?:то|нибудь|либо|таки|ка)(?![\p{L}\p{N}-]))/giu, "\u2011")
+  .replace(/(?<!\p{L})из-(за|под)(?=\u00a0)/giu, word => word.replace("-", "\u2011"));
 const themeChoices = Array.from(document.querySelectorAll("[data-theme-choice]"));
 const themeGroups = [...document.querySelectorAll('.preference-choices')];
 const syncThemeIndicators = (animate = false) => themeGroups.forEach(group => {

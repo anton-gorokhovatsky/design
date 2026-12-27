@@ -22,6 +22,7 @@
 --pulse: #d8ff47;
 --running-dusk: #a098b0;
 --youtube-red: #ff0033;
+--ocean-blue: #70ceff;
 --parfenov-burgundy: #7a3346;
 --tone-company: #887958;
 --tone-project: #2448ed;
@@ -4771,6 +4772,14 @@ display: none;
 --sphere-shadow: color-mix(in srgb, var(--parfenov-burgundy) 20%, #121015);
 }
 
+.map-node--personal.map-node--music {
+--node-accent: var(--ocean-blue);
+--sphere-highlight: color-mix(in srgb, var(--ocean-blue) 30%, white);
+--sphere-tone: var(--ocean-blue);
+--sphere-shade: color-mix(in srgb, var(--ocean-blue) 55%, #133c84);
+--sphere-shadow: color-mix(in srgb, var(--ocean-blue) 22%, #0c2248);
+}
+
 .map-node--sphere .map-node__glyph::after {
 content: none;
 }
@@ -5810,6 +5819,13 @@ box-shadow:
 inset -10px -14px 21px rgba(8, 7, 10, 0.62),
 inset 3px 3px 8px rgba(255, 255, 255, 0.09),
 0 13px 30px rgba(0, 0, 0, 0.3);
+}
+
+/* Use a smaller penumbra than the large spheres and let the rim light spill out. */
+html[data-theme] .map-node--sphere.map-node--music .map-node__glyph {
+box-shadow: inset -2px -3px 4px rgb(4 23 62 / .3),
+0 0 7px color-mix(in srgb, var(--ocean-blue) 52%, transparent),
+0 0 18px color-mix(in srgb, var(--ocean-blue) 32%, transparent);
 }
 
 /* Reels remain unframed content. Metadata uses MATERIAL / 01. */
@@ -8660,54 +8676,116 @@ corner-shape:var(--corner-card-shape);
 }
 
 .has-reading-frame .personal-media__screen:has(iframe) { min-height: 200px; }
-/* Fit the still below the text. On play, use the whole reading area. */
-.map-inspector.has-reading-frame:has(.personal-media[data-portrait]:not([hidden])) {
-top: var(--window-edge);
+/* A single 464 × 848 story. The controls and caption share the picture. */
+.map-inspector.has-reading-frame:not(.is-case-view)[data-selected-map-id="music"] {
+--story-ratio: calc(29 / 53);
+--story-inset: min(12px, var(--space-3));
+--story-controls: 60px;
+--story-top: var(--window-edge);
+--story-bottom: calc(var(--console-clearance, 100px) + var(--window-gap));
+--story-height: min(100 * var(--pane-vh) - var(--story-top) - var(--story-bottom),
+(100 * var(--pane-vw) - 2 * var(--window-edge)) / var(--story-ratio), 848px);
+top: var(--story-top);
+bottom: var(--story-bottom);
+width: calc(var(--story-height) * var(--story-ratio));
+height: var(--story-height);
+margin-block: auto;
+grid-template-rows: minmax(0, 1fr);
 }
 @container map-viewport (max-width: 900px) {
-.map-inspector.has-reading-frame:has(.personal-media[data-portrait]:not([hidden])) {
-top: max(68px, var(--inspector-control-clearance));
-bottom: max(var(--window-edge), env(safe-area-inset-bottom));
+.map-inspector.has-reading-frame:not(.is-case-view)[data-selected-map-id="music"] {
+--story-top: max(var(--window-edge), env(safe-area-inset-top));
+--story-bottom: max(var(--window-edge), env(safe-area-inset-bottom));
+margin-inline: auto;
 max-height: none;
 }
 }
-.case-sheet:has(.personal-media[data-portrait]:not([hidden])) { align-self: stretch; }
-.case-scroll:has(.personal-media[data-portrait]:not([hidden])) { container-type: size; }
-.case-story:has(.personal-media[data-portrait]:not([hidden])) {
-display: flex;
-flex-direction: column;
-min-height: 100%;
+@container map-viewport (max-width: 900px) and (orientation: portrait) {
+.map-inspector.has-reading-frame:not(.is-case-view)[data-selected-map-id="music"] {
+--story-top: max(68px, var(--inspector-control-clearance));
 }
-.personal-media-slot:has(.personal-media[data-portrait]) {
-flex: 1 0 0px;
-container-type: size;
-min-height: min(192px, calc(100cqh - 2 * var(--case-pad)));
 }
-@container map-viewport (max-height: 700px) {
-.case-story:has(.personal-media[data-portrait]:not([hidden])) { gap: var(--space-3); }
-}
-.personal-media-slot:has(.personal-media[data-portrait][data-state="player"]) {
-min-height: 100cqh;
-padding-block: var(--case-pad);
-}
-.personal-media[data-portrait]:not([hidden]) {
-height: 100%;
-display: flex;
-flex-direction: column;
-align-items: center;
-justify-content: center;
-}
-.personal-media[data-portrait] .personal-media__screen {
---portrait-ratio: calc(29 / 53);
-aspect-ratio: var(--portrait-ratio);
+/* Leave the upper right for the native WebKit volume control. */
+.map-inspector[data-selected-map-id="music"] .case-header {
+position: absolute;
+inset: var(--story-inset) auto auto var(--story-inset);
 width: auto;
-height: 100%;
-max-width: 100%;
-max-height: calc(100cqw / var(--portrait-ratio));
-min-height: 0;
+z-index: 3;
 }
-.personal-media[data-portrait] .personal-media__screen:has(video) { border-radius: var(--space-2); }
+.map-inspector[data-selected-map-id="music"] .map-readout__kind,
 .personal-media[data-portrait] .personal-media__controls { display: none; }
+.case-sheet:has(> .personal-media-slot) {
+position: relative;
+container-type: inline-size;
+align-self: stretch;
+flex-direction: column;
+justify-content: flex-end;
+}
+.case-sheet > .personal-media-slot {
+position: absolute;
+inset: 0;
+}
+.personal-media[data-portrait]:not([hidden]),
+.personal-media[data-portrait] .personal-media__screen {
+display: block;
+height: 100%;
+animation: none;
+}
+.personal-media[data-portrait] .personal-media__play {
+top: calc(var(--story-inset) + var(--control-target) / 2);
+left: calc(100% - var(--story-inset) - var(--control-target) / 2);
+}
+.case-story > [data-personal-media-status]:not(.visually-hidden) {
+order: -2;
+margin: 0;
+overflow-wrap: anywhere;
+}
+.case-story:has(> [data-personal-media-status]:not(.visually-hidden)) .map-readout__description { display: none; }
+.case-sheet > .personal-media-slot + .case-scroll {
+--story-fade: min(12cqh, 5rem);
+flex: none;
+max-height: 65%;
+padding-top: var(--story-fade);
+border-radius: 0;
+pointer-events: none;
+color: white;
+background: linear-gradient(transparent, rgb(2 10 24 / .73) var(--story-fade), rgb(1 5 16 / .88));
+}
+.case-sheet > .personal-media-slot:has(video) + .case-scroll {
+margin-bottom: var(--story-controls);
+max-height: calc(100% - var(--control-target) - 2 * var(--story-inset) - var(--story-controls));
+/* End the scrim inside the caption padding, above native player controls. */
+background: linear-gradient(transparent, rgb(2 10 24 / .73) var(--story-fade),
+rgb(1 5 16 / .88) calc(100% - var(--space-4)), transparent);
+}
+.personal-media-slot + .case-scroll[data-scroll-edge-active="true"],
+.personal-media-slot + .case-scroll .map-readout__destination { pointer-events: auto; }
+.personal-media-slot + .case-scroll .case-story {
+display: flex;
+flex-direction: column;
+gap: var(--space-2);
+align-items: flex-start;
+padding: 0 min(7%, var(--case-pad)) var(--space-4);
+}
+.personal-media-slot + .case-scroll .map-readout__identity { display: contents; }
+.personal-media-slot + .case-scroll .map-readout__identity h2 { margin: 0; color: white; }
+.personal-media-slot + .case-scroll .map-readout__identity p { order: -1; color: white; }
+.personal-media-slot + .case-scroll .map-readout__description { color: white; text-wrap: pretty; }
+.personal-media-slot + .case-scroll .map-readout__destination {
+order: 1;
+margin: 0;
+min-height: var(--control-target);
+overflow-wrap: anywhere;
+color: white;
+}
+.personal-media-slot + .case-scroll .map-readout__destination:is(:hover, :focus-visible) {
+color: var(--ocean-blue);
+}
+.personal-media-slot + .case-scroll .map-readout__destination:focus-visible { outline-color: white; }
+@container (max-width: 8rem) {
+.personal-media-slot + .case-scroll .case-story { padding-inline: var(--story-inset); }
+.personal-media-slot + .case-scroll .map-readout__destination[target]::after { display: none; }
+}
 .personal-media__screen video { object-fit: contain; }
 .personal-media__screen video:focus-visible { outline: var(--focus-width) solid var(--signal); outline-offset: -4px; }
 

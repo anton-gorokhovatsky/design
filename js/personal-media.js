@@ -46,6 +46,7 @@ export const createPersonalMedia = ({ inspector, returnFocus }) => {
     if (status) {
       status.textContent = "";
       status.classList.add("visually-hidden");
+      if (status.parentElement !== root) root.append(status);
     }
   };
 
@@ -105,6 +106,12 @@ export const createPersonalMedia = ({ inspector, returnFocus }) => {
       if (video !== player) return;
       const restoreFocus = document.activeElement === player;
       stop();
+      // Share the caption's scrollport, even with large text on a short screen.
+      const story = inspector.querySelector(".case-story");
+      if (story) {
+        story.prepend(status);
+        story.parentElement.scrollTop = 0;
+      }
       status.textContent = "Видео не загрузилось. Попробуйте ещё раз или откройте его в Instagram.";
       status.classList.remove("visually-hidden");
       if (restoreFocus) poster.focus({ preventScroll: true });
@@ -119,7 +126,6 @@ export const createPersonalMedia = ({ inspector, returnFocus }) => {
     player.play().catch(error => {
       if (error.name !== "AbortError") failed();
     });
-    slot.scrollIntoView({ block: "center", behavior: "instant" });
     player.focus({ preventScroll: true });
   };
 

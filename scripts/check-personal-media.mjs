@@ -198,14 +198,39 @@ try {
         await select(page, "music");
         await page.locator("[data-personal-media-poster]").evaluate(image => image.decode());
         assert.deepEqual(recordings, [], "The music card opens without downloading the recording.");
-        const bounds = await screen.boundingBox();
-        assert.ok(bounds.width > 0 && Math.abs(bounds.width / bounds.height - 29 / 53) < .01);
+        const checkStory = async () => {
+          const bounds = await screen.boundingBox();
+          const card = await page.locator(".case-sheet").boundingBox();
+          assert.ok(bounds.width > 0 && Math.abs(bounds.width / bounds.height - 29 / 53) < .01);
+          assert.ok(Object.keys(card).every(key => Math.abs(card[key] - bounds[key]) < 1),
+            "The original frame fills the story both before and during playback.");
+          for (const selector of ["[data-map-title]", "[data-map-meta]", "[data-map-description]", "[data-map-link]"]) {
+            const box = await page.locator(selector).boundingBox();
+            assert.ok(box && box.x >= bounds.x && box.x + box.width <= bounds.x + bounds.width
+              && box.y > bounds.y && box.y + box.height <= bounds.y + bounds.height,
+            selector + " sits over the picture.");
+          }
+          await page.locator("[data-map-link]").click({ trial: true });
+          assert.ok(await page.locator("[data-map-description]").evaluate(element => {
+            const text = element.firstChild;
+            const word = "наконец\u2011то";
+            const start = text.data.indexOf(word);
+            if (start < 0) return false;
+            const range = document.createRange();
+            range.setStart(text, start);
+            range.setEnd(text, start + word.length);
+            return new Set([...range.getClientRects()].map(rect => Math.round(rect.top))).size === 1;
+          }), "The particle in наконец-то stays on the same line as the word.");
+        };
+        assert.equal(await page.locator("[data-map-title]").innerText(), "Фрэнк Оушен");
+        await checkStory();
         assert.equal(await page.locator("[data-map-link]").getAttribute("href"), "https://www.instagram.com/reel/DhcpXU-Je_I/");
         assert.equal(await page.locator("[data-personal-media-source]").isVisible(), false);
         await poster.click();
         const recording = player.locator("video");
         await page.waitForFunction(() => document.querySelector("[data-personal-media] video")?.currentTime > 0);
         assert.ok(await recording.evaluate(v => v.controls && v.playsInline && !v.muted && v.videoHeight > v.videoWidth));
+        await checkStory();
         const handle = await recording.elementHandle();
         await select(page, "coffee");
         assert.ok(await handle.evaluate(v => v.paused && !v.isConnected && !v.hasAttribute("src")));
