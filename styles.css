@@ -6970,6 +6970,9 @@ height: max(calc(var(--size) * var(--map-target-scale)), var(--map-target-size))
 @container map-viewport (max-width: 900px) {
 /* Leave room for pixel rounding of the projected 24px target. */
 .map-nodes { --map-target-size: 26px; --map-target-scale: .72; }
+.has-full-mobile-map .practice-map:not([data-time-view]) [data-compact-personal] {
+--map-target-size: 48px;
+}
 /* Only the transparent hit area is square; glyph and halo stay round. */
 .map-node { border-radius: 0; }
 }
@@ -10055,6 +10058,9 @@ left: 0; transform: translate(0, calc(-100% - 44px)); white-space: normal; text-
 .focused-map-open { align-items: center; justify-content: flex-start; gap: 8px; min-height: 48px; padding: 0; color: inherit; background: none; font-size: var(--type-detail); text-align: left; cursor: pointer; }
 .map-surface.has-full-mobile-map .focused-return { position: absolute; z-index: 20; display: flex; align-items: center; gap: 8px; top: calc(var(--focused-author-bottom, 172px) + 4px); left: 20px; min-height: 48px; padding: 0; background: none; font-size: var(--type-detail); }
 .focused-return:focus-visible { outline: 2px solid var(--signal); outline-offset: 4px; }
+.map-surface.has-full-mobile-map.has-point-preview [data-preview-covered] {
+visibility: hidden;
+}
 .point-preview:not([hidden]) {
 position: fixed; z-index: 41; display: block; inset: auto 12px calc(var(--mobile-first-dock-height, 124px) + var(--mobile-console-bottom) + 12px);
 padding: var(--window-pad); max-height: min(calc(var(--pane-vh) * 52), 460px); overflow: auto; overscroll-behavior: contain; border-radius: var(--window-radius); corner-shape: var(--corner-card-shape); clip-path: border-box; color: var(--content-ink);
