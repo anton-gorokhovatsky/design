@@ -1257,7 +1257,7 @@ scoped('styles.css', '', '.map-node {will-change: filter}', 'components', ['map-
 for (const selector of ['.overview-entry + .map-grid', ':has(.overview-entry)', '.observation-video, .map-grid', '.map-node + .control-console']) {
   scoped('styles.css', '', `${selector} {opacity: 0}`, 'full');
 }
-const entry = '<button type="button" class="overview-entry" data-start-map-observation>Посмотреть обзор · 3 минуты</button>';
+const entry = '<button type="button" class="overview-entry" data-start-map-observation>Посмотреть трёхминутный обзор</button>';
 assert(html.includes(entry));
 scoped('index.html', html.replace(entry, ''), html, 'components', ['overview']);
 const interior = html.replace('data-start-observation>Посмотреть', 'data-start-observation><span aria-hidden="true">→</span>Посмотреть');

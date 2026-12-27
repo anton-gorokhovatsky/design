@@ -163,7 +163,7 @@ def page_background(canvas, document):
     canvas.drawRightString(
         PAGE_WIDTH - MARGIN_X,
         7.2 * mm,
-        f"{document.page} / 2 · ИЮЛЬ 2026",
+        f"{document.page} / 2    ИЮЛЬ 2026",
     )
     canvas.restoreState()
 
@@ -261,9 +261,9 @@ def build_story():
             [[
                 Paragraph(
                     '<link href="mailto:anton.gorokhovatsky@gmail.com" '
-                    'color="#20211E">ЭЛ. ПОЧТА</link> · '
+                    'color="#20211E">ЭЛ. ПОЧТА</link>&nbsp;&nbsp;&nbsp;'
                     '<link href="https://t.me/gorokhovatsky" '
-                    'color="#20211E">TELEGRAM</link> · '
+                    'color="#20211E">TELEGRAM</link>&nbsp;&nbsp;&nbsp;'
                     '<link href="https://gorokhovatsky.tech/" '
                     'color="#20211E">ПОРТФОЛИО</link>',
                     CONTACT,
@@ -404,7 +404,7 @@ def build_story():
         ),
         section_label("Образование"),
         Paragraph(
-            "<b>Белгородский государственный университет</b> · 2004—2009<br/>"
+            "<b>Белгородский государственный университет</b>, 2004—2009<br/>"
             "Прикладная информатика в экономике.",
             BODY,
         ),

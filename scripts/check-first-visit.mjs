@@ -128,8 +128,8 @@ try {
       assert.equal(state.totalNodes, mapItems.length, "All points remain available through the full map.");
       if (width <= 900) assert.equal(state.nodes.length, 7, "The introductory map exposes seven anchors; private projects have a shared touch picker.");
       assert.deepEqual(state.blockedTargets, [], `${name} ${theme}: each point must receive input at its own center.`);
-      assert.equal(state.route.trim().replace(/\s+/g, " "), "Посмотреть обзор · 3 минуты");
-      assert.equal(await page.getByRole("button", { name: "Посмотреть обзор · 3 минуты", exact: true, includeHidden: true }).count(), 2, "Both native overview buttons expose the visible action and duration as their accessible name.");
+      assert.equal(state.route.trim().replace(/\s+/g, " "), "Посмотреть трёхминутный обзор");
+      assert.equal(await page.getByRole("button", { name: "Посмотреть трёхминутный обзор", exact: true, includeHidden: true }).count(), 2, "Both native overview buttons expose the visible action and duration as their accessible name.");
       assert.ok(!state.nodes.some((node) => state.authorLines.some((line) => overlaps(node, line))), "Authorship must not collide with a map target: " + JSON.stringify({ name, state }));
       if (width > 900) {
         assert.ok(!state.signs.some(sign => state.obstacles.some(panel => overlaps(sign, panel))),

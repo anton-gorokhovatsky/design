@@ -8585,6 +8585,7 @@ background: #000;
 }
 
 .personal-media__poster,
+.personal-media__screen video,
 .personal-media__screen iframe {
 position: absolute;
 inset: 0;
@@ -8659,6 +8660,56 @@ corner-shape:var(--corner-card-shape);
 }
 
 .has-reading-frame .personal-media__screen:has(iframe) { min-height: 200px; }
+/* Fit the still below the text. On play, use the whole reading area. */
+.map-inspector.has-reading-frame:has(.personal-media[data-portrait]:not([hidden])) {
+top: var(--window-edge);
+}
+@container map-viewport (max-width: 900px) {
+.map-inspector.has-reading-frame:has(.personal-media[data-portrait]:not([hidden])) {
+top: max(68px, var(--inspector-control-clearance));
+bottom: max(var(--window-edge), env(safe-area-inset-bottom));
+max-height: none;
+}
+}
+.case-sheet:has(.personal-media[data-portrait]:not([hidden])) { align-self: stretch; }
+.case-scroll:has(.personal-media[data-portrait]:not([hidden])) { container-type: size; }
+.case-story:has(.personal-media[data-portrait]:not([hidden])) {
+display: flex;
+flex-direction: column;
+min-height: 100%;
+}
+.personal-media-slot:has(.personal-media[data-portrait]) {
+flex: 1 0 0px;
+container-type: size;
+min-height: min(192px, calc(100cqh - 2 * var(--case-pad)));
+}
+@container map-viewport (max-height: 700px) {
+.case-story:has(.personal-media[data-portrait]:not([hidden])) { gap: var(--space-3); }
+}
+.personal-media-slot:has(.personal-media[data-portrait][data-state="player"]) {
+min-height: 100cqh;
+padding-block: var(--case-pad);
+}
+.personal-media[data-portrait]:not([hidden]) {
+height: 100%;
+display: flex;
+flex-direction: column;
+align-items: center;
+justify-content: center;
+}
+.personal-media[data-portrait] .personal-media__screen {
+--portrait-ratio: calc(29 / 53);
+aspect-ratio: var(--portrait-ratio);
+width: auto;
+height: 100%;
+max-width: 100%;
+max-height: calc(100cqw / var(--portrait-ratio));
+min-height: 0;
+}
+.personal-media[data-portrait] .personal-media__screen:has(video) { border-radius: var(--space-2); }
+.personal-media[data-portrait] .personal-media__controls { display: none; }
+.personal-media__screen video { object-fit: contain; }
+.personal-media__screen video:focus-visible { outline: var(--focus-width) solid var(--signal); outline-offset: -4px; }
 
 @media (forced-colors: active) {
 .personal-media__source,
@@ -9642,8 +9693,7 @@ overflow: visible;
 .map-screen-top > .map-disclosure { grid-column: 3; grid-row: 1; }
 .display-control__status { grid-column: 2 / -1; padding-inline-end: var(--space-2); font-size: var(--type-caption); line-height: var(--leading-label); }
 .display-control__presence { align-self: baseline; margin: 0; padding: 0; text-align: left; }
-.display-control__presence:not([hidden]) { display: inline; }
-.display-control__presence:not([hidden])::after { content: " ·"; }
+.display-control__presence:not([hidden]) { display: inline; margin-inline-end: var(--space-2); }
 .site-version--display { display: inline; margin-inline-start: 0; white-space: nowrap; }
 .map-disclosure {
 display: inline-flex;

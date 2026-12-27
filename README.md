@@ -37,10 +37,9 @@ the central constellation rather than to the label. The running light uses the
 the same sphere geometry at about half the visible area, with its own red accent
 (`--youtube-red`). Personal interests form the southern arc: Running is at
 `50 / 73`, YouTube at `36 / 82`, and Parfyonov at `29 / 73`.
-`Обзор` starts the optional observation route. Its open title and the caption
-`Работы и подход · 3 минуты` sit beside the shared circular playback control,
-just above the coordinate origin. Pointer hover and keyboard focus highlight
-the first stop without opening it; the axes remain visible below the entry.
+The underlined command `Посмотреть трёхминутный обзор` opens the same
+route above the coordinate origin on wide screens and in Works at all widths.
+The axes remain visible below the map entry.
 
 ## Interaction model
 
@@ -66,7 +65,7 @@ the first stop without opening it; the axes remain visible below the entry.
 - A card's primary external link sits inside its heading fragment, below the
   metadata and before the story. It shares the existing text-link style, with no
   nested material. Labels name the destination; related map points remain last.
-- `Работы и подход · 3 минуты` is an optional nine-stop route through the same
+- `Посмотреть трёхминутный обзор` is an optional nine-stop route through the same
   map and inspector. Eight individually timed transitions take 180 seconds, then the final
   contact screen stays paused. It never autostarts and supports previous,
   pause/resume, next, arrow keys, and Escape.

@@ -19,6 +19,7 @@ export const createPersonalMedia = ({ inspector, returnFocus }) => {
   let selectedItem = null;
   let mediaItem = null;
   let iframe = null;
+  let video = null;
 
   const sync = () => {
     const visible = !root.hidden;
@@ -33,9 +34,19 @@ export const createPersonalMedia = ({ inspector, returnFocus }) => {
     // buffering, paused, or not responding to player API commands.
     iframe?.remove();
     iframe = null;
+    if (video) {
+      video.pause();
+      video.removeAttribute("src");
+      video.load();
+      video.remove();
+      video = null;
+    }
     poster.hidden = false;
     root.dataset.state = "preview";
-    if (status) status.textContent = "";
+    if (status) {
+      status.textContent = "";
+      status.classList.add("visually-hidden");
+    }
   };
 
   const close = ({ restoreFocus = false } = {}) => {
@@ -58,16 +69,20 @@ export const createPersonalMedia = ({ inspector, returnFocus }) => {
   };
 
   const show = (item = selectedItem, index = 0) => {
-    const media = item?.youtube?.episodes?.[index] || item?.youtube;
-    if (!media || !/^[\w-]{11}$/.test(media.videoId)) return;
-    if (mediaItem?.videoId !== media.videoId) stop();
+    const media = item?.video || item?.youtube?.episodes?.[index] || item?.youtube;
+    if (!media || (!media.src && !/^[\w-]{11}$/.test(media.videoId))) return;
+    if (mediaItem !== media) stop();
     mediaItem = media;
+    root.toggleAttribute("data-portrait", Boolean(item.video));
     root.setAttribute("aria-label", media.title);
     poster.setAttribute("aria-label", "Смотреть видео: " + media.title);
-    source.setAttribute("aria-label", "Открыть на YouTube: " + media.title);
-    source.href = media.href || item.href;
-    if (title) title.textContent = media.displayTitle || media.title;
-    if (caption) caption.textContent = media.caption || item.youtube.caption || "";
+    // A local recording has one original link, already in the card header.
+    if (item.youtube) {
+      source.setAttribute("aria-label", "Открыть на YouTube: " + media.title);
+      source.href = media.href || item.href;
+      if (title) title.textContent = media.displayTitle || media.title;
+      if (caption) caption.textContent = media.caption || item.youtube.caption || "";
+    }
     episodes?.querySelectorAll("button").forEach((button, position) => {
       button.setAttribute("aria-pressed", String(position === index));
     });
@@ -79,8 +94,41 @@ export const createPersonalMedia = ({ inspector, returnFocus }) => {
     place();
   };
 
+  const playRecording = () => {
+    const player = document.createElement("video");
+    video = player;
+    player.controls = true;
+    player.playsInline = true;
+    player.poster = mediaItem.poster;
+    player.setAttribute("aria-label", mediaItem.title);
+    const failed = () => {
+      if (video !== player) return;
+      const restoreFocus = document.activeElement === player;
+      stop();
+      status.textContent = "Видео не загрузилось. Попробуйте ещё раз или откройте его в Instagram.";
+      status.classList.remove("visually-hidden");
+      if (restoreFocus) poster.focus({ preventScroll: true });
+    };
+    player.addEventListener("error", failed, { once: true });
+    poster.hidden = true;
+    root.dataset.state = "player";
+    status.textContent = "";
+    status.classList.add("visually-hidden");
+    screen.append(player);
+    player.src = mediaItem.src;
+    player.play().catch(error => {
+      if (error.name !== "AbortError") failed();
+    });
+    slot.scrollIntoView({ block: "center", behavior: "instant" });
+    player.focus({ preventScroll: true });
+  };
+
   const play = () => {
     if (!mediaItem) return;
+    if (mediaItem.src) {
+      if (!video) playRecording();
+      return;
+    }
     if (iframe) {
       iframe.focus({ preventScroll: true });
       return;
@@ -132,7 +180,7 @@ export const createPersonalMedia = ({ inspector, returnFocus }) => {
         return button;
       }));
     }
-    if (item?.youtube) {
+    if (item?.youtube || item?.video) {
       show(item);
     } else {
       close();
@@ -145,7 +193,7 @@ export const createPersonalMedia = ({ inspector, returnFocus }) => {
     poster.focus({ preventScroll: true });
   });
   poster.addEventListener("click", play);
-  // The stream belongs to the YouTube card and stops when that card closes.
+  // Playback belongs to the selected card.
   const panelObserver = new MutationObserver(() => {
     if (document.body.classList.contains("has-content-panel") && !root.hidden) {
       close();

@@ -11,7 +11,7 @@ import { runInNewContext } from "node:vm";
 import { fileURLToPath } from "node:url";
 import { normalizeSearch } from "../js/case-content.js";
 import { readCases } from "./case-data.mjs";
-import { readRuntimeSource, runtimeFiles, storyFiles } from "./runtime-files.mjs";
+import { caseFiles, readRuntimeSource, runtimeFiles, storyFiles } from "./runtime-files.mjs";
 
 import { independentMaterialPaint, materialRecipeFailures } from "./material-contract.mjs";
 
@@ -554,6 +554,23 @@ const invalidMaterialModes = materialSurfaceTags.filter(
 const dynamicMaterialSurfaces = ["story-close", "case-story", "map-node-label",
   "project-picker-header", "project-picker-body", "layout-selection", "story-readout", "story-map-label"];
 const uiSourceFiles = ["index.html", ...runtimeFiles, ...storyFiles].filter(path => /\.(?:js|html)$/.test(path));
+// Inspect the authored copy, including generated CSS text. The sky's standalone
+// drawing glyphs and the bullets at the start of résumé list items are intentional.
+const copyFiles = [
+  ...runtimeFiles, ...storyFiles, ...caseFiles, "js/case-links.json", "styles.css",
+  "index.html", "404.html", "about-map.html", "signature/demo.html", "scripts/build-resume-pdf.py",
+  ...readdirSync(join(projectRoot, "work"), { withFileTypes: true })
+    .filter(entry => entry.isDirectory()).map(entry => "work/" + entry.name + "/index.html"),
+];
+const dotSeparator = /[·•‧∙⋅・●⸱⦁]|&(?:middot|centerdot|bullet|bull|sdot|#(?:0*(?:183|8226|8231|8729|8901)|x0*(?:b7|2022|2027|2219|22c5)));|\\(?:u\{?|x)?0*(?:b7|2022|2027|2219|22c5)\b/iu;
+for (const path of copyFiles) {
+  let source = readProjectFile(path);
+  if (["js/cipher-field.js", "js/signal-scene.js"].includes(path)) source = source.replace(/"[·∙]"/gu, "");
+  if (path === "scripts/build-resume-pdf.py") source = source.replace("•&nbsp;&nbsp;{item}", "{item}");
+  requireContract(!dotSeparator.test(source), "copy-dot-separator",
+    "Use natural punctuation or spacing instead of a centered dot in portfolio copy.", path);
+}
+
 const materialRegistry = uiSourceFiles.flatMap(path => [...readProjectFile(path).matchAll(
   /(?:data-material-surface=["']|\.materialSurface\s*=\s*["'])([^"']+)/g,
 )].map(match => ({path, name:match[1]})));
@@ -684,8 +701,8 @@ requireContract(
   /min-height:\s*var\(--control-target\)/.test(overviewEntryRule)
     && /font-size:\s*var\(--type-body\)/.test(overviewEntryRule)
     && /text-decoration:\s*underline/.test(overviewEntryRule)
-    && indexSource.includes('class="work-overview" data-start-observation>Посмотреть обзор · 3 минуты</button>')
-    && indexSource.includes('class="overview-entry" data-start-map-observation>Посмотреть обзор · 3 минуты</button>'),
+    && indexSource.includes('class="work-overview" data-start-observation>Посмотреть трёхминутный обзор</button>')
+    && indexSource.includes('class="overview-entry" data-start-map-observation>Посмотреть трёхминутный обзор</button>'),
   "overview-entry-geometry",
   "The map and work overview entries use an open body-size text command with a full control target and the visible action and duration as their accessible name.",
 );

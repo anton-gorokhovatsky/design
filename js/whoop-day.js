@@ -63,7 +63,7 @@ function startDay() {
     if (day?.ended) select("date").dateTime = day.ended;
     else select("date").removeAttribute("datetime");
     const dayLabel = day?.ended ? `Данные за ${date.format(new Date(day.ended))}` : "WHOOP пока недоступен";
-    select("status").textContent = day ? (day.stale ? "WHOOP · последние данные" : "WHOOP") : "WHOOP пока недоступен";
+    select("status").textContent = day ? (day.stale ? "Последние данные WHOOP" : "WHOOP") : "WHOOP пока недоступен";
     select("stamp").textContent = dayLabel;
     readout.dataset.unavailable = String(!day);
     if (!day) {

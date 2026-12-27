@@ -190,6 +190,27 @@ try {
       await select(page, "coffee");
       assert.equal(await player.isVisible(), false, "Playback belongs to the selected card.");
       assert.equal(await frame.count(), 0, "Changing cards stops playback.");
+      if (theme === "light" && ["desktop", "mobile"].includes(label)) {
+        const recordings = [];
+        page.on("request", request => {
+          if (request.url().includes("/personal-video/")) recordings.push(request.url());
+        });
+        await select(page, "music");
+        await page.locator("[data-personal-media-poster]").evaluate(image => image.decode());
+        assert.deepEqual(recordings, [], "The music card opens without downloading the recording.");
+        const bounds = await screen.boundingBox();
+        assert.ok(bounds.width > 0 && Math.abs(bounds.width / bounds.height - 29 / 53) < .01);
+        assert.equal(await page.locator("[data-map-link]").getAttribute("href"), "https://www.instagram.com/reel/DhcpXU-Je_I/");
+        assert.equal(await page.locator("[data-personal-media-source]").isVisible(), false);
+        await poster.click();
+        const recording = player.locator("video");
+        await page.waitForFunction(() => document.querySelector("[data-personal-media] video")?.currentTime > 0);
+        assert.ok(await recording.evaluate(v => v.controls && v.playsInline && !v.muted && v.videoHeight > v.videoWidth));
+        const handle = await recording.elementHandle();
+        await select(page, "coffee");
+        assert.ok(await handle.evaluate(v => v.paused && !v.isConnected && !v.hasAttribute("src")));
+        await handle.dispose();
+      }
       if (label === "mobile" && theme === "light") {
         for (const [id, videoId, title, channel] of [
           ["across-the-runiverse", "zNCgPgfxcoM", "Полумарафон в Дубне", "https://www.youtube.com/@Acrosstheruniverse"],
