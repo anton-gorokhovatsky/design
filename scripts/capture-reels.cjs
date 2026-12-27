@@ -814,7 +814,102 @@ const keepOverlaysDismissed = async (page, selectors = [], duration = 7600) => {
   }
 };
 
+// Exercise the live storefront. Warm the two galleries outside the recording
+// so a network delay cannot replace a scene with an empty product photo.
+const prepareDoroninCapture = async page => {
+  const see = selector => page.locator(selector).waitFor({ state: "visible", timeout: 8000 });
+  for (const [id, mode] of [["tee", "sheet"], ["rug", "scene"]]) {
+    await page.locator(`.item[data-id="${id}"]`).click();
+    await page.locator(`[data-screen="${mode}"]`).click();
+    await see(`.detail[data-mode="${mode}"]`);
+    await page.locator(".detail img[src]").evaluateAll(images => Promise.all(images.map(img => img.decode())));
+    await page.locator("a.back").click();
+    await see(".shop.both");
+  }
+  await page.locator(".entry[data-id=tee] .ident").hover();
+  await page.waitForTimeout(1500);
+  // Start with a new history entry, without focus restored to the last item.
+  await page.goto("about:blank");
+  await page.goto(project.url, { waitUntil: "load" });
+  await page.evaluate(() => document.fonts.ready);
+  await page.locator("[data-metrika]").waitFor({ state: "hidden" });
+  await page.mouse.move(1195, 785);
+  await page.locator(".rack img").evaluateAll(images => Promise.all(images.map(img => img.decode())));
+
+  // Headless recordings omit the OS pointer. Trace actual pointer events
+  // so viewers can follow the correspondence between a name and a photo.
+  await page.evaluate(() => {
+    const ns = "http://www.w3.org/2000/svg";
+    const pointer = document.createElementNS(ns, "svg");
+    const arrow = document.createElementNS(ns, "path");
+    arrow.setAttribute("d", "M1 1L1 20L6 15L10 23L14 21L10 13L17 13Z");
+    arrow.setAttribute("stroke", "white");
+    arrow.setAttribute("stroke-width", "1.5");
+    arrow.setAttribute("stroke-linejoin", "round");
+    arrow.setAttribute("fill", "#111");
+    pointer.append(arrow);
+    pointer.setAttribute("aria-hidden", "true");
+    pointer.style.cssText = "position:fixed;left:0;top:0;width:19px;height:25px;z-index:2147483647;pointer-events:none;display:none";
+    document.body.append(pointer);
+    window.addEventListener("pointermove", e => {
+      pointer.style.display = "block";
+      pointer.style.transform = "translate(" + (e.clientX-1) + "px," + (e.clientY-1) + "px)";
+    }, true);
+  });
+};
+
+const runDoroninCapture = async page => {
+  const start = Date.now();
+  const until = ms => page.waitForTimeout(Math.max(0, start + ms - Date.now()));
+  let x = 1195, y = 785;
+  const visit = async (target, time, travel = 420, click = true) => {
+    await until(time - travel);
+    const el = page.locator(target);
+    const box = await el.boundingBox({ timeout: 3000 });
+    if (!box) throw new Error("Missing shop control: " + target);
+    const dx = box.x + box.width / 2 - x, dy = box.y + box.height / 2 - y;
+    for (let t = 0; t < 1;) {
+      t = Math.min(1, Math.max(0, (Date.now() - start - time + travel) / travel));
+      const k = (1 - Math.cos(Math.PI * t)) / 2;
+      await page.mouse.move(x + k * dx, y + k * dy);
+      if (t < 1) await page.waitForTimeout(12);
+    }
+    x += dx;
+    y += dy;
+    if (click) {
+      await until(time + 210);
+      await el.click({ delay: 80, timeout: 2000 });
+    }
+  };
+
+  await visit(".entry:nth-child(2) .ident span:nth-child(2)", 980, 530, false);
+  await visit(".entry:nth-child(3) .ident span:nth-child(2)", 1750, 250, false);
+  await visit(".entry[data-id=tee] .ident span:nth-child(2)", 2410, 240, false);
+  await page.locator(".item[data-id=tee].match").waitFor({ timeout: 1200 });
+  await visit(".density", 4480, 640);
+  await page.locator(".both.scale-1").waitFor({ timeout: 1500 });
+  await until(6260);
+  await page.mouse.click(x, y, { delay: 80 });
+  await page.locator(".both.scale-0").waitFor({ timeout: 1500 });
+  await visit(".theme", 7520, 240);
+  await page.locator("html[data-theme=dark]").waitFor({ timeout: 1500 });
+  await visit(".layout", 9370, 650);
+  await page.locator(".grid .item[data-id=tee]").waitFor({ timeout: 1500 });
+  await visit(".item[data-id=tee] .picture", 10980, 460);
+  await page.locator(".detail[data-id=tee]").waitFor({ timeout: 1500 });
+  await visit("[data-screen=sheet]", 12650);
+  await visit("a.back", 14500, 540);
+  await visit(".item[data-id=rug] .picture", 16150, 520);
+  await visit("[data-screen=scene]", 17950, 440);
+  await visit(".purchase .add", 20250, 620);
+  await page.locator("#basket[open]").waitFor({ timeout: 1500 });
+  await visit("#basket .under[data-close]", 22250, 390);
+  await page.locator("#basket").waitFor({ state: "hidden", timeout: 1500 });
+  await page.mouse.move(-30, -30);
+};
+
 const runCaptureMotion = async (page, id, source) => {
+  if (id === "doronin") return runDoroninCapture(page);
   if (id === "dusty-camp") {
     await runDustyCampCaptureMotion(page, source);
     return;
@@ -975,6 +1070,8 @@ const runCaptureMotion = async (page, id, source) => {
     await page.waitForTimeout(1000);
     await dismissVisibleOverlays(page, project.dismissSelectors);
     await page.keyboard.press("Escape").catch(() => {});
+
+    if (projectId === "doronin") await prepareDoroninCapture(page);
 
     if (projectId === "garage-archives") {
       await prepareArchivesCapture(page);

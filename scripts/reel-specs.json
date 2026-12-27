@@ -614,24 +614,27 @@
     },
     "chapters": [
       {
-        "label": "campaign",
-        "start": 0.1,
-        "duration": 2.3
+        "label": "shirt-and-angles",
+        "start": 11.6,
+        "duration": 3.2
       },
       {
-        "label": "assortment",
-        "start": 2.6,
-        "duration": 4.9
+        "label": "rug-and-basket",
+        "start": 16.7,
+        "duration": 7.2
       }
     ],
-    "posterAt": 1.35,
+    "posterAt": 19.2,
     "duration": {
-      "target": 7.8,
-      "min": 7.5,
-      "max": 8.1
+      "target": 24.2,
+      "min": 24,
+      "max": 24.4
     },
     "capture": {
-      "url": "https://doronin.store/"
+      "url": "https://doronin.store/",
+      "browser": "chromium",
+      "dismissSelectors": ["[data-permit=no]"],
+      "finalHold": 2600
     }
   },
   {

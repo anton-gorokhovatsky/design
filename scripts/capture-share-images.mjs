@@ -77,11 +77,15 @@ try {
       waitUntil: "domcontentloaded",
     });
     await page.evaluate(() => document.fonts?.ready);
+    // The full-size map caption sits behind the open case on point covers.
+    // Each cover already has its own title.
+    await page.addStyleTag({ content: `
+      html[data-capture="og"] .share-heading,
+      html[data-capture="og"] .share-domain { visibility: hidden; }
+    ` });
     if (capture.id === "site") {
       await page.evaluate(() => { document.documentElement.dataset.theme = "dark"; });
       await page.addStyleTag({ content: `
-        html[data-capture="og"] .share-heading,
-        html[data-capture="og"] .share-domain,
         html[data-capture="og"] .whoop-field,
         html[data-capture="og"] .overview-entry { visibility: hidden; }
         html[data-capture="og"] .map-grid { opacity: .5; }
@@ -105,8 +109,6 @@ try {
         await card.querySelector("img").decode();
       }, mapImage);
       await page.addStyleTag({ content: `
-        html[data-capture="og"] .share-heading,
-        html[data-capture="og"] .share-domain { visibility: hidden; }
         .share-cover {
           position: fixed; inset: 0; z-index: 30; width: 1200px; height: 630px;
           margin: 0; overflow: hidden; background: #0b0f12; color: #eeeee6;
