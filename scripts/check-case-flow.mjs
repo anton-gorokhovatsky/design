@@ -409,7 +409,7 @@ for(const engine of [process.argv[2]||'chromium']) {
       if (width === 390) await page.locator('[data-constellation-nav-toggle]').click();
       await page.locator(selector).click();
       await page.waitForSelector('#story-pane[data-ready="true"]');
-      assert.match(await page.locator('#story-pane').innerText(), /Соседство здесь определяется связями/);
+      assert.equal((await page.locator('#story-pane #geography h2').innerText()).replace(/\s+/gu, ' '), 'Что с чем связано');
       assert.equal(await page.locator('#story-pane').evaluate(e => e.scrollWidth > e.clientWidth + 1), false);
       // A temporary settings dialog preserves the visible reader and its URL.
       await page.locator('#story-pane').evaluate(el => el.scrollTop = 480);

@@ -8893,7 +8893,7 @@ html[data-reduce-motion="true"] :is(
 }
 
 /* Only the open professional case changes; the map retains its release layout. */
-.map-surface[data-case-open] :is(.map-axis-label, .map-labels, .map-node-label) {
+.map-surface[data-case-open] :is(.map-axis-label, .map-labels, .map-node-label, [data-map-covered]) {
 visibility: hidden;
 pointer-events: none;
 }
@@ -9335,6 +9335,7 @@ pointer-events: none;
 opacity: .16;
 pointer-events: none;
 }
+.map-surface[data-case-open] .control-console .constellation-nav { visibility: hidden; }
 }
 .map-evidence__copy { margin: 0; }
 .case-figure { margin: var(--space-5) 0 0; white-space: normal; }
@@ -10058,10 +10059,8 @@ left: 0; transform: translate(0, calc(-100% - 44px)); white-space: normal; text-
 .focused-map-open { align-items: center; justify-content: flex-start; gap: 8px; min-height: 48px; padding: 0; color: inherit; background: none; font-size: var(--type-detail); text-align: left; cursor: pointer; }
 .map-surface.has-full-mobile-map .focused-return { position: absolute; z-index: 20; display: flex; align-items: center; gap: 8px; top: calc(var(--focused-author-bottom, 172px) + 4px); left: 20px; min-height: 48px; padding: 0; background: none; font-size: var(--type-detail); }
 .focused-return:focus-visible { outline: 2px solid var(--signal); outline-offset: 4px; }
-.map-surface.has-full-mobile-map.has-point-preview [data-preview-covered] {
-visibility: hidden;
-}
 .point-preview:not([hidden]) {
+--preview-control-inset: calc(var(--window-pad) - 12px);
 position: fixed; z-index: 41; display: block; inset: auto 12px calc(var(--mobile-first-dock-height, 124px) + var(--mobile-console-bottom) + 12px);
 padding: var(--window-pad); max-height: min(calc(var(--pane-vh) * 52), 460px); overflow: auto; overscroll-behavior: contain; border-radius: var(--window-radius); corner-shape: var(--corner-card-shape); clip-path: border-box; color: var(--content-ink);
 }
@@ -10070,7 +10069,7 @@ top: var(--preview-top);
 bottom: auto;
 max-height: min(calc(var(--pane-vh) * 52), 460px, calc(calc(var(--pane-vh) * 100) - var(--preview-top) - var(--mobile-first-dock-height, 124px) - var(--mobile-console-bottom) - 12px));
 }
-.point-preview__close { position: absolute; inset: calc(var(--window-pad) - 12px) calc(var(--window-pad) - 12px) auto auto; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; background: none; color: inherit; }
+.point-preview__close { position: absolute; inset: var(--preview-control-inset) var(--preview-control-inset) auto auto; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; background: none; color: inherit; }
 .point-preview__close svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; }
 .point-preview__head { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); padding-right: 32px; align-items: start; }
 .point-preview.has-image .point-preview__head { display:flex;flex-wrap:wrap; }
@@ -10096,6 +10095,8 @@ max-height: min(calc(var(--pane-vh) * 52), 460px, calc(calc(var(--pane-vh) * 100
 .map-surface.has-full-mobile-map.has-command-focus :is(.site-header,.map-camera,.map-labels) { opacity: 1; filter: none; pointer-events: none; }
 .map-surface.has-command-focus .mobile-landmark:not([data-mobile-hidden],[data-mobile-no-space],.map-anchor-hidden,.map-label-unavailable) { opacity: 1; }
 .map-surface.has-command-focus .whoop-field { opacity: var(--day-enabled); filter: none; }
+.map-surface[data-mobile-preview-ui] [data-map-covered],
+.map-surface[data-mobile-preview-ui] .focused-home .spatial-intro[data-map-covered] { visibility: hidden; }
 }
 
 /* Contribution labels shared by the work list, case and point preview. */
@@ -10392,13 +10393,40 @@ html[data-theme="dark"] .project-atlas-track{stroke:var(--group-light)}
 .project-picker-glass--header{inset:0 0 auto;height:var(--picker-height)}
 .project-picker-glass[hidden]{display:none}
 .point-preview.is-project-picker>.point-preview__description,.point-preview.is-project-picker>.point-preview__actions,.point-preview.is-project-picker>.work-tags{display:none}
-.project-orbit-back{min-height:44px;margin-top:8px;padding:6px 0;border:0;background:none;color:var(--content-muted);font:400 var(--type-utility)/1.4 var(--font-sans);text-align:left;text-decoration:underline;text-underline-offset:3px}
+.point-preview:not([hidden]):has(> .project-orbit-back:not([hidden])) {
+display: grid;
+grid-template-columns: minmax(0, 1fr) auto;
+grid-auto-rows: max-content;
+align-items: center;
+padding-top: var(--preview-control-inset);
+}
+.point-preview:has(> .project-orbit-back:not([hidden])) > * { grid-column: 1 / -1; }
+.point-preview:has(> .project-orbit-back:not([hidden])) > .point-preview__head { padding-right: 0; }
+.point-preview:has(> .project-orbit-back:not([hidden])) > .point-preview__close {
+position: static;
+grid-area: 1 / 2;
+margin-right: calc(var(--preview-control-inset) - var(--window-pad));
+margin-bottom: var(--space-3);
+}
+.point-preview > .project-orbit-back:not([hidden]) {
+grid-area: 1 / 1;
+justify-self: start;
+display: grid;
+place-items: center;
+min-height: 44px;
+margin: 0 0 var(--space-3);
+padding: 0;
+background: none;
+color: var(--content-muted);
+font: 400 var(--type-utility)/1.4 var(--font-sans);
+text-align: center;
+text-decoration: underline;
+text-underline-offset: 3px;
+}
 .point-preview h2{font-size:var(--type-item);line-height:1.2;font-weight:600}
 .point-preview .point-preview__kind{font-size:var(--type-caption);line-height:1.4;color:var(--content-muted)}
 .point-preview .point-preview__description{margin-top:16px;font-size:var(--type-detail);line-height:1.55}
 .point-preview>.work-tags{margin-top:12px;line-height:1.5}
-.point-preview>.project-orbit-back{display:block;margin:0 32px 12px 0;min-height:44px;font-size:var(--type-utility);line-height:1.4;font-weight:400}
-.point-preview>.project-orbit-back[hidden]{display:none}
 .point-preview .point-preview__action{margin-top:0;font-size:var(--type-detail);font-weight:600}
 @container map-viewport (max-width:900px){
 .map-surface.has-practice-orbits .map-node[data-map-id="private-practice"]{width:var(--practice-orbit-size);height:calc(var(--practice-orbit-size)*.72);border-radius:50%}

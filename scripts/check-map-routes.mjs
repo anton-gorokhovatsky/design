@@ -368,7 +368,24 @@ try {
     }
     await practice.tap();
     assert.ok(await page.locator('.project-orbit-picker').isVisible(), 'A tap still opens the project picker');
+    await page.locator('[data-picker-project="doronin"]').tap();
+    const allProjects = page.locator('.project-orbit-back');
+    await allProjects.waitFor();
+    const [back, close] = await Promise.all([allProjects.boundingBox(), page.locator('.point-preview__close').boundingBox()]);
+    assert.ok(back.height >= 44 && close.height >= 44
+      && Math.abs(back.y + back.height / 2 - close.y - close.height / 2) <= 1,
+    'All projects and Close share a row with full-size touch targets');
+    await page.waitForFunction(() => {
+      const intro = document.querySelector('.spatial-intro');
+      const hint = intro.getBoundingClientRect();
+      const preview = document.querySelector('.point-preview').getBoundingClientRect();
+      const overlaps = hint.top < preview.bottom && hint.bottom > preview.top;
+      return (getComputedStyle(intro).visibility === 'hidden') === overlaps;
+    });
+    await allProjects.tap();
+    await page.locator('.project-orbit-picker').waitFor();
     await page.keyboard.press('Escape');
+    await page.locator('.spatial-intro').waitFor();
     await checkCaptions();
     await page.emulateMedia({ reducedMotion: 'reduce' });
     // Media changes and the closing selection can still own transition frames.

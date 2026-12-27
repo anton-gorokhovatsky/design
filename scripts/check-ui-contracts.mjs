@@ -15,7 +15,7 @@ import { mapItems, workItems } from "../js/map-data.js";
 const scriptDirectory = dirname(fileURLToPath(import.meta.url));
 const projectRoot = resolve(scriptDirectory, "..");
 const readCase = (id) => JSON.parse(readFileSync(join(projectRoot, "js/cases", id + ".json"), "utf8"));
-const normalizeCopy = (text) => text.replace(/\s+/gu, " ").trim();
+const normalizeCopy = (text) => text.replace(/\u2011/gu, "-").replace(/\s+/gu, " ").trim();
 const expectedRelationCount = mapItems.reduce((total, item) => total
   + Number(Boolean(item.parent)) + (item.relatedTo?.length || 0), 0);
 const require = createRequire(import.meta.url);

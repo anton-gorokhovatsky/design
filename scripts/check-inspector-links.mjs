@@ -150,6 +150,8 @@ try {
             target: link.target, rel: link.rel, principles: link.hasAttribute("data-open-principles"), inside: link.parentElement === identity,
             surface: link.getAttribute("data-material-surface"), count: document.querySelectorAll("[data-map-link]").length,
             link: box(link), identity: box(identity), description: box(description),
+            title: box(document.querySelector("[data-map-title]")),
+            portrait: Boolean(link.closest(".personal-media-slot + .case-scroll")),
             sources: Array.from(description.querySelectorAll("a"), source => [
               source.textContent.replace(/\s+/gu, " "), source.getAttribute("href"),
             ]),
@@ -197,13 +199,23 @@ try {
             assert.ok(state.rel.includes("noreferrer"), context);
           }
           assert.ok(state.link.top >= state.meta.bottom + (state.expanded ? 3 : 7), context + ": follows metadata");
-          const inset = state.framed ? 0 : 10;
-          assert.ok(state.link.left >= state.identity.left + inset - 1 && state.link.right <= state.identity.right - inset + 1,
-            context + ": action stays on the identity text axis");
-          assert.ok(state.link.bottom <= state.identity.bottom && state.link.height >= 24, context);
+          assert.equal(state.portrait, item.id === "music", context + ": only the vertical video has a caption over the picture");
+          if (state.portrait) {
+            // The caption uses display: contents. Its link follows the text over the video.
+            assert.ok(Math.abs(state.link.left - state.title.left) <= 1
+              && Math.abs(state.link.left - state.description.left) <= 1
+              && state.link.right <= state.inspector.right && state.link.bottom <= state.inspector.bottom
+              && state.link.top >= state.description.bottom + 3 && state.link.height >= 44,
+            context + ": the story link aligns with the caption and fits below it");
+          } else {
+            const inset = state.framed ? 0 : 10;
+            assert.ok(state.link.left >= state.identity.left + inset - 1 && state.link.right <= state.identity.right - inset + 1,
+              context + ": action stays on the identity text axis");
+            assert.ok(state.link.bottom <= state.identity.bottom && state.link.height >= 24, context);
+            assert.ok(state.identity.bottom <= state.description.top + 1, context + ": action precedes story");
+          }
           assert.ok(state.link.top >= 0 && state.link.bottom <= state.viewportHeight,
             context + ": the destination is visible on opening");
-          assert.ok(state.identity.bottom <= state.description.top + 1, context + ": action precedes story");
           assert.equal(state.fill, "rgba(0, 0, 0, 0)", context);
           assert.equal(state.blur, "none", context);
           assert.ok(state.underline.includes("underline"), context);
