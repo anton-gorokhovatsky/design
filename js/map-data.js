@@ -521,6 +521,7 @@ const mapItems = [
     timeYear: 2025,
     timeLabel: "2025—2026",
     href: "https://doronin.store/",
+    descriptionCredit: { label: "магазине Вити Доронина", href: "https://doronin.store/" },
     kindLabel: "ПРОЕКТ / ЧАСТНАЯ ПРАКТИКА",
     previewVideo: "assets/reels/doronin.mp4?v=42aa4f2bf8ca",
     previewOrientation: "landscape",
