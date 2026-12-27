@@ -814,6 +814,21 @@ const keepOverlaysDismissed = async (page, selectors = [], duration = 7600) => {
   }
 };
 
+// In the finished reel the links and the design credit should read as one line.
+const checkDoroninFooter = async page => {
+  const aligned = await page.locator("footer").evaluate(footer => {
+    const credit = footer.querySelector("ag-signature a")?.getBoundingClientRect();
+    const links = [...footer.querySelectorAll("nav a, nav .sign")];
+    if (!credit?.width || credit.bottom > innerHeight + 1 || !links.length) return false;
+    return links.every(link => {
+      const rect = link.getBoundingClientRect();
+      return rect.width && Math.abs(rect.bottom - credit.bottom) <= 1
+        && Math.abs(rect.top - credit.top) <= 1 && rect.right < credit.left;
+    });
+  });
+  if (!aligned) throw new Error("Doronin storefront footer has wrapped or is clipped");
+};
+
 // Exercise the live storefront. Warm the two galleries outside the recording
 // so a network delay cannot replace a scene with an empty product photo.
 const prepareDoroninCapture = async page => {
@@ -835,6 +850,7 @@ const prepareDoroninCapture = async page => {
   await page.locator("[data-metrika]").waitFor({ state: "hidden" });
   await page.mouse.move(1195, 785);
   await page.locator(".rack img").evaluateAll(images => Promise.all(images.map(img => img.decode())));
+  await checkDoroninFooter(page);
 
   // Headless recordings omit the OS pointer. Trace actual pointer events
   // so viewers can follow the correspondence between a name and a photo.
@@ -895,6 +911,7 @@ const runDoroninCapture = async page => {
   await page.locator("html[data-theme=dark]").waitFor({ timeout: 1500 });
   await visit(".layout", 9370, 650);
   await page.locator(".grid .item[data-id=tee]").waitFor({ timeout: 1500 });
+  await checkDoroninFooter(page);
   await visit(".item[data-id=tee] .picture", 10980, 460);
   await page.locator(".detail[data-id=tee]").waitFor({ timeout: 1500 });
   await visit("[data-screen=sheet]", 12650);

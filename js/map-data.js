@@ -18,7 +18,7 @@ const reelChapterSources = new Map([
   ["dd-camp", ["assets/reel-chapters/dusty-camp-01.mp4?v=c3dffee4207d", "assets/reel-chapters/dusty-camp-02.mp4?v=e262ce39755b"]],
   ["eleven", ["assets/reel-chapters/11111-01.mp4?v=21bf16af4559", "assets/reel-chapters/11111-02.mp4?v=0754d810d564"]],
   ["ks-fish", ["assets/reel-chapters/ks-fish-01.mp4?v=ae0a44502dd5", "assets/reel-chapters/ks-fish-02.mp4?v=d3feb8880dd5"]],
-  ["doronin", ["assets/reel-chapters/doronin-01.mp4?v=c254d1a93ef0", "assets/reel-chapters/doronin-02.mp4?v=0a10e84e0a22"]],
+  ["doronin", ["assets/reel-chapters/doronin-01.mp4?v=3255ee0307ed", "assets/reel-chapters/doronin-02.mp4?v=1d36b3cbdba3"]],
   ["krainiuk", ["assets/reel-chapters/krainiuk-01.mp4?v=20aec7f5ae37", "assets/reel-chapters/krainiuk-02.mp4?v=f439074d8206"]],
 ]);
 // reel-chapter-manifest:end
@@ -517,12 +517,12 @@ const mapItems = [
     mapLabel: "«Доронин в деле» — мерч Виктора Доронина",
     title: "Доронин в деле",
     meta: "МЕРЧ ВИКТОРА ДОРОНИНА / ИНТЕРНЕТ-МАГАЗИН",
-    description: "В магазине мерча Виктора Доронина футболку можно повертеть прямо на витрине.",
+    description: "Магазин мерча Виктора Доронина. На одном экране — вся коллекция, от футболки с ковровым узором до самого ковра.",
     timeYear: 2025,
     timeLabel: "2025—2026",
     href: "https://doronin.store/",
     kindLabel: "ПРОЕКТ / ЧАСТНАЯ ПРАКТИКА",
-    previewVideo: "assets/reels/doronin.mp4?v=1c22fb60ad30",
+    previewVideo: "assets/reels/doronin.mp4?v=42aa4f2bf8ca",
     previewOrientation: "landscape",
     previewMeta: "ВИТРИНА, СЪЁМКА И КОРЗИНА / 00:24",
     x: 70,
