@@ -166,13 +166,14 @@ const getConsoleOffset = (module) => ({
 
 const authorCard = document.querySelector('.site-header');
 const authorField = document.querySelector('.whoop-field');
+const stackedStory = matchMedia('(max-width:999px)');
 const syncCompactControlGeometry = () => {
   const close = document.querySelector('#story-pane [data-close-story]');
-  if (pane.width > 900) {
+  if (pane.width > 900 || !stackedStory.matches) {
     close?.style.removeProperty('--control-target');
     document.querySelector('#story-pane')?.style.removeProperty('--story-close-inset');
-    return;
   }
+  if (pane.width > 900) return;
   const toggle = document.querySelector('[data-constellation-nav-toggle]');
   const mark = toggle?.querySelector('.constellation-nav__cluster');
   const map = document.querySelector('.map-surface');
@@ -192,12 +193,12 @@ const syncCompactControlGeometry = () => {
   if (inspectorClose) write(inspector, '--compact-inspector-axis-padding', Math.max(0,
     inspector.getBoundingClientRect().right - icon.left - icon.width / 2 - inspectorClose.getBoundingClientRect().width / 2));
   const story = document.querySelector('#story-pane');
-  if (story && document.body.classList.contains('has-story-pane')) {
+  if (stackedStory.matches && story && document.body.classList.contains('has-story-pane')) {
     const right = story.getBoundingClientRect().left + story.clientLeft + story.clientWidth;
     const centre = icon.left + icon.width / 2;
     close?.style.removeProperty('--control-target');
     const target = Math.max(44, Math.min(close?.getBoundingClientRect().width || button.width, (right - centre) * 2));
-    if (close && innerWidth < 1000) write(close, '--control-target', target);
+    if (close) write(close, '--control-target', target);
     write(story, '--story-close-inset', right - centre - target / 2);
   }
 };

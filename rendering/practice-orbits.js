@@ -1,4 +1,4 @@
-import {pane} from './pane-viewport.js';
+import {pane,watchReading} from './pane-viewport.js';
 import { mapItems } from './map-data.js';
 import { mapButtons, syncMapNodeAvailability, setMapRovingId, syncMapAtmospherePosition } from './map-engine.js';
 import { createSystem, STEP } from './orbit-physics.js';
@@ -91,7 +91,7 @@ function initializePracticeOrbits() {
       layer.append(button);return moon;
     }));
     const preview=doc.querySelector('.point-preview'),picker=doc.createElement('div'),backButton=doc.createElement('button');
-    picker.className='project-orbit-picker';picker.hidden=true;
+    picker.className='project-orbit-picker';picker.hidden=true;picker.tabIndex=-1;
     // Adjacent glass planes share one material; content scrolls behind the header.
     const pickerHead=preview.querySelector('.point-preview__head'),pickerGlass=doc.createElement('div');
     pickerGlass.className='project-picker-glass';pickerGlass.hidden=true;pickerGlass.setAttribute('aria-hidden','true');
@@ -100,7 +100,19 @@ function initializePracticeOrbits() {
     const glassClip=glass=>{const clip=doc.createElement('div');clip.className='project-picker-clip';clip.append(glass);return clip;};
     const headerClip=glassClip(headerGlass);headerClip.classList.add('project-picker-clip--header');
     preview.prepend(glassClip(pickerGlass),headerClip);
-    const sizePickerHead=()=>{if(!picker.hidden){preview.style.setProperty('--picker-head-height',`${pickerHead.getBoundingClientRect().height}px`);preview.style.setProperty('--picker-height',`${preview.clientHeight}px`);}};
+    let pendingTop=null;
+    const sizePickerHead=()=>{
+      if(picker.hidden)return;
+      preview.style.setProperty('--picker-head-height',`${pickerHead.getBoundingClientRect().height}px`);
+      preview.style.setProperty('--picker-height',`${preview.clientHeight}px`);
+      if(pendingTop!=null){
+        picker.scrollTop=pendingTop;
+        if(Math.abs(picker.scrollTop-pendingTop)<1)pendingTop=null;
+      }
+    };
+    for(const type of ['wheel','touchstart','pointerdown','keydown']){
+      preview.addEventListener(type,()=>{pendingTop=null;},{passive:true});
+    }
     const pickerSize=new ResizeObserver(sizePickerHead);pickerSize.observe(pickerHead);pickerSize.observe(preview);
     backButton.type='button';backButton.className='project-orbit-back';backButton.textContent='Все проекты';backButton.hidden=true;
     preview.querySelector('.point-preview__head').before(backButton);
@@ -110,12 +122,14 @@ function initializePracticeOrbits() {
     picker.before(motionStatus);
     node.addEventListener('click',()=>{returnTo=node;});
     backButton.addEventListener('click',()=>history.back());
-    window.addEventListener('popstate',()=>requestAnimationFrame(()=>{
-      const state=history.state;
-      if(picker.hidden||!state?.pickerRow)return;
-      picker.scrollTop=state.pickerTop;
-      picker.querySelector('[data-picker-project="'+CSS.escape(state.pickerRow)+'"]')?.focus({preventScroll:true});
-    }));
+    watchReading(picker,pickerTop=>{
+      if(preview.inert||picker.hidden||pendingTop!=null||pickerTop===(history.state?.pickerTop??0))return;
+      history.replaceState({...history.state,pickerRow:null,pickerTop},'');
+    });
+    watchReading(preview,previewTop=>{
+      if(preview.inert||!picker.hidden||previewTop===(history.state?.previewTop??0))return;
+      history.replaceState({...history.state,previewTop},'');
+    });
     for(const group of groups){
       const section=doc.createElement('section'),heading=doc.createElement('h3');heading.textContent=group.title;
       section.className='project-atlas-group';
@@ -169,9 +183,13 @@ function initializePracticeOrbits() {
           const row=mark.closest('button'),inset=`${n(xAt(ys[index])-mark.getBoundingClientRect().width/2)}px`;
           if(row.style.getPropertyValue('--arc-inset')!==inset)row.style.setProperty('--arc-inset',inset);
         });
-        const start=ys[0]-tail,end=ys.at(-1)+tail,track=section.querySelector('.project-atlas-track');
+        const track=section.querySelector('.project-atlas-track');
         track.setAttribute('viewBox',`0 0 ${box.width} ${box.height}`);
-        track.querySelector('path').setAttribute('d',`M${n(xAt(start))} ${n(start)} A${n(radius)} ${n(radius)} 0 0 0 ${n(xAt(end))} ${n(end)}`);
+        // Draw only between marks so the arc never cuts through a transparent logo.
+        track.querySelector('path').setAttribute('d',ys.slice(1).map((y,i)=>{
+          const start=ys[i]+18,end=y-18;
+          return `M${n(xAt(start))} ${n(start)} A${n(radius)} ${n(radius)} 0 0 0 ${n(xAt(end))} ${n(end)}`;
+        }).join(''));
       }
     };
     const scheduleAtlas=()=>{if(!atlasFrame)atlasFrame=requestAnimationFrame(layoutAtlas);};
@@ -179,10 +197,24 @@ function initializePracticeOrbits() {
     doc.fonts.ready.then(scheduleAtlas);
     const syncPicker=()=>{
       const selected=mobile.matches&&!preview.hidden&&node.getAttribute('aria-expanded')==='true';
+      const entering=selected&&picker.hidden;
+      if(entering)pendingTop=history.state?.pickerTop??null;
       preview.classList.toggle('is-project-picker',selected);picker.hidden=!selected;
       pickerGlass.hidden=headerGlass.hidden=!selected;preview.dataset.materialActive=selected?'none':'always';
       if(selected)sizePickerHead();
       backButton.hidden=!mobile.matches||!history.state?.pickerProject||selected||preview.hidden;
+      if(entering){
+        const {pickerTop=0,pickerRow}=history.state||{};
+        if(!preview.inert&&(pickerRow||pickerTop)){
+          const row=pickerRow&&picker.querySelector('[data-picker-project="'+CSS.escape(pickerRow)+'"]');
+          (row||picker).focus({preventScroll:true});
+        }
+      }
+      if(!preview.hidden){
+        preview.scrollTop=selected?0:history.state?.previewTop||0;
+        if(preview.scrollTop&&!preview.inert&&doc.activeElement===doc.body)
+          preview.querySelector('h2').focus({preventScroll:true});
+      }
       if(selected)scheduleAtlas();
     };
     new MutationObserver(syncPicker).observe(node,{attributes:true,attributeFilter:['aria-expanded']});

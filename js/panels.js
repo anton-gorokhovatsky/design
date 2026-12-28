@@ -1,4 +1,4 @@
-import {pane} from './pane-viewport.js';
+import {pane, watchReading} from './pane-viewport.js';
 import { getCaseSearch, loadCaseContent, loadCaseSearch, normalizeSearch } from "./case-content.js";
 import { isMapPreviewActive, hideMapPreview } from "./map-media.js";
 import {
@@ -299,6 +299,16 @@ const contactConsoleHomes = [".site-header", ".system-dock"].map(selector => {
 });
 let activePanelView = null;
 let lastPanelTrigger = null;
+watchReading(contentPanelBody, scrollTop => {
+  const view = activePanelView;
+  if (!view || location.hash !== '#' + view) return;
+  const saved = history.state?.panelPosition;
+  if (scrollTop === (saved?.view === view ? saved.scrollTop : 0)) return;
+  // Keep the current principle marked even after scrolling away from its row.
+  const pointId = view === "principles" ? principlesList.querySelector("[aria-current]")?.dataset.mapPoint : null;
+  const panelPosition = { view, scrollTop, pointId, reading: true };
+  history.replaceState({ ...history.state, panelPosition }, "");
+});
 const panelViews = {
   work: {
     title: "Работы",
@@ -470,7 +480,13 @@ const openContentPanel = (
     }, "", location.href);
   }
 
+  const pending = new AbortController();
+  for (const type of ["wheel", "pointerdown", "touchstart", "keydown"]) {
+    contentPanel.addEventListener(type, () => pending.abort(), { signal: pending.signal, passive: true });
+  }
   const restorePanelEntry = () => window.requestAnimationFrame(() => {
+    if (pending.signal.aborted) return;
+    pending.abort();
     if (activePanelView !== view) return;
     placeContentFrame();
     contentPanelBody?.scrollTo({ top: position?.scrollTop || 0, behavior: "auto" });
@@ -480,7 +496,8 @@ const openContentPanel = (
     );
     const heading = view === "principles" && document.getElementById("principles-title");
     const launch = position?.overview && view === "work" && workOverview;
-    (sourceRow || launch || heading || panelClose)?.focus({ preventScroll: true });
+    const target = position?.reading ? contentPanelBody : sourceRow || launch || heading || panelClose;
+    target?.focus({ preventScroll: true });
   });
   // Chromium resets fragment-navigation focus after DOMContentLoaded. Initial
   // route focus belongs after that native step; later navigation stays immediate.

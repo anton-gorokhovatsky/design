@@ -10,6 +10,8 @@
 .map-story .reading>p:last-child,.map-story .intro>p:last-child{margin-bottom:0}
 .map-story .chapter>h2{margin-bottom:var(--space-4)}
 .map-story .story-loading{padding-top:var(--space-7)}
+.map-story .story-loading:has(+ #story){position:absolute}
+.map-story .story-loading + #story{visibility:hidden}
 .story-is-moving:not(.story-uses-snapshot) #split-shell{transition:grid-template-columns 420ms var(--ease-out),grid-template-rows 420ms var(--ease-out),padding 420ms var(--ease-out)}
 .story-is-moving #story-pane{transition:none;will-change:opacity}
 .story-is-moving:not(.story-uses-snapshot) #story-pane{height:var(--story-reading-height);width:var(--story-reading-pane-width);align-self:start;justify-self:start}
@@ -49,7 +51,7 @@ html[data-reduce-motion=true] .story-is-moving #split-shell{transition:none}
 .gravity-formula figcaption{margin:0}
 .gravity-formula dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:var(--space-2) var(--space-3);margin:0}
 .gravity-formula dd{margin:0}
-@container story-viewport (max-width:380px){.gravity-formula{grid-template-columns:minmax(0,1fr)}.gravity-formula math{justify-self:start}}
+@container story-viewport (max-width:30rem){.gravity-formula{grid-template-columns:minmax(0,1fr)}.gravity-formula math{justify-self:start}}
 
 /* One shared scale and material keep the reference and the real project comparable. */
 .mass-example{max-width:32rem;margin:0 0 var(--space-6);font-size:var(--type-detail);line-height:var(--leading-body);overflow-wrap:anywhere}

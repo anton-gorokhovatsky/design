@@ -133,7 +133,7 @@ function writePreview(id, replace = false) {
   const previewEntry = !url.searchParams.has('preview') && id;
   if (id) url.searchParams.set('preview', id);
   else url.searchParams.delete('preview');
-  history[replace ? 'replaceState' : 'pushState']({...history.state, previewEntry, pickerProject:null}, '', url);
+  history[replace ? 'replaceState' : 'pushState']({...history.state, previewEntry, pickerProject:null, pickerRow:null, pickerTop:0, previewTop:0}, '', url);
 }
 function previewFromUrl(url) {
   return url.hash === '#principles' ? null : url.searchParams.get('preview');
@@ -284,7 +284,8 @@ function restoreScene(event) {
   const id = previewFromUrl(url);
   // A direct case link needs the complete map as its return destination.
   // Preview links retain the introductory scene and its selected point.
-  if (!event && compact.matches && point && !url.searchParams.has('preview') && url.hash !== '#principles') {
+  if (!event && compact.matches && point && history.state?.cardEntry !== point
+    && !url.searchParams.has('preview') && url.hash !== '#principles') {
     url.searchParams.set('scene', 'map');
     history.replaceState(history.state, '', url);
   }

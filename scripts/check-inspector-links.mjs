@@ -161,6 +161,7 @@ try {
             expanded: inspector.classList.contains('is-case-view'), framed: inspector.classList.contains('has-reading-frame'), viewportHeight: innerHeight,
             related: related.hidden ? null : box(related), meta: box(document.querySelector("[data-map-meta]")),
             fill: style.backgroundColor, blur: style.backdropFilter, underline: style.textDecorationLine,
+            arrow: getComputedStyle(link, "::after").content !== "none",
             overflow: document.documentElement.scrollWidth - innerWidth };
         });
         const context = engine + " " + label + " " + theme + " " + item.id;
@@ -218,7 +219,8 @@ try {
             context + ": the destination is visible on opening");
           assert.equal(state.fill, "rgba(0, 0, 0, 0)", context);
           assert.equal(state.blur, "none", context);
-          assert.ok(state.underline.includes("underline"), context);
+          assert.equal(state.arrow, item.kind !== "practice", context + ": only external destinations have an arrow");
+          assert.equal(state.underline, state.arrow ? "none" : "underline", context + ": one visible link cue");
         }
         if (directory && ["running", "wave", "principle-wings"].includes(item.id)) {
           await page.waitForFunction(() => getComputedStyle(document.querySelector("[data-map-inspector]")).opacity === "1");

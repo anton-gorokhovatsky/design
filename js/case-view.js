@@ -1,4 +1,4 @@
-import {pane} from './pane-viewport.js';
+import {pane, watchReading} from './pane-viewport.js';
 import { hideMapPreview } from "./map-media.js";
 import { mapItems } from "./map-data.js";
 import { mapInspector, observationRoute } from "./map-engine.js";
@@ -327,20 +327,17 @@ function pinReel(item) {
   syncPlayback();
 }
 inlineMedia.addEventListener("change", placeReel);
-function rememberReadingPosition() {
-  if (!caseMode || !contentState.hidden || cancelPositionRestore
-    || new URLSearchParams(location.search).get("point") !== activeId) return;
-  const { scrollTop } = viewport;
-  if (scrollTop < 0 || scrollTop === (history.state?.casePosition?.scrollTop ?? 0)) return;
+watchReading(viewport, scrollTop => {
+  if (!activeId || !contentState.hidden || cancelPositionRestore) return;
+  const params = new URLSearchParams(location.search);
+  if (observationRoute.active ? params.get("route") !== "observation" : params.get("point") !== activeId) return;
+  if (scrollTop === (history.state?.casePosition?.scrollTop ?? 0)) return;
   const casePosition = scrollTop ? { pointId: activeId, scrollTop, focus: "reading" } : null;
   history.replaceState({ ...history.state, casePosition }, "");
-}
-viewport.addEventListener("scrollend", rememberReadingPosition);
-viewport.addEventListener("scroll", () => { if (!viewport.scrollTop) rememberReadingPosition(); });
+});
 window.addEventListener("pagehide", () => {
   wantsPlayback = false;
   video.pause();
-  rememberReadingPosition();
 });
 
 function reflect() {
@@ -428,7 +425,8 @@ function reflect() {
   caseMode = large;
 }
 window.addEventListener("portfolio-url-change", () => {
-  if (window.history.state?.casePosition) {
+  const position = window.history.state?.casePosition;
+  if (position && position.pointId !== new URLSearchParams(location.search).get("point")) {
     window.history.replaceState({ ...history.state, casePosition: null }, "", location.href);
   }
 });

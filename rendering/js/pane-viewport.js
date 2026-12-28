@@ -1,4 +1,22 @@
 const host=document.getElementById('map-pane');
+
+// Each reader owns its snapshot in the current history entry. Avoid replacing
+// history on every animation frame, including on browsers without scrollend.
+export function watchReading(region, save) {
+  let timer;
+  const flush = () => {
+    clearTimeout(timer);
+    if (region.clientHeight && region.scrollTop >= 0) save(region.scrollTop);
+  };
+  region.addEventListener('scrollend', flush);
+  region.addEventListener('scroll', () => {
+    clearTimeout(timer);
+    if (!region.scrollTop) flush();
+    else if (!('onscrollend' in region)) timer = setTimeout(flush, 150);
+  }, { passive: true });
+  // Capture before the media player is taken down and the scroll range shrinks.
+  window.addEventListener('pagehide', flush, true);
+}
 const queries=new Set();
 function evaluate(query){return query.split(/\s+and\s+/).every(part=>{const m=part.match(/\((min|max)-(width|height):\s*([\d.]+)px\)/);return m?(m[1]==='min'?pane[m[2]]>=Number(m[3]):pane[m[2]]<=Number(m[3])):matchMedia(part).matches;});}
 export const pane={

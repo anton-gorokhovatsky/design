@@ -1,4 +1,5 @@
 // explicit analytics consent and delayed counter loading.
+import { watchReading } from "./pane-viewport.js";
 import {
   captureMode,
   reducedMotion,
@@ -124,8 +125,12 @@ const syncSettingsHeading = () => {
 
 const alignSettingsSection = () => {
   if (!settingsPanel?.open || !settingsScrollAnchor) return;
-  const { destination, control } = settingsScrollAnchor;
+  const { destination, control, scrollTop } = settingsScrollAnchor;
   const body = settingsPanel.querySelector(".settings-panel__body");
+  if (scrollTop != null) {
+    body.scrollTop = scrollTop;
+    return;
+  }
   if (body && destination) {
     body.scrollTop += destination.getBoundingClientRect().top - body.getBoundingClientRect().top;
     // If text wraps onto another line, keep the decision and its explanation
@@ -188,6 +193,7 @@ const closeSettingsPanel = ({ restoreFocus = true } = {}) => {
   }
 
   finishDetails.forEach(finish => finish());
+  if (history.state?.settingsPosition) history.replaceState({ ...history.state, settingsPosition: null }, "");
   settingsPanel.removeAttribute("data-entering");
   settingsPanel.close();
   settingsScrollAnchor = null;
@@ -424,6 +430,39 @@ try {
   returnToAnalytics = sessionStorage.getItem("anton-settings-return") === "analytics";
   sessionStorage.removeItem("anton-settings-return");
 } catch {}
+// Store only the scroll position and expanded explanations. The controls and
+// consent still come exclusively from the visitor's actual preferences.
+const settingsBody = settingsPanel?.querySelector(".settings-panel__body");
+if (settingsBody) {
+  const details = [...settingsBody.querySelectorAll("details")];
+  const save = event => {
+    if (!settingsPanel.open) return;
+    const scrollTop = settingsScrollAnchor?.scrollTop ?? settingsBody.scrollTop;
+    const expanded = details.map(item => item.open);
+    const last = history.state?.settingsPosition;
+    // At the top, only a disclosure opened on this visit starts a reading
+    // session. Changing the theme after a previous visit should not reopen it.
+    if (!scrollTop && !last && event?.type !== "toggle") return;
+    if (last?.scrollTop === scrollTop && expanded.every((open, i) => open === last.expanded[i])) return;
+    const settingsPosition = scrollTop > 0 || expanded.includes(true) ? { scrollTop, expanded } : null;
+    if (!settingsPosition && !last) return;
+    history.replaceState({ ...history.state, settingsPosition }, "");
+  };
+  watchReading(settingsBody, save);
+  settingsBody.addEventListener("toggle", save, true);
+  const saved = history.state?.settingsPosition;
+  if (saved && !returnToAnalytics) requestAnimationFrame(() => {
+    if (settingsPanel.open || !history.state?.settingsPosition) return;
+    details.forEach((item, i) => { item.open = saved.expanded[i]; });
+    const screenControls = document.getElementById("screen-controls-trigger");
+    const trigger = document.activeElement !== document.body ? document.activeElement
+      : screenControls?.offsetWidth ? screenControls : document.querySelector("[data-constellation-nav-toggle]");
+    openSettingsPanel({ trigger, focus: false, restore: true });
+    settingsScrollAnchor = saved;
+    alignSettingsSection();
+    settingsBody.focus({ preventScroll: true });
+  });
+}
 if (returnToAnalytics) window.requestAnimationFrame(() => openAnalyticsConsent({ restore: true }));
 
 if (analyticsPreference === "allowed") {

@@ -1,6 +1,6 @@
 import {selectMapItem,mapButtons} from './map-engine.js';
 import {getTabStops} from './preferences.js';
-import {pane} from './pane-viewport.js';
+import {pane,watchReading} from './pane-viewport.js';
 
 const map=document.getElementById('map-pane'),story=document.getElementById('story-pane');
 const bridge=document.getElementById('story-bridge');
@@ -8,7 +8,7 @@ const compact=matchMedia('(max-width:999px)'),reduce=matchMedia('(prefers-reduce
 const menu=map.querySelector('[data-constellation-nav]');
 let focusPlane,restoreStoryPoint;
 let opened=false,opener=null,readingPosition=0,loaded=false,loading,contentLoading,contentReady=false,activeTransition,showRevision=0;
-let readingAnchor=null,readingWidth=0,readingFrame=0,readingMetrics=[];
+let readingAnchor=null,readingWidth=0,readingFrame=0,readingMetrics=[],pendingTop;
 function anchorAt(scroll){
   const top=scroll+24,metric=readingMetrics.find(m=>m.top+m.height>top+1);
   if(metric)readingAnchor={element:metric.element,fraction:Math.max(0,(top-metric.top)/metric.height),gap:Math.max(0,metric.top-top)};
@@ -30,6 +30,27 @@ function restoreReading(){
   rememberReading();
 }
 story.addEventListener('scroll',()=>{if(story.clientWidth===readingWidth)rememberReading();},{passive:true});
+// Keep the explanation and the timeline in the state that produced this page
+// height. The point used for a one-off return from a card stays independent.
+function saveStory(){
+  if(pendingTop!=null||!opened||!loaded||!new URLSearchParams(location.search).has('story'))return;
+  const {scrollTop}=story,more=story.querySelector('.mass-method').open;
+  const layout=story.querySelector('[data-layout]:checked')?.value;
+  const saved=history.state?.storyPosition;
+  if(saved?.scrollTop===scrollTop&&saved.more===more&&saved.layout===layout)return;
+  history.replaceState({...history.state,storyPosition:{scrollTop,more,layout}},'');
+}
+watchReading(story,saveStory);
+// The last illustration can finish sizing after WebKit clamps the scroll offset.
+const articleSize=new ResizeObserver(()=>{
+  if(pendingTop==null)return;
+  story.scrollTop=pendingTop;
+  if(story.scrollTop>=pendingTop-1)pendingTop=null;
+});
+for(const type of ['wheel','touchstart','pointerdown','keydown'])
+  story.addEventListener(type,()=>{pendingTop=null;},{passive:true});
+story.addEventListener('toggle',event=>{if(event.target.matches('.mass-method'))saveStory();},true);
+story.addEventListener('change',event=>{if(event.target.matches('[data-layout]'))saveStory();});
 new ResizeObserver(()=>{if(readingFrame)return;readingFrame=requestAnimationFrame(()=>{readingFrame=0;restoreReading();});}).observe(story);
 function sync(){
   const menuAbove=opened&&compact.matches&&menu.classList.contains('is-open');
@@ -62,7 +83,7 @@ function storyFromAddress(){
 function renderStory(html){
   story.innerHTML='<div class="story-actions"><button type="button" class="ui-close" data-close-story data-material-surface="story-close" data-material-active="always" aria-label="Закрыть рассказ и вернуться к карте"><svg class="ui-close__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 7 17 17M17 7 7 17"/></svg></button></div>'+html;
 }
-let storyStyle, failedModule=false;
+let storyStyle, failedModule=false, entryChapter;
 function loadStoryStyle(){
   if(storyStyle)return storyStyle;
   const link=document.createElement('link');
@@ -99,7 +120,13 @@ async function prepareStory(){
       fetchStoryHtml(),import('../assets/map-story/focus.js').catch(moduleFailed),loadStoryStyle(),
     ]);
     focusPlane=focus.focusPlane;
+    const notice=story.querySelector('.story-loading');
     renderStory(html);
+    // WebKit can keep snapping to a late fragment target on every reflow.
+    // Resolve chapter links here once, before the first layout of the article.
+    entryChapter=location.hash&&story.querySelector('.chapter[id="'+CSS.escape(location.hash.slice(1))+'"]');
+    if(entryChapter)entryChapter.id='chapter-'+entryChapter.id;
+    if(history.state?.storyPosition)story.querySelector('.page').prepend(notice);
     contentReady=true;
   })();
   try{await contentLoading;}finally{contentLoading=null;}
@@ -111,7 +138,14 @@ async function loadStory(transition,content){
     await content;
     await transition;
     ({restoreStoryPoint}=await import('../assets/map-story/story.js').catch(moduleFailed));
+    const notice=story.querySelector('.story-loading');
+    if(notice){
+      await document.fonts.ready;
+      await new Promise(requestAnimationFrame);
+      notice.remove();
+    }
     loaded=true;
+    articleSize.observe(story.querySelector('.page'));
     story.dataset.ready='true';
   })();
   try{await loading;}catch(error){
@@ -166,17 +200,23 @@ function unfold(apply,value){
 }
 async function show(value,{write=true,focus=true,animate=false,returnUrl=null}={}){
   const revision=++showRevision;
+  const saved=value&&!write&&history.state?.storyPosition;
+  if(write&&!value)saveStory();
+  pendingTop=null;
   if(!value&&opened){rememberReading();readingPosition=story.scrollTop;}
   const changed=opened!==value;opened=value;
   const moving=changed&&animate&&!reduce.matches&&document.documentElement.dataset.reduceMotion!=='true';
   activeTransition?.skipTransition();
   const content=value?prepareStory():Promise.resolve();void content.catch(()=>{});
   const apply=()=>{if(revision!==showRevision)return;document.body.classList.toggle('has-story-pane',value);sync();};
-  await content.catch(()=>{});
+  // A returning split view needs its real column width before the panel or
+  // card on the left restores a position. The story can still be loading.
+  const splitReturn=value&&!write&&!compact.matches&&(history.state?.panelPosition||history.state?.casePosition);
+  if(!splitReturn)await content.catch(()=>{});
   if(revision!==showRevision)return;
   let transition;
   if(moving&&contentReady)transition=!compact.matches&&typeof document.startViewTransition==='function'?snapshotUnfold(apply):unfold(apply,value);
-  else{apply();transition=Promise.resolve();}
+  else{apply();if(splitReturn){pane.syncState();pane.refresh();}transition=Promise.resolve();}
   if(write&&changed){
     const url=new URL(returnUrl||location.href);
     if(value)url.searchParams.set('story','1');else url.searchParams.delete('story');
@@ -189,8 +229,17 @@ async function show(value,{write=true,focus=true,animate=false,returnUrl=null}={
     window.dispatchEvent(new CustomEvent('reading-surface-change'));
     try{await loadStory(transition,content);}catch{if(opened&&focus)story.focus({preventScroll:true});return;}
     if(!opened||revision!==showRevision)return;
-    story.scrollTop=readingPosition;
-    if(!readingPosition&&location.hash){const chapter=story.querySelector('[id="'+CSS.escape(location.hash.slice(1))+'"]');chapter?.scrollIntoView({block:'start'});}
+    if(saved){
+      story.querySelector('.mass-method').open=saved.more;
+      if(saved.layout&&saved.layout!==story.querySelector('[data-layout]:checked')?.value)
+        restoreStoryPoint('time','',saved.layout);
+    }
+    story.scrollTop=saved?saved.scrollTop:readingPosition;
+    if(saved&&saved.scrollTop>story.scrollTop+1)pendingTop=saved.scrollTop;
+    if(!saved&&!readingPosition&&location.hash){
+      const chapter=entryChapter||story.querySelector('[id="'+CSS.escape(location.hash.slice(1))+'"]');
+      chapter?.scrollIntoView({block:'start'});
+    }
     await transition;
     if(opened&&revision===showRevision){restoreReading();if(focus)(readingPosition?story:story.querySelector('h1')).focus({preventScroll:true});}
   }else if(focus&&changed){
@@ -239,6 +288,7 @@ document.addEventListener('click',event=>{
   const url=new URL(link.href),point=url.searchParams.get('point');
   if(point&&url.origin===location.origin){
     event.preventDefault();
+    saveStory();
     const layout=story.querySelector('[data-layout]:checked')?.value;
     history.replaceState({...history.state,storyTop:story.scrollTop,storySource:link.closest('[data-scene]')?.dataset.scene,storyPoint:point,layout},'');
     if(compact.matches)void show(false,{write:false,focus:false});
@@ -290,7 +340,9 @@ if(retryOpening){
   const {retryMapStory,...state}=history.state;
   history.replaceState(state,'');
 }
-void show(retryOpening||storyFromAddress(),{write:false,focus:retryOpening});
+const resumeStory=history.state?.storyPosition&&!document.body.matches('.has-content-panel,.has-settings-panel')
+  &&!map.querySelector('.map-inspector.is-open');
+void show(retryOpening||storyFromAddress(),{write:false,focus:retryOpening||resumeStory});
 
 
 // Keep the shared glass in its top layer without moving

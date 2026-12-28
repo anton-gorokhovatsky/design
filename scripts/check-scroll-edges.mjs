@@ -315,6 +315,77 @@ try {
       report.push(result); console.log(result.status, engine, profile, name, result.error || '');
     };
     try {
+      await check('reading-return', async result => {
+        await goto(page, '/');
+        await declineAnalyticsNotice(page);
+        const story = '#story-pane', panel = '#content-panel-body', card = '.case-scroll';
+        const settings = '.settings-panel__body', picker = '.project-orbit-picker';
+        const ready = async selectors => {
+          if (selectors.includes(story)) await page.locator('#story-pane[data-ready=true]').waitFor();
+          if (selectors.includes(card)) await readyCase(page);
+          await page.evaluate(() => document.fonts.ready);
+          await waitForSurfaceRest(page, selectors);
+          if (selectors.includes(story)) {
+            const readable = await page.locator('#story-pane .intro').evaluate(el =>
+              el.clientWidth >= Math.min(300, el.closest('#story-pane').clientWidth * .4));
+            assert.ok(readable, 'The map menu must not squeeze the story into a narrow strip');
+          }
+        };
+        const resume = async (path, selectors, prepare) => {
+          await goto(page, path);
+          if (prepare) await prepare();
+          await ready(selectors);
+          const positions = () => page.evaluate(list => list.map(s => document.querySelector(s).scrollTop), selectors);
+          // Expanding a disclosure can itself scroll its answer into view.
+          if (!prepare) assert.ok((await positions()).every(y => y === 0), path + ' starts at the beginning');
+          await page.evaluate(list => {
+            for (const selector of list) {
+              const el = document.querySelector(selector);
+              el.scrollTop = (el.scrollHeight - el.clientHeight) * .8;
+            }
+          }, selectors);
+          await settle(page);
+          const before = await positions();
+          await page.reload({ waitUntil: 'domcontentloaded' });
+          await ready(selectors);
+          const after = await positions();
+          result[path] = { before, after };
+          for (const [i, name] of selectors.entries()) {
+            assert.ok(Math.abs(before[i] - after[i]) < 2, path + ' restores ' + name + ': ' + before[i] + ' -> ' + after[i]);
+          }
+        };
+        for (const section of ['approach', 'contact', 'work', 'principles']) {
+          await resume('/#' + section, [panel]);
+        }
+        await resume('/?point=principle-data-intuition', [card]);
+        await resume('/?point=youtube', [card]);
+        await resume(mobile ? '/?story=1' : '/?story=1#work', mobile ? [story] : [story, panel], async () => {
+          await page.locator('#story-pane[data-ready=true]').waitFor();
+          await page.locator('.mass-method').evaluate(el => { el.open = true; });
+        });
+        assert.ok(await page.locator('.mass-method').evaluate(el => el.open), 'The restored explanation stays expanded');
+        await goto(page, '/?story=1#time');
+        await ready([story]);
+        assert.ok(await page.locator(story).evaluate(el => el.scrollTop > 0), 'A chapter link starts at its heading');
+        await page.locator(story).evaluate(el => { el.scrollTop = 0; });
+        await settle(page);
+        await page.reload({ waitUntil: 'domcontentloaded' });
+        await ready([story]);
+        assert.equal(await page.locator(story).evaluate(el => el.scrollTop), 0, 'An explicit return to the top overrides the chapter');
+        if (mobile) await resume('/?preview=private-practice', [picker]);
+        await resume('/', [settings], async () => {
+          if (mobile) await page.locator('[data-constellation-nav-toggle]').click();
+          await page.locator(mobile ? '[data-nav-utility][data-open-settings]' : '#screen-controls-trigger').click();
+          await page.locator('[data-whoop-details] summary').click();
+          await page.locator('.settings-panel__analytics summary').click();
+          await waitForScrollRest(page, settings);
+        });
+        assert.equal(await page.locator('#settings-panel details[open]').count(), 2);
+        await page.locator('[data-close-settings]').click();
+        await page.reload({ waitUntil: 'load' });
+        await settle(page);
+        assert.equal(await page.locator('[data-settings-panel][open]').count(), 0, 'Close dismisses the saved explanation');
+      });
       await check('story', async result => {
         await goto(page, '/?story=1#map');
         await page.waitForSelector('#story-pane[data-ready="true"]');

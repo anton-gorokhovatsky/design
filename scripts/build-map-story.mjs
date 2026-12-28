@@ -1,13 +1,21 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { minify } from 'terser';
 
-for (const file of ['map-story', 'map-media', 'whoop-aura', 'signal-scene', 'celestial-bodies', 'practice-orbits']) {
+for (const file of ['map-story', 'map-media', 'whoop-aura', 'signal-scene', 'celestial-bodies', 'practice-orbits', 'pane-viewport', 'analytics']) {
   const folder = ['celestial-bodies', 'practice-orbits'].includes(file) ? '../rendering/' : '../rendering/js/';
   const source = new URL(folder + file + '.js', import.meta.url);
   const output = new URL('../js/' + file + '.js', import.meta.url);
-  const mangle = file === 'signal-scene' ? { reserved: ['signalContext', 'signalFont', 'fontSize'] } : true;
-  const { code } = await minify(await readFile(source, 'utf8'), { module: true, mangle });
-  const compiled = code + '\n';
+  const options = { module: true };
+  if (file === 'signal-scene') options.mangle = { reserved: ['signalContext', 'signalFont', 'fontSize'] };
+  if (file === 'analytics') {
+    // Keep the explicit consent check readable and covered by the static audit.
+    options.compress = { defaults: false, arrows: true, booleans: true, conditionals: true, join_vars: true, sequences: true };
+    options.mangle = { reserved: ['analyticsPreference', 'loadYandexAnalytics'] };
+  }
+  const { code } = await minify(await readFile(source, 'utf8'), options);
+  const compiled = (file === 'analytics'
+    ? code.replaceAll('analyticsPreference==="allowed"', 'analyticsPreference === "allowed"')
+    : code) + '\n';
 
   if (process.argv.includes('--check')) {
     if (await readFile(output, 'utf8') !== compiled) {
