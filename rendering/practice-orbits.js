@@ -72,7 +72,7 @@ function initializePracticeOrbits() {
     };
     let last=0,raf=0,active=null,returnTo=null,hadDetail=false;
     const showTooltip=moon=>{
-      if(mobile.matches)return;
+      if(!enabled || mobile.matches)return;
       active=moon;tooltip.textContent=moon.item.label;tooltip.hidden=false;
     };
     const moons=groups.flatMap(orbit=>orbit.projects.map((item,index)=>{

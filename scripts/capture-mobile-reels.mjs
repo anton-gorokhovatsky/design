@@ -191,13 +191,14 @@ async function capture(id, browser) {
       await wait(710);
     }
     const frames = [];
+    let skipped = 0;
     session.on("Page.screencastFrame", ({ sessionId, data, metadata }) => {
       session.send("Page.screencastFrameAck", {
         sessionId
       }).catch(() => {});
       frames.push({
         data: Buffer.from(data, "base64"),
-        t: metadata.timestamp
+        t: metadata.timestamp - skipped
       });
     });
     await session.send("Page.startScreencast", {
@@ -209,8 +210,21 @@ async function capture(id, browser) {
     });
     await wait(180);
     const start = Date.now() / 1000;
+    // Keep the native timing within each shot. A cut skips only the setup
+    // of the next shot, including navigation, image decoding and settling.
+    const cut = async prepare => {
+      const out = Date.now() / 1000;
+      const first = frames.length;
+      await prepare();
+      await p.evaluate(() => document.fonts.ready);
+      await wait(100);
+      assert(frames.length > first, "Missing frame for the next shot");
+      const last = frames.at(-1);
+      frames.splice(first, frames.length - first, { data: last.data, t: out - skipped });
+      skipped += Date.now() / 1000 - out;
+    };
     const mark = async name => {
-      console.log(id, name, (Date.now() / 1000 - start).toFixed(2), p.url().slice(origin.length));
+      console.log(id, name, (Date.now() / 1000 - start - skipped).toFixed(2), p.url().slice(origin.length));
       await p.screenshot({
         path: dir + "/" + id + "-" + name + ".png",
         scale: "css"
@@ -218,7 +232,7 @@ async function capture(id, browser) {
     };
     await mark("home");
     if (recordMobile[id]) {
-      await recordMobile[id]({ ...controls, mark });
+      await recordMobile[id]({ ...controls, mark, cut });
       await mark("end");
     } else if (id === "doronin") {
       const tee = ".item[data-id=tee] .picture", rug = ".item[data-id=rug] .picture";
@@ -230,7 +244,13 @@ async function capture(id, browser) {
       await tap(tee, 1180);
       await mark("angle");
       assert.equal(new URL(p.url()).searchParams.get("photo"), "5");
-      await tap("[data-screen=sheet]", 1230);
+      await cut(async () => {
+        await tap("[data-screen=sheet]", 360);
+        await p.evaluate(() => Promise.all([...document.images]
+          .filter(img => img.getClientRects().length && img.getBoundingClientRect().top < innerHeight)
+          .map(img => img.decode())));
+      });
+      await wait(1280);
       await mark("sheet");
       await tap("a.back", 750);
       await tap(".theme", 1200);
@@ -277,7 +297,7 @@ async function capture(id, browser) {
       await wait(2230);
       await mark("card2");
     }
-    const end = Date.now() / 1000;
+    const end = Date.now() / 1000 - skipped;
     await session.send("Page.stopScreencast");
     assert(frames.length > 45 && frames[0].t <= start + .1, "Missing initial frames");
     await encode(spec.master.slice(0, -4), frames, start, end);

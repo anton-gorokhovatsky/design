@@ -1,13 +1,14 @@
 // Position the real site before recording. Use actual taps and drags for the tour.
 export const prepareMobile = {
-  "dd-camp": async ({at, wait}) => {
-    await at(1080);
-    await wait(1080);
+  "dd-camp": async ({q}) => {
+    await q("#dd-cover-video").evaluate(v => {
+      v.pause();
+      v.currentTime = 0.1;
+    });
   },
-  "garage-courses": async ({at, wait, tap}) => {
-    await at(1080);
-    await wait(1280);
-    await tap([ 112, 542 ], 2230);
+  "garage-courses": async ({at, wait}) => {
+    await at('a[href$="/soviet-architecture-course"]', 35);
+    await wait(1600);
   },
   collection: async ({at, wait}) => {
     await at(1680);
@@ -21,8 +22,11 @@ export const prepareMobile = {
     await at(0);
     await wait(440);
   },
-  "garage-site": async ({tap, wait}) => {
-    await tap("[aria-label=\"Открыть меню\"]", 930);
+  "garage-site": async ({p, tap, wait}) => {
+    await tap('[aria-label="Открыть меню"]', 830);
+    await tap(p.getByRole("link", { name: "События", exact: true }).filter({ visible: true }).last(), 370);
+    await p.waitForURL("**/calendar", { timeout: 9500 });
+    await wait(2120);
   },
   narkomfin: async ({tap, wait, p, q}) => {
     await wait(900);
@@ -32,7 +36,7 @@ export const prepareMobile = {
     await tap([ 380, 28 ], 1550);
   },
   eleven: async ({at, q, tap, p, wait}) => {
-    await at("[data-film-play]", 498);
+    await at("[data-film-play]", 491);
     await wait(510);
     await tap("[data-film-play]", 410);
     await p.waitForFunction(() => document.querySelector("[data-film-video]").currentTime > 7.5, undefined, {
@@ -43,10 +47,9 @@ export const prepareMobile = {
   "ks-fish": async ({wait}) => {
     await wait(540);
   },
-  "hotline-camp": async ({tap, at, wait}) => {
+  "hotline-camp": async ({at, wait}) => {
     await at(718);
-    await wait(660);
-    await tap("#menu-toggle", 800);
+    await wait(920);
   },
   dusty: async ({at, wait}) => {
     await at(1811);
@@ -69,95 +72,314 @@ export const prepareMobile = {
       state: "visible",
       timeout: 8500
     });
-    await wait(910);
+    await p.goto(new URL("/ru/catalogue/collection/vladislav-mamyshev-monroe-s-things", p.url()).href, { waitUntil: "domcontentloaded", timeout: 15e3 });
+    await p.locator("a[href$='/document/D8312']").waitFor({ timeout: 9e3 });
+    await p.locator("img").first().evaluate(img => img.decode());
+    await wait(680);
   },
-  herman: async ({p, tap, wait}) => {
-    await p.emulateMedia({
-      reducedMotion: "reduce"
-    });
+  herman: async ({q, p, tap, wait}) => {
     if (await p.locator("[data-analytics-choice=\"denied\"]").first().isVisible()) await tap("[data-analytics-choice=\"denied\"]", 1e3);
-    await tap("[data-panel=\"media\"]", 1500);
+    await q(".multitool__menu-toggle").tap();
+    await wait(830);
+    await q(".stage-video--mobile").evaluate(v => {
+      v.pause();
+      v.currentTime = 1.8;
+    });
   }
 };
 
 export const recordMobile = {
-  shirokostup: async ({tap, drag, wait, mark}) => {
-    await wait(1300);
-    await tap(".index-button", 1560);
-    await mark("index");
-    await tap([ 150, 218 ], 1840);
-    await mark("work");
-    await drag(304, 567, 0, -253, 850);
-    await wait(1550);
+  shirokostup: async ({q, at, scroll, drag, wait, mark, cut}) => {
+    const show = async (target, inset, name, hold) => {
+      await cut(async () => {
+        await at(target, inset);
+        await wait(980);
+      });
+      await mark(name);
+      await wait(hold);
+    };
+    const reveal = async (selector, inset) => {
+      const top = await q(selector).evaluate(el => el.getBoundingClientRect().top + scrollY);
+      await scroll(top - inset, 1040);
+      await wait(510);
+    };
+    await wait(2300);
+    await show(".project--women h3", 60, "women", 2130);
+    await reveal(".project--women .project__visual", 76);
+    await drag(340, 221, -246, 0, 670);
+    await wait(830);
+    await mark("film");
+    await wait(1780);
+    await show(".project--archive h3", 51, "apatity", 2420);
+    await reveal(".project--archive .project__visual", 75);
+    await drag(346, 218, -256, 0, 680);
+    await wait(870);
+    await mark("poster");
+    await wait(1700);
+    await show(".project--forum h3", 59, "oslo", 2510);
+    await show("#about-title", 78, "about", 2450);
+    await show("#texts-title", 83, "essay", 2780);
+    await show("#contact", 0, "contact", 2520);
   },
-  tarski: async ({tap, wait, mark}) => {
-    await wait(1260);
-    await tap(".mobile-menu-toggle", 1290);
-    await tap(".mobile-menu-drawer__link[href=\"#artists\"]", 1730);
+  tarski: async ({tap, wait, mark, cut, q, p, drag}) => {
+    await wait(2140);
+    await cut(async () => {
+      await tap(".mobile-menu-toggle", 780);
+      await tap('.mobile-menu-drawer__link[href="#artists"]', 1820);
+    });
     await mark("artists");
-    await tap(".artist-index__link[href=\"#artist-anastasia-dahl\"]", 2890);
+    await wait(1840);
+    await cut(() => tap('.artist-index__link[href="#artist-anastasia-dahl"]', 1120));
     await mark("dossier");
+    await wait(2490);
+    await cut(async () => {
+      await q("[data-artist-dossier-name]").evaluate(el => {
+        el.scrollIntoView({ block: "start", behavior: "instant" });
+        el.closest(".artist-dossier__panel").scrollBy({ top: -54, behavior: "instant" });
+      });
+      await p.waitForFunction(() => document.querySelector(".artist-dossier__gallery-image")?.naturalWidth > 0);
+      await wait(680);
+    });
+    await mark("bio");
+    await wait(1670);
+    await drag(297, 537, 0, -376, 1460);
+    await wait(720);
+    await mark("work");
+    await wait(1510);
+    await tap(".artist-dossier__gallery-open", 2850);
+    await mark("performance");
   },
-  "ks-fish": async ({tap, scroll, wait, mark}) => {
-    await wait(1300);
-    await scroll(300, 1060);
-    await wait(620);
-    await tap(".afisha__change", 1310);
+  "ks-fish": async ({q, tap, scroll, at, wait, mark, cut}) => {
+    const fish = "pacific-salted-herring";
+    const entry = "#journal-entry-715";
+    const product = "#product-" + fish;
+    await wait(1760);
+    await scroll(317, 1100);
+    await wait(780);
+    for (let i = 0; i < 5 && !(await q(".afisha__frame").getAttribute("href")).includes(fish); i++) {
+      await tap(".afisha__change", 1350);
+    }
     await mark("fish");
-    await tap(".afisha__change", 1390);
-    await tap(".afisha__frame", 2370);
+    await wait(780);
+    await cut(async () => {
+      await tap(".afisha__frame", 580);
+      await q(entry + " img").evaluate(img => img.decode());
+      await at(product, 145);
+      await wait(540);
+    });
     await mark("catalog");
-    await wait(300);
+    await wait(2300);
+    await cut(async () => {
+      await tap(entry + " a", 600);
+      await q("article.ship-log-entry img").evaluate(img => img.decode());
+      await at("article.ship-log-entry", 1);
+      await wait(570);
+    });
+    await mark("journal");
+    await wait(2000);
+    await scroll(406, 1210);
+    await wait(3900);
+    await mark("advice");
+    const offer = '.meal-product a[href*="' + fish + '"]';
+    await cut(async () => {
+      await at("#journal-current-title", 18);
+      await wait(480);
+    });
+    await mark("offers");
+    await wait(1900);
+    await cut(async () => {
+      await tap(offer, 480);
+      await q(product + " .catalog-product-add").tap();
+      await q(".catalog-order-shortcut").tap();
+      await wait(1000);
+      await at("#catalog-order-title", 70);
+      await q(".catalog-order-quantity input").fill("0,5");
+      await tap("#catalog-order-title", 550);
+    });
+    await mark("order");
+    await wait(2800);
   },
-  "dd-camp": async ({tap, wait, mark, p}) => {
+  "dd-camp": async ({tap, wait, mark, p, q, cut, at, scroll}) => {
     const next = p.locator("[aria-controls=\"carousel_1016322141\"][aria-label=\"Следующая фотография\"]").first();
-    await wait(1430);
-    for (let n = 2; n < 5; n++) {
-      await tap(next, 1710);
+    await q("#dd-cover-video").evaluate(v => v.play());
+    await wait(1810);
+    await cut(async () => {
+      await at(1080);
+      await wait(1250);
+    });
+    await mark("group");
+    await wait(1650);
+    for (let n = 2; n < 4; n++) {
+      await tap(next, 1770);
       await mark("photo" + n);
     }
-    await wait(540);
-  },
-  "hotline-camp": async ({tap, wait, scroll, mark}) => {
-    await wait(1410);
-    await tap("#menu-toggle", 1620);
-    await mark("program");
-    await scroll(1550, 2010);
-    await wait(1120);
-    await scroll(2150, 1620);
-    await wait(1270);
-  },
-  eleven: async ({tap, wait, mark, q}) => {
-    await wait(1030);
-    await tap("[data-film-play]", 5080);
-    await mark("ride");
-    await tap("[data-film-play]", 1170);
-    if (!await q("[data-film-video]").evaluate(v => v.readyState >= 2 && v.currentTime > 11)) throw Error("Missing local film");
-  },
-  herman: async ({tap, wait, mark}) => {
-    await wait(1580);
-    await tap("[data-logo-view=\"list\"]:visible", 1890);
-    await mark("list");
-    await tap("[data-logo-view=\"grid\"]:visible", 1840);
-    await mark("grid");
-  },
-  "garage-site": async ({tap, drag, wait, mark}) => {
-    await wait(1410);
-    await tap([ 109, 201 ], 2100);
-    await mark("calendar");
-    await tap([ 346, 278 ], 1880);
-    await mark("dates");
-    await tap([ 344, 280 ], 750);
-    await drag(223, 558, 0, -328, 840);
-    await wait(1600);
-  },
-  "garage-courses": async ({tap, wait, mark, scroll}) => {
-    await wait(1710);
-    await scroll(290, 1260);
-    await wait(1080);
-    await tap([ 311, 29 ], 2380);
+    await cut(async () => {
+      await at("#dd-heading-programme", 69);
+      await wait(860);
+    });
     await mark("programme");
-    await tap([ 389, 29 ], 1390);
+    await wait(2150);
+    const day = await q("#dd-day-12").evaluate(el => el.getBoundingClientRect().top + scrollY);
+    await scroll(day - 73, 1420);
+    await wait(2550);
+  },
+  "hotline-camp": async ({wait, scroll, mark, cut, at, q}) => {
+    await wait(2420);
+    await cut(async () => {
+      await at(".program-notes", 71);
+      await wait(670);
+    });
+    await mark("training");
+    await wait(2790);
+    await scroll(2150, 1920);
+    await wait(2100);
+    await mark("race");
+    // The coaches race too. Follow Maksim from the pool to the finish.
+    for (const [name, selector, offset, hold] of [
+      ["coaches", "#trainers-title", 94, 2900],
+      ["pool", "#maksim-triathlon-title", 77, 2550],
+      ["maksim", ".coach-story-maksim h3", 149, 2690],
+    ]) {
+      await cut(async () => {
+        await at(selector, offset);
+        if (name === "maksim") await q(".coach-story-maksim .coach-finish img").evaluate(img => img.decode());
+        if (name === "pool") await q(".coach-story-maksim .coach-motion img").evaluate(img => img.decode());
+        await wait(1130);
+      });
+      await mark(name);
+      await wait(hold);
+    }
+  },
+  eleven: async ({tap, wait, mark, q, cut}) => {
+    await wait(1200);
+    await tap("[data-film-play]", 4140);
+    await mark("ride");
+    await cut(async () => {
+      const bar = await q("[data-film-range]").boundingBox();
+      await tap([bar.x + bar.width * .515, bar.y + bar.height / 2], 550);
+      await tap("[data-film-play]", 180);
+    });
+    await wait(1370);
+    await mark("night");
+    await wait(3850);
+    if (!await q("[data-film-video]").evaluate(v => v.readyState >= 2 && v.currentTime > 62 && !v.paused)) throw Error("Missing local film");
+  },
+  herman: async ({p, q, at, scroll, tap, wait, mark, cut}) => {
+    const film = q(".stage-video--mobile");
+    const panel = async (hash, selector) => {
+      await cut(async () => {
+        await p.emulateMedia({ reducedMotion: "reduce" });
+        await p.evaluate(hash => { location.hash = hash; }, hash);
+        await q(selector).waitFor({ state: "visible" });
+        await wait(650);
+        await at(selector, 12);
+        await wait(380);
+      });
+      await mark(hash.split("/")[0]);
+    };
+    await film.evaluate(v => v.play());
+    await wait(1680);
+    await cut(async () => {
+      await film.evaluate(v => { v.currentTime = 12.35; });
+      await wait(160);
+    });
+    await wait(1740);
+    await film.evaluate(v => v.pause());
+    await panel("profile", "#profile-panel");
+    await wait(3280);
+    await panel("archive", "#gallery-panel");
+    await wait(2020);
+    await panel("music/vol-2", "#music-vol-2");
+    await wait(2760);
+    await panel("profile", "#profile-panel");
+    await scroll(await p.evaluate(() => document.documentElement.scrollHeight - innerHeight), 1220);
+    await mark("facts");
+    await wait(2180);
+    await tap('#profile-panel a[href="#expertise"]', 3300);
+    await q("#practice-panel .text-block__booking").waitFor();
+  },
+  "garage-site": async ({p, tap, wait, mark, scroll, cut, at}) => {
+    const tour = 'a[href$="/manifesto-for-a-new-life-the-narkomfin-building"]';
+    await wait(1700);
+    await tap(p.getByRole("button", { name: "Выбрать дату" }), 700);
+    await scroll(267, 820);
+    await wait(560);
+    await tap('.DayPicker-Day[aria-label*="29 дек 2026"]', 970);
+    await mark("date");
+    await tap(p.getByRole("button", { name: "Применить" }), 0);
+    await cut(async () => {
+      await p.waitForURL("**/calendar?from=2026-12-29&to=2026-12-29", { timeout: 9500 });
+      await wait(1360);
+      await at(0);
+      await wait(420);
+    });
+    await mark("result");
+    await wait(1450);
+    await scroll(319, 1110);
+    await wait(1940);
+    await mark("ticket");
+    await tap(tour, 0);
+    await cut(async () => {
+      await p.waitForURL("**/event/manifesto-for-a-new-life-the-narkomfin-building", { timeout: 9500 });
+      await at(0);
+      await wait(1880);
+    });
+    await mark("tour");
+    await wait(1640);
+    await scroll(583, 1830);
+    await wait(2260);
+    await mark("building");
+    await cut(async () => {
+      await at(1786);
+      await wait(600);
+    });
+    await wait(3110);
+  },
+  "garage-courses": async ({p, tap, wait, mark, at, cut, drag}) => {
+    const cards = 'a[href$="/communes-for-the-elite"]';
+    const course = "/learn/online-courses/soviet-architecture-course";
+    await wait(2640);
+    await tap(p.locator('a[href="' + course + '"]').last(), 0);
+    await cut(async () => {
+      await p.waitForURL("**" + course, { timeout: 9500 });
+      await at(cards, 110);
+      await wait(1820);
+      await at(301);
+      await wait(1070);
+    });
+    await wait(940);
+    await tap('nav[aria-label="Разделы страницы"] button', 1390);
+    await mark("contents");
+    await tap('a[href="#communes-for-the-elite"]', 0);
+    await cut(async () => {
+      await wait(1300);
+    });
+    await mark("lecture");
+    await wait(3080);
+    const top = await p.locator(cards).first().evaluate(a => a.getBoundingClientRect().top + scrollY);
+    await cut(async () => {
+      await at(top - 697);
+      await wait(600);
+    });
+    await mark("audio");
+    await wait(1930);
+    await cut(async () => {
+      await at(cards, 110);
+      await wait(610);
+    });
+    await mark("photos");
+    await wait(1950);
+    await tap(p.locator(cards).last(), 0);
+    await cut(async () => {
+      await p.waitForURL("**/communes-for-the-elite", { timeout: 9600 });
+      await p.locator(".swiper-slide-active").first().waitFor();
+      await at(".swiper-slide-active", 119);
+      await wait(1800);
+    });
+    await mark("narkomfin");
+    await wait(2570);
+    await drag(353, 262, -275, 0, 675);
+    await wait(3110);
   },
   collection: async ({tap, wait, mark, scroll}) => {
     await wait(1460);
@@ -181,8 +403,8 @@ export const recordMobile = {
     await wait(2970);
     await mark("night");
   },
-  "garage-endowment": async ({scroll, wait, drag, mark}) => {
-    await wait(1430);
+  "garage-endowment": async ({p, tap, at, scroll, wait, drag, mark, cut}) => {
+    await wait(1810);
     await scroll(1044, 2200);
     await wait(1370);
     await mark("first");
@@ -190,15 +412,35 @@ export const recordMobile = {
     await wait(1460);
     await mark("second");
     await drag(305, 348, -269, 0, 680);
-    await wait(1210);
+    await wait(1670);
+    await mark("collection");
+    await tap('a[href$="#target-capital-3"]', 0);
+    await cut(async () => {
+      await p.waitForURL("**/about#target-capital-3", { timeout: 9500 });
+      await wait(1600);
+      await at("#target-capital-3", -34);
+      await wait(850);
+      await p.waitForURL("**/about#target-capital-3");
+    });
+    await mark("purpose");
+    await wait(4700);
   },
-  "garage-webzine": async ({tap, wait, mark, scroll}) => {
-    await wait(1700);
-    await scroll(2640, 2820);
-    await wait(1470);
+  "garage-webzine": async ({p, tap, at, wait, mark, scroll, cut}) => {
+    await wait(2120);
+    await scroll(297, 1220);
+    await wait(1520);
+    await cut(() => at(".divider-img", 22));
     await mark("contents");
-    await tap("a[href*=\"donna-harauej\"]", 2580);
+    await wait(1980);
+    await cut(async () => {
+      await tap("a[href*='donna-harauej']", 350);
+      await p.waitForURL("**/donna-harauej-i-teoriya-sobaki.html");
+      await p.locator("img").first().evaluate(img => img.decode());
+    });
     await mark("article");
+    await wait(2280);
+    await scroll(358, 1440);
+    await wait(3120);
   },
   "garage-institutions": async ({tap, wait, mark, drag}) => {
     await wait(1230);
@@ -209,35 +451,92 @@ export const recordMobile = {
     await drag(297, 571, 0, -314, 835);
     await wait(1160);
   },
-  "a-house-site": async ({tap, wait, mark, drag, scroll}) => {
-    await wait(1040);
-    await tap(".journal-control-toggle", 1020);
-    await tap([ 187, 254 ], 1740);
-    await mark("rubric");
-    await tap(".journal-control-toggle", 1010);
-    await tap([ 56, 329 ], 1900);
-    await mark("list");
-    await drag(362, 578, 0, -330, 960);
-    await wait(1220);
+  "a-house-site": async ({q, at, scroll, drag, tap, wait, mark, cut}) => {
+    const story = "#grid-krasnoj-nityu-chajnaya-nitka-na-vdnh";
+    const top = selector => q(selector).evaluate(el => el.getBoundingClientRect().top + scrollY);
+    await wait(1760);
+    await cut(async () => {
+      await at(story, 497);
+      await q(story + " img").evaluate(img => img.decode());
+      await wait(920);
+    });
+    await wait(720);
+    await scroll(await top(story) - 109, 1450);
+    await mark("tea");
+    await wait(1770);
+    await cut(async () => {
+      await tap(story + " .editorial-photo-link", 950);
+      await q("#journal-article-title").waitFor({ timeout: 8500 });
+      await q("article img").evaluate(img => img.decode());
+      await wait(950);
+    });
+    await mark("article");
+    await wait(2470);
+    await cut(async () => {
+      const facade = 'article img[alt^="Павильон ВДНХ"]';
+      await at(facade, 313);
+      await q(facade).evaluate(img => img.decode());
+      await wait(730);
+    });
+    await mark("pavilion");
+    await wait(2380);
+    await cut(async () => {
+      const interior = 'article img[alt^="Ряд табуретов"]';
+      await at(interior, 86);
+      await q(interior).evaluate(img => img.decode());
+      await wait(770);
+    });
+    await mark("interior");
+    await wait(1320);
+    await drag(304, 355, -266, 0, 695);
+    await wait(1560);
+    await mark("gallery");
+    await scroll(await top('article img[alt^="Посуда и самовары"]') - 345, 1780);
+    await wait(3120);
   },
-  dusty: async ({tap, wait, mark, drag, scroll}) => {
-    await wait(1130);
-    await scroll(1793, 900);
+  dusty: async ({tap, wait, mark, scroll, q}) => {
+    await wait(2100);
+    await scroll(1793, 1060);
     await wait(580);
     await mark("size");
+    await tap([153, 468], 1000);
     await tap([ 231, 469 ], 1540);
     await mark("cart");
-    await wait(2750);
+    await tap(".t706__carticon", 1760);
+    await q(".t706__cartwin-products").waitFor();
+    await mark("basket");
+    await wait(1410);
   },
-  "garage-archives": async ({p, mark, wait, tap, drag}) => {
-    await wait(1210);
-    await drag(305, 316, -274, 0, 660);
-    await wait(1120);
-    await mark("catalog");
-    await drag(272, 523, 0, -319, 900);
-    await wait(1360);
-    await mark("collections");
-    await drag(292, 542, 0, -276, 890);
-    await wait(1440);
+  "garage-archives": async ({p, mark, wait, tap, scroll, at, q, cut}) => {
+    await wait(1920);
+    await scroll(145, 910);
+    await wait(1600);
+    const ticket = "a[href$='/document/D8312']";
+    await cut(async () => {
+      await at(ticket, 300);
+      await q(ticket + " img").evaluate(img => img.decode());
+    });
+    await scroll(await p.evaluate(() => scrollY) + 198, 1020);
+    await mark("ticket");
+    await wait(1750);
+    await cut(async () => {
+      await tap(ticket, 450);
+      await p.waitForURL("**/document/D8312");
+      await q("h1").filter({hasText: "Билет на концерт Майкла Джексона"}).waitFor();
+      await q("img").evaluate(img => img.decode());
+      await wait(550);
+    });
+    await mark("document");
+    await wait(1510);
+    await scroll(309, 1220);
+    await wait(1050);
+    await mark("front");
+    await cut(async () => {
+      await tap("button[class*='image-slider__options-button']", 950);
+      await p.waitForFunction(() => [...document.images].some(img =>
+        img.complete && img.naturalWidth && img.getBoundingClientRect().height > 545
+      ));
+    });
+    await wait(2960);
   }
 };

@@ -20,7 +20,7 @@ const expectedById = new Map([
   ["garage-webzine", {"index":"06 / 18","titleFragments":["Нечеловеческие животные","техника"],"meta":"ГЛАВНАЯ, ТЕКСТ И ТЁМНАЯ ТЕМА / "}],
   ["garage-institutions", {"index":"07 / 18","titleFragments":["Помощь культурным институциям"],"meta":"СОБЫТИЯ, НАПРАВЛЕНИЯ И ПОСЕЩЕНИЕ / "}],
   ["garage-endowment", {"index":"08 / 18","titleFragments":["Эндаумент-фонд Музея"],"meta":"МИССИЯ, ЦЕЛЕВЫЕ КАПИТАЛЫ И ПОЖЕРТВОВАНИЕ / "}],
-  ["shirokostup", {"index":"09 / 18","titleFragments":["Сайт независимого куратора","Ольги Широкоступ"],"meta":"ГЛАВНАЯ, МЕНЮ И ТЁМНАЯ ТЕМА / "}],
+  ["shirokostup", {"index":"09 / 18","titleFragments":["Сайт независимого куратора","Ольги Широкоступ"],"meta":"ВЫСТАВКИ, АРХИВ И ТЕКСТЫ / "}],
   ["herman", {"index":"11 / 18","titleFragments":["Сайт стилиста","Германа Винокурова"],"meta":"ПРОФИЛЬ, МЕДИА И ПЛЕЙЛИСТЫ / "}],
   ["hotline-camp", {"index":"12 / 18","titleFragments":["Сайт предстартового кэмпа","Hotline Camp"],"meta":"СОЧИНСКАЯ ПАЛИТРА, МЕНЮ И ТРЕНЕРЫ / "}],
 ].map(([mapId, identity]) => {
@@ -128,6 +128,10 @@ try {
       ?.classList.contains("is-mosaic-ready")
   ), null, { timeout: 15000 });
   await page.waitForTimeout(350);
+
+  if (isOrbitProject && await page.locator(".project-orbit-tooltip").isVisible()) {
+    failures.push("the chronology preview also shows the satellite tooltip");
+  }
 
   report = await page.evaluate(() => {
     const preview = document.querySelector(".map-hover-preview");

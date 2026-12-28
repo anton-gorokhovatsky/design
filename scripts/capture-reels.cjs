@@ -396,6 +396,8 @@ const runGarageWebzineCaptureMotion = async (page) => {
 };
 
 const prepareShirokostupCapture = async (page) => {
+  const decline = page.locator(".analytics-consent__decline");
+  if (await decline.isVisible()) await decline.click();
   await activateControlWithoutScrolling(
     page.locator('button[title="Use light theme"]'),
     "The Shirokostup light-theme control",
@@ -457,35 +459,21 @@ const runKrainiukCaptureMotion = async (page) => {
 };
 
 const runShirokostupCaptureMotion = async (page) => {
-  await page.waitForTimeout(1800);
-
-  const indexButton = page.getByRole("button", { name: "Index", exact: true });
-  if (await indexButton.count() !== 1) {
-    throw new Error("The Shirokostup Index button must be unique");
-  }
-
-  await indexButton.click();
-  await page.waitForTimeout(2200);
-
-  const darkTheme = page.getByRole("button", { name: "Dark", exact: true });
-  if (await darkTheme.count() !== 1) {
-    throw new Error("The Shirokostup dark-theme control must be unique");
-  }
-
-  await darkTheme.click();
-  await page.waitForTimeout(2400);
-
-  const selectedWork = page.getByRole("link", {
-    name: "02 Selected work",
-    exact: true,
-  });
-  if (await selectedWork.count() !== 1) {
-    throw new Error("The Shirokostup Selected work link must be unique");
-  }
-
-  await selectedWork.click();
-  await page.waitForTimeout(2200);
-  await smoothScrollBy(page, 440, 2200);
+  await page.waitForTimeout(2050);
+  await smoothScrollTo(page, ".project--women", 2100, 0);
+  await page.waitForTimeout(1750);
+  await page.locator(".project--women [data-archive-next]").click();
+  await page.waitForTimeout(2180);
+  await smoothScrollTo(page, ".project--archive", 1560, 0);
+  await page.waitForTimeout(1980);
+  await page.locator(".project--archive [data-archive-next]").click();
+  await page.waitForTimeout(2140);
+  await smoothScrollTo(page, ".project--forum", 1560, 0);
+  await page.waitForTimeout(2120);
+  await smoothScrollTo(page, "#texts-title", 2520, 0.11);
+  await page.locator('a[href*="art-practices-and-a-public"]').hover();
+  await page.waitForTimeout(2750);
+  await smoothScrollTo(page, "#contact", 1680, 0);
 };
 
 const runTarskiCaptureMotion = async (page) => {
@@ -1026,13 +1014,13 @@ const runCaptureMotion = async (page, id, source) => {
     }
 
     const page = await context.newPage();
-    if (projectId === "herman") {
+    if (projectId === "herman" || projectId === "shirokostup") {
       const origin = new URL(project.url).origin;
       await page.route("**/*", route => {
         const request = route.request();
         const url = new URL(request.url());
         const allowed = ["GET", "HEAD"].includes(request.method())
-          && (url.origin === origin || url.hostname === "api.open-meteo.com")
+          && (url.origin === origin || (projectId === "herman" && url.hostname === "api.open-meteo.com"))
           && (request.resourceType() !== "media" || url.pathname.endsWith(".mp4"));
         return allowed ? route.continue() : route.abort();
       });

@@ -135,14 +135,12 @@ The axes remain visible below the map entry.
   with one icon column, one label column, and equal hit areas on narrow
   screens.
 - Hovering or focusing an eligible project node temporarily turns the central
-  origin into a media receiver. Most reels are muted seven-to-eight-second
-  walkthroughs of characteristic live states: full-page scrolls, meaningful
-  inner routes, theme changes, or distinctive interface controls. A longer
-  editorial pass is allowed when a real interaction needs legible dwell time;
-  the current `11 111` reel uses 18.7 seconds for its bicycle-challenge hero,
-  weather menu, start-day slider, and the large footer wordmark as its shadow
-  lengthens at sunset and disappears at night. Its secondary loops show the
-  hero and weather menu, then the wordmark's day-to-night transition. Tarski
+  origin into a media receiver. Each silent reel follows a story chosen
+  with a scriptwriter before recording. Leave enough time to see the work,
+  read the key caption and understand the outcome. Review the complete
+  recording in its case with an independent reviewer. The `11 111` desktop
+  reel follows the 2024 ride through changes in time, distance and daylight.
+  Tarski
   uses 12.4 seconds for its light editorial route, a real theme
   switch, the dark artist network, and an artist dossier; its secondary loops
   keep one light editorial chapter and one dark network/dossier chapter.
@@ -150,10 +148,10 @@ The axes remain visible below the map entry.
   initial, roof, cafe, and bookshop cameras before a real night-theme switch;
   its secondary loops separate the day camera route from the night roof view.
   Garage Webzine uses 12.4 seconds for its light cover and contents, a real
-  article route, and the same article in the site's dark theme. Shirokostup
-  uses 12.8 seconds for a calm light hero, the complete Index, its real dark
-  appearance state, and one measured move into Selected work. Their chapter
-  pairs keep those light and dark editorial states independently readable.
+  article route, and the same article in the site's dark theme. Olga
+  Shirokostup's 28-second reel follows her curatorial work from a gallery
+  installation to the Apatity archive, the Arctic Art Forum and her essays.
+  Its two side chapters show the exhibition and the archive.
   The Russian Art Archive uses 11.8 seconds for its catalogue identity, a real
   search for «Мамышев-Монро», and the resulting archival cards. Radiance uses
   11.6 seconds for current events, its programme, and visiting information.

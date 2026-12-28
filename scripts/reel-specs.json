@@ -324,34 +324,35 @@
   {
     "itemId": "shirokostup",
     "master": "shirokostup.mp4",
-    "mobile": { "width": 428, "height": 662, "posterAt": 0.56 },
+    "mobile": { "width": 428, "height": 662, "posterAt": 3.3 },
     "chapters": [
       {
-        "label": "light-home-index",
-        "start": 0.1,
-        "duration": 4.1
+        "label": "women-in-the-north",
+        "start": 4.4,
+        "duration": 3.8
       },
       {
-        "label": "dark-index-work",
-        "start": 4.6,
-        "duration": 7.9
+        "label": "apatity-archive",
+        "start": 10,
+        "duration": 3.9
       }
     ],
-    "posterAt": 0.6,
+    "posterAt": 4.9,
     "duration": {
-      "target": 12.8,
-      "min": 12.5,
-      "max": 13.1
+      "target": 28,
+      "min": 27.7,
+      "max": 28.3
     },
     "capture": {
       "url": "https://shirokostup.site/",
-      "finalHold": 1800
+      "browser": "chromium",
+      "finalHold": 4600
     }
   },
   {
     "itemId": "tarski",
     "master": "tarski.mp4",
-    "mobile": { "width": 428, "height": 662, "posterAt": 0.56 },
+    "mobile": { "width": 428, "height": 662, "posterAt": 4.9 },
     "chapters": [
       {
         "label": "light-editorial",
@@ -378,7 +379,7 @@
   {
     "itemId": "herman",
     "master": "herman.mp4",
-    "mobile": { "width": 428, "height": 662, "posterAt": 0.56 },
+    "mobile": { "width": 428, "height": 662, "posterAt": 2.5 },
     "chapters": [
       {
         "label": "light-expertise-partnerships",
@@ -405,7 +406,7 @@
   {
     "itemId": "hotline-camp",
     "master": "hotline-camp.mp4",
-    "mobile": { "width": 428, "height": 662, "posterAt": 0.56 },
+    "mobile": { "width": 428, "height": 662, "posterAt": 10.2 },
     "chapters": [
       {
         "label": "solar-hero-menu-programme",
@@ -686,7 +687,7 @@
     "itemId": "a-house-site",
     "master": "a-house-site.mp4",
     "mobileOnly": true,
-    "mobile": { "width": 428, "height": 662, "posterAt": 0.56 },
+    "mobile": { "width": 428, "height": 662, "posterAt": 6.75 },
     "capture": { "url": "https://ahouseproject.com/news/" }
   }
 ]
