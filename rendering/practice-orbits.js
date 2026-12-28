@@ -108,9 +108,14 @@ function initializePracticeOrbits() {
     const motionStatus=doc.createElement('p');motionStatus.hidden=true;motionStatus.setAttribute('role','status');
     motionStatus.textContent='Движение приостановлено. Проекты по-прежнему можно открыть.';
     picker.before(motionStatus);
-    let pickerSession=false;
-    const openPicker=()=>{pickerSession=true;returnTo=node;node.click();};
-    node.addEventListener('click',()=>{pickerSession=true;returnTo=node;});backButton.addEventListener('click',openPicker);
+    node.addEventListener('click',()=>{returnTo=node;});
+    backButton.addEventListener('click',()=>history.back());
+    window.addEventListener('popstate',()=>requestAnimationFrame(()=>{
+      const state=history.state;
+      if(picker.hidden||!state?.pickerRow)return;
+      picker.scrollTop=state.pickerTop;
+      picker.querySelector('[data-picker-project="'+CSS.escape(state.pickerRow)+'"]')?.focus({preventScroll:true});
+    }));
     for(const group of groups){
       const section=doc.createElement('section'),heading=doc.createElement('h3');heading.textContent=group.title;
       section.className='project-atlas-group';
@@ -133,7 +138,12 @@ function initializePracticeOrbits() {
         name.className='project-atlas-name';
         name.textContent=doc.querySelector(`[data-map-label-id="${item.id}"]`)?.textContent||item.label;
         button.append(mark,name);
-        button.addEventListener('click',()=>{pickerSession=true;returnTo=node;doc.querySelector(`.map-node[data-map-id="${item.id}"]`)?.click();});
+        button.addEventListener('click',()=>{
+          returnTo=node;
+          history.replaceState({...history.state,pickerRow:item.id,pickerTop:picker.scrollTop},'');
+          doc.querySelector(`.map-node[data-map-id="${item.id}"]`)?.click();
+          history.replaceState({...history.state,pickerProject:item.id},'');
+        });
         section.append(button);
       }
       picker.append(section);
@@ -172,9 +182,8 @@ function initializePracticeOrbits() {
       preview.classList.toggle('is-project-picker',selected);picker.hidden=!selected;
       pickerGlass.hidden=headerGlass.hidden=!selected;preview.dataset.materialActive=selected?'none':'always';
       if(selected)sizePickerHead();
-      if(preview.hidden)pickerSession=false;
-      backButton.hidden=!mobile.matches||!pickerSession||selected||preview.hidden;
-      if(selected){pickerSession=true;scheduleAtlas();}
+      backButton.hidden=!mobile.matches||!history.state?.pickerProject||selected||preview.hidden;
+      if(selected)scheduleAtlas();
     };
     new MutationObserver(syncPicker).observe(node,{attributes:true,attributeFilter:['aria-expanded']});
     new MutationObserver(syncPicker).observe(preview,{attributes:true,attributeFilter:['hidden']});

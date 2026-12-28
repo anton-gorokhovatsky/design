@@ -356,6 +356,9 @@ try{
   await page.mouse.move(0,0);
   await page.keyboard.press('Tab');
   await checkMassExample(page);
+  // The comparison is below the orbit. Bring the whole orbit back into the
+  // reader so the pointer can reach a neighbour at any phase of its motion.
+  await page.locator('#scene-practice').evaluate(scene=>scene.scrollIntoView({block:'center',behavior:'instant'}));
   const target=page.locator('#scene-practice button[data-point="tarski"]');await target.focus();await target.press('Enter');
   assert.deepEqual((await page.evaluate(readMaterialAuditExpression)).failures,[],'Scene readouts keep the same material without a filtered ancestor');
   const label=page.locator('#scene-practice .scene-readout.is-visible');await label.locator('a').focus();await label.locator('a').press('Escape');
@@ -368,6 +371,13 @@ try{
   assert.ok(neighbor,'Another visible satellite is available for the pointer path');
   await page.mouse.move(neighbor.x,neighbor.y);
   assert.equal(new URL(await page.locator('#scene-practice .scene-readout a').getAttribute('href')).searchParams.get('point'),'tarski','Incidental hover cannot replace an explicitly selected project link');
+  // The parent link is usable while the case is loading. Keep its focus when
+  // the full list arrives, then test Tab from the actual end of that list.
+  let releaseDetails;
+  if(width===1440){
+   const gate=new Promise(resolve=>{releaseDetails=resolve;});
+   await page.route('**/js/cases/tarski.json*',async route=>{await gate;await route.continue();},{times:1});
+  }
   await page.locator('#scene-practice .scene-readout a').click();
   assert.equal(new URL(page.url()).searchParams.get('point'),'tarski');
   assert.equal(await page.locator('#map-pane').evaluate(e=>e.inert),false);
@@ -375,6 +385,11 @@ try{
   await page.waitForFunction(()=>document.activeElement?.matches('.map-inspector h2'));
   if(width===1440){
    await page.waitForFunction(()=>document.querySelector('.map-inspector').getAttribute('aria-modal')==='false');
+   const parent=page.locator('.map-related__item[href="?point=private-practice"]');
+   await parent.focus();
+   releaseDetails();
+   await page.locator('[data-case-load-state]').waitFor({state:'hidden'});
+   assert.equal(await parent.evaluate(link=>document.activeElement===link),true,'Related link keeps focus as details load');
    await page.evaluate(async()=>{const{getTabStops}=await import('/js/preferences.js');getTabStops(document.querySelector('.map-inspector')).at(-1).focus({preventScroll:true});});
    await page.keyboard.press('Tab');assert.equal(await page.locator('#story-bridge').evaluate(e=>e.contains(document.activeElement)),true,'Tab leaves the map through the shared return control');
    assert.ok(Math.abs(await story.evaluate(e=>e.scrollTop)-scroll)<2,'Tab preserves reading position');
@@ -463,6 +478,17 @@ try{
  }
  // Short fields retain readable endpoints and full point descriptions at 200% text.
  const enlarged=await browser.newPage({viewport:{width:320,height:568},reducedMotion:'reduce'});
+ await enlarged.goto(origin);
+ await declineAnalyticsNotice(enlarged);
+ await enlarged.goto(origin+'/?story=1');
+ const caption=enlarged.locator('.mass-caption-note');
+ await caption.scrollIntoViewIfNeeded();
+ await enlarged.evaluate(()=>document.fonts.ready);
+ assert.ok(await caption.evaluate(note=>{
+  const text=note.firstChild,word=document.createRange();
+  word.setStart(text,text.textContent.lastIndexOf('посещаемости'));word.setEnd(text,text.length);
+  return word.getClientRects().length===1;
+ }),'The comparison keeps the last word of the reference caption intact at 320px');
  await enlarged.goto(origin+'/?qa&font=200&scene=map&view=time#map');
  await declineAnalyticsNotice(enlarged);
  await enlarged.evaluate(()=>document.fonts.ready);

@@ -6,7 +6,7 @@ const map=document.getElementById('map-pane'),story=document.getElementById('sto
 const bridge=document.getElementById('story-bridge');
 const compact=matchMedia('(max-width:999px)'),reduce=matchMedia('(prefers-reduced-motion:reduce)');
 const menu=map.querySelector('[data-constellation-nav]');
-let focusPlane;
+let focusPlane,restoreStoryPoint;
 let opened=false,opener=null,readingPosition=0,loaded=false,loading,contentLoading,contentReady=false,activeTransition,showRevision=0;
 let readingAnchor=null,readingWidth=0,readingFrame=0,readingMetrics=[];
 function anchorAt(scroll){
@@ -110,7 +110,7 @@ async function loadStory(transition,content){
   loading=(async()=>{
     await content;
     await transition;
-    await import('../assets/map-story/story.js').catch(moduleFailed);
+    ({restoreStoryPoint}=await import('../assets/map-story/story.js').catch(moduleFailed));
     loaded=true;
     story.dataset.ready='true';
   })();
@@ -180,8 +180,8 @@ async function show(value,{write=true,focus=true,animate=false,returnUrl=null}={
   if(write&&changed){
     const url=new URL(returnUrl||location.href);
     if(value)url.searchParams.set('story','1');else url.searchParams.delete('story');
-    const state=returnUrl?{...history.state,point:null,route:null,step:null,inspectorPanelOrigin:null,inspectorOverviewStep:null}:history.state;
-    history.pushState(state,'',url);
+    const state=returnUrl?{...history.state,point:null,route:null,step:null}:history.state;
+    history.pushState({...state,cardEntry:null},'',url);
     window.dispatchEvent(new Event('portfolio-url-change'));
   }
   if(value){
@@ -237,7 +237,19 @@ document.addEventListener('click',event=>{
   if(event.target.closest('[data-close-story],a[href="/?scene=map"]')){event.preventDefault();void show(false,{animate:event.detail>0});return;}
   const link=event.target.closest('a');if(!link||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
   const url=new URL(link.href),point=url.searchParams.get('point');
-  if(point&&url.origin===location.origin){event.preventDefault();if(compact.matches)void show(false,{write:false,focus:false});selectMapItem(point,{reveal:true,updateHistory:true});if(compact.matches){const next=new URL(location.href);next.searchParams.delete('story');history.replaceState(history.state,'',next);}mapButtons.get(point)?.focus({preventScroll:true});}
+  if(point&&url.origin===location.origin){
+    event.preventDefault();
+    const layout=story.querySelector('[data-layout]:checked')?.value;
+    history.replaceState({...history.state,storyTop:story.scrollTop,storySource:link.closest('[data-scene]')?.dataset.scene,storyPoint:point,layout},'');
+    if(compact.matches)void show(false,{write:false,focus:false});
+    selectMapItem(point,{reveal:true,updateHistory:true});
+    if(compact.matches){
+      const next=new URL(location.href);
+      next.searchParams.delete('story');
+      history.replaceState(history.state,'',next);
+    }
+    mapButtons.get(point)?.focus({preventScroll:true});
+  }
 },true);
 bridge.addEventListener('keydown',event=>{if(opened&&event.key==='Escape'){event.preventDefault();void show(false);}});
 story.addEventListener('keydown',event=>{if(opened&&event.key==='Escape'&&!event.defaultPrevented){event.stopPropagation();if(event.target.closest('.scene-target,.scene-readout'))return;event.preventDefault();void show(false);}});
@@ -248,7 +260,17 @@ window.addEventListener('map-story-map-return',event=>{
 window.addEventListener('portfolio-url-change',()=>{
   if(opened&&!storyFromAddress())void show(false,{write:false,focus:false});
 });
-window.addEventListener('popstate',()=>{void show(storyFromAddress(),{write:false});});
+window.addEventListener('popstate',async()=>{
+  const visible=storyFromAddress();
+  const {storyTop,storyPoint,storySource,layout,...state}=history.state||{};
+  if(!visible||!storyPoint||new URL(location.href).searchParams.has('point'))return show(visible,{write:false});
+  // This position belongs to the link we followed. A later exit from the
+  // reader must use the current paragraph, even if the URL has not changed.
+  history.replaceState(state,'');
+  readingPosition=storyTop;
+  await show(true,{write:false});
+  if(opened)restoreStoryPoint?.(storySource,storyPoint,layout);
+});
 compact.addEventListener('change',()=>{
   activeTransition?.skipTransition();document.body.classList.remove('story-is-moving','story-is-closing','story-uses-snapshot');
   const next=storyFromAddress();
@@ -331,14 +353,20 @@ function revealStoryKeyboardFocus() {
     indicator = target.closest('label'); style = getComputedStyle(indicator);
   }
   const ring = parseFloat(style.outlineWidth) + Math.max(0, parseFloat(style.outlineOffset));
+  keepVisible(indicator, ring);
+}
+function keepVisible(indicator, ring) {
   const readerStyle = getComputedStyle(storyKeyboardReader);
   const masked = (readerStyle.maskImage || readerStyle.webkitMaskImage || 'none') !== 'none';
   const depth = masked ? parseFloat(readerStyle.getPropertyValue('--scroll-edge-depth')) || 0 : 0;
+  const closeButton = storyKeyboardReader.querySelector('[data-close-story]');
+  const close = closeButton !== indicator && closeButton?.getBoundingClientRect();
   // A reveal may create the upper edge; resolve that new bound once more.
   for (let pass = 0; pass < 2; pass++) {
     const insets = getScrollEdgeInsets(storyKeyboardReader.clientHeight, storyKeyboardReader.scrollHeight, storyKeyboardReader.scrollTop, depth);
     const rect = indicator.getBoundingClientRect(), port = storyKeyboardReader.getBoundingClientRect();
-    const top = port.top + insets.top, bottom = port.bottom - insets.bottom;
+    const underClose = close && rect.right + ring > close.left;
+    const top = Math.max(port.top + insets.top, underClose ? close.bottom : port.top), bottom = port.bottom - insets.bottom;
     if (rect.height + ring * 2 > bottom - top) return;
     const shift = rect.top - ring < top ? rect.top - ring - top : Math.max(0, rect.bottom + ring - bottom);
     if (!shift) return;
@@ -361,3 +389,14 @@ for (const event of ['pointerdown', 'touchstart', 'wheel']) {
   }, { passive: true });
 }
 // End story keyboard reveal.
+
+// The caption can extend beyond the edge even if the point itself fits.
+function showReadout(event) {
+  const button = event.target.closest('.scene-target[data-point]');
+  if (!button) return;
+  // The label is a popover. Its position can still belong to the previous
+  // frame, so measure the point itself and leave room for the label.
+  if (!story.inert) keepVisible(button, 2 * parseFloat(getComputedStyle(story).fontSize));
+}
+story.addEventListener('click', showReadout);
+story.addEventListener('focusin', showReadout);

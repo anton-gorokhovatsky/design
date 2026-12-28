@@ -176,6 +176,7 @@ try {
       await page.locator('[data-close-inspector]').click();
       await page.locator('.map-inspector.is-open').waitFor({ state: 'hidden' });
       assert.ok(await page.locator('[data-focused-map-open]').isVisible(), `Closing after ${transition} retains the introductory map.`);
+      assert.equal(await page.locator('[data-command-input]').inputValue(), 'гараж', 'Returning preserves the search query.');
       assert.equal(await page.locator('[data-focused-return]').isVisible(), false);
       assert.ok(await page.locator('[data-map-id="garage"]').evaluate(control => control === document.activeElement
         && !control.closest('[inert]') && control.checkVisibility({ visibilityProperty: true })),
@@ -183,6 +184,18 @@ try {
       await page.screenshot({ path: `${directory}/${engine}-focused-index-${transition}-return.png` });
       console.log(`PASS ${engine}: index point ${transition}/close preserves its introductory scene and focus.`);
     }
+    // A non-point result can mark every map object as a search miss.
+    await page.locator('[data-spatial-search]').tap();
+    await page.locator('[data-command-input]').fill('обзор');
+    await page.locator('[data-result-id="observation"]').tap();
+    await page.locator('[data-observation-steps]').selectOption('8');
+    await page.locator('[data-observation-next][aria-label="К карте"]').tap();
+    await page.locator('[data-observation-steps]').waitFor({ state: 'hidden' });
+    assert.equal(await page.locator('[data-command-input]').inputValue(), 'обзор');
+    assert.equal(await page.locator('.map-node.is-search-miss').count(), 0, 'Closing search releases the whole map.');
+    await page.locator('[data-map-id="garage"]').tap();
+    await page.locator('.point-preview:not([hidden])').waitFor();
+    assert.equal(new URL(page.url()).searchParams.get('preview'), 'garage');
     await page.close();
   }
   // Introductory captions use the projected map, including release momentum.
@@ -382,6 +395,15 @@ try {
       const overlaps = hint.top < preview.bottom && hint.bottom > preview.top;
       return (getComputedStyle(intro).visibility === 'hidden') === overlaps;
     });
+    await page.locator('.point-preview__link').tap();
+    await page.locator('[data-map-inspector].is-open[data-selected-map-id="doronin"]').waitFor();
+    await page.locator('[data-close-inspector]').tap();
+    await page.locator('[data-map-inspector].is-open').waitFor({ state: 'hidden' });
+    await allProjects.waitFor();
+    await page.goBack();
+    await page.locator('.project-orbit-picker').waitFor();
+    await page.waitForFunction(() => document.activeElement?.dataset.pickerProject === 'doronin');
+    await page.goForward();
     await allProjects.tap();
     await page.locator('.project-orbit-picker').waitFor();
     await page.keyboard.press('Escape');

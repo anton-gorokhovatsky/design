@@ -22,7 +22,7 @@ import {
   selectMapItem,
   setApplyingUrlState,
   setInspectorOpen,
-  setInspectorReturnHandler,
+  restoreMapFocus,
   setMapFilter,
   setMapRovingId,
   setSearchRelationshipPreview,
@@ -396,6 +396,15 @@ const openContentPanel = (
   if (!config) {
     return;
   }
+  const fromCard = updateHistory && trigger && mapInspector.contains(trigger) && !observationRoute.active;
+  if (fromCard) {
+    const casePosition = {
+      pointId: mapInspector.dataset.selectedMapId,
+      scrollTop: mapInspector.querySelector(".case-scroll")?.scrollTop || 0,
+      focus: view,
+    };
+    history.replaceState({ ...history.state, casePosition }, "");
+  }
   if (position?.view !== view) position = null;
   contentPanel?.classList.toggle("is-restoring-position", Boolean(position));
   if (observationRoute.active) stopObservation({ updateHistory: false });
@@ -414,14 +423,10 @@ const openContentPanel = (
     indexLabel = showPrinciples(position?.pointId || params.get("point") || params.get("preview"));
   }
   activePanelView = view;
-  lastPanelTrigger = trigger instanceof HTMLElement && mapInspector.contains(trigger)
-    ? view === "work" && compactConstellationNav.matches
-      ? document.querySelector(".mobile-first-cases")
-      : constellationNavItems.find(item => item.dataset.navView === view)
-    : trigger instanceof HTMLElement ? trigger
-    : position && lastPanelTrigger instanceof HTMLElement && lastPanelTrigger.dataset.openPanel === view ? lastPanelTrigger
-    : position ? panelOpenButtons.find(button => button.dataset.openPanel === view)
-      : document.activeElement;
+  lastPanelTrigger = trigger && !fromCard ? trigger
+    : position && lastPanelTrigger?.dataset.openPanel === view ? lastPanelTrigger
+    : view === "work" && compactConstellationNav.matches ? document.querySelector(".mobile-first-cases")
+    : constellationNavItems.find(item => item.dataset.navView === view);
   contentPanel?.setAttribute("data-view", view);
   signalField?.setAttribute("data-camera-view", view);
   setConstellationNavCurrent(view);
@@ -461,7 +466,7 @@ const openContentPanel = (
     );
     window.history.replaceState({
       ...history.state, panelPosition: position,
-      ...(view === "principles" ? { principlesEntry: location.href } : {}),
+      panelEntry: replaceHistory ? null : location.href,
     }, "", location.href);
   }
 
@@ -474,7 +479,8 @@ const openContentPanel = (
       `[data-panel-section="${view}"] [data-map-point="${CSS.escape(position.pointId)}"]`,
     );
     const heading = view === "principles" && document.getElementById("principles-title");
-    (sourceRow || heading || panelClose)?.focus({ preventScroll: true });
+    const launch = position?.overview && view === "work" && workOverview;
+    (sourceRow || launch || heading || panelClose)?.focus({ preventScroll: true });
   });
   // Chromium resets fragment-navigation focus after DOMContentLoaded. Initial
   // route focus belongs after that native step; later navigation stays immediate.
@@ -491,11 +497,11 @@ const closeContentPanel = (
   if (!activePanelView) {
     return;
   }
+  if (updateHistory && restoreFocus && history.state?.panelEntry === location.href) {
+    history.back();
+    return;
+  }
   if (activePanelView === "principles" && updateHistory) {
-    if (history.state?.principlesEntry === location.href) {
-      history.back();
-      return;
-    }
     // A shared list URL opens without an in-site history entry.
     const url = new URL(location.href);
     if (url.searchParams.has("point") || url.searchParams.has("preview")) {
@@ -516,9 +522,9 @@ const closeContentPanel = (
   }
 
   if (restoreFocus) {
-    if (lastPanelTrigger instanceof HTMLElement && lastPanelTrigger.closest('[data-panel-section="work"]')) {
-      lastPanelTrigger = compactConstellationNav.matches
-        ? document.querySelector(".mobile-first-cases") : constellationNavHome;
+    if (compactConstellationNav.matches && lastPanelTrigger?.matches(".mobile-first-cases")) {
+      requestAnimationFrame(() => lastPanelTrigger?.focus({ preventScroll: true }));
+      return;
     }
     const navigationTrigger = lastPanelTrigger instanceof HTMLElement
       && lastPanelTrigger.closest("[data-constellation-nav-orbit]");
@@ -558,32 +564,20 @@ for (const item of mapItems) {
 }
 
 const mapOverview = document.querySelector("[data-start-map-observation]");
-mapOverview.addEventListener("click", () => {
-  document.body.dataset.overviewFromMap = "";
-  startObservation({ source: "map" });
-  requestAnimationFrame(() => inspectorClose.focus());
-});
-new MutationObserver(() => {
-  if (!signalField.hasAttribute("data-observation-active")) delete document.body.dataset.overviewFromMap;
-}).observe(signalField, { attributes: true, attributeFilter: ["data-observation-active"] });
-observationRoute.setExitHandler(() => {
-  if (document.body.hasAttribute("data-overview-from-map")) {
-    delete document.body.dataset.overviewFromMap;
-    requestAnimationFrame(() => mapOverview.focus({ preventScroll: true }));
-    return;
+function launchOverview(source) {
+  const view = activePanelView;
+  if (view) {
+    const panelPosition = { view, scrollTop: contentPanelBody.scrollTop, overview: source === "work" };
+    history.replaceState({ ...history.state, panelPosition }, "");
+    closeContentPanel({ restoreFocus: false, updateHistory: false });
   }
-  const position = history.state?.overviewWorkOrigin || { view: "work", scrollTop: 0 };
-  openContentPanel("work", null, { replaceHistory: true, position });
-  requestAnimationFrame(() => workOverview.focus({ preventScroll: true }));
-});
-workOverview.addEventListener("click", () => {
-  delete document.body.dataset.overviewFromMap;
-  const origin = { view: "work", scrollTop: contentPanelBody.scrollTop };
-  history.replaceState({ ...history.state, panelPosition: origin }, "", location.href);
-  closeContentPanel({ restoreFocus: false, updateHistory: false });
-  startObservation({ source: "work" });
-  history.replaceState({ ...history.state, overviewWorkOrigin: origin }, "", location.href);
+  startObservation({ source, view });
   requestAnimationFrame(() => inspectorClose.focus());
+}
+mapOverview.addEventListener("click", () => launchOverview("map"));
+workOverview.addEventListener("click", () => launchOverview("work"));
+observationRoute.setExitHandler(() => {
+  openContentPanel("work", null, { replaceHistory: true, position: { view: "work", overview: true } });
 });
 
 const openPointFromContentPanel = (pointId, sourceRow = null) => {
@@ -601,43 +595,18 @@ const openPointFromContentPanel = (pointId, sourceRow = null) => {
   selectMapItem(pointId, { reveal: true, updateHistory: false });
   writeUrlState({
     point: pointId, route: null, step: null, view: null, filter: null, hash: "#map",
-    ...(origin?.view === "principles" ? { preview: null } : {}),
+    preview: null,
   });
-  window.history.replaceState({ ...history.state, inspectorPanelOrigin: origin }, "", location.href);
   window.requestAnimationFrame(() => inspectorClose?.focus());
 };
-
-function returnToPrinciplesList() {
-  const origin = history.state?.inspectorPanelOrigin;
-  if (origin?.view !== "principles" || origin.pointId !== mapInspector.dataset.selectedMapId) return false;
-  history.back();
-  return true;
-}
-
-setInspectorReturnHandler(() => {
-  const step = window.history.state?.inspectorOverviewStep;
-  if (Number.isInteger(step)) {
-    if (history.state.inspectorOverviewFromMap) document.body.dataset.overviewFromMap = "";
-    startObservation({ step, autoplay: false, updateHistory: false });
-    return true;
-  }
-  const origin = window.history.state?.inspectorPanelOrigin;
-  if (!origin || !panelViews[origin.view]) return false;
-  if (returnToPrinciplesList()) return true;
-  openContentPanel(origin.view, null, { replaceHistory: true, position: origin });
-  return true;
-});
 
 document.querySelector("[data-map-link]").addEventListener("click", event => {
   if (!observationRoute.active || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   const point = new URL(event.currentTarget.href).searchParams.get("point");
   if (!mapButtons.has(point)) return;
   event.preventDefault();
-  const step = observationRoute.step;
-  const fromMap = document.body.hasAttribute("data-overview-from-map");
   stopObservation({ updateHistory: false });
   selectMapItem(point, { reveal: true });
-  history.replaceState({ ...history.state, inspectorOverviewStep: step, inspectorOverviewFromMap: fromMap }, "", location.href);
 });
 
 // Both the compact preview and the full card lead to the same reading list.
@@ -646,14 +615,11 @@ document.addEventListener("click", event => {
   if (!link || event.defaultPrevented || event.button !== 0
     || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
   event.preventDefault();
-  if (returnToPrinciplesList()) return;
-  if (mapInspector.contains(link)) {
-    const casePosition = {
-      pointId: mapInspector.dataset.selectedMapId,
-      scrollTop: mapInspector.querySelector(".case-scroll")?.scrollTop || 0,
-      focus: "principles",
-    };
-    history.replaceState({ ...history.state, casePosition }, "", location.href);
+  const origin = history.state?.panelPosition;
+  if (mapInspector.contains(link) && origin?.view === "principles"
+    && origin.pointId === mapInspector.dataset.selectedMapId && history.state.cardEntry === origin.pointId) {
+    history.back();
+    return;
   }
   openContentPanel("principles", link);
 });
@@ -775,6 +741,7 @@ constellationNavHome?.addEventListener("click", (event) => {
 
 const commandForm = document.querySelector("[data-command-form]");
 const commandInput = document.querySelector("[data-command-input]");
+if (history.state?.query) commandInput.value = history.state.query;
 const commandResults = document.querySelector("[data-command-results]");
 const commandStatus = document.querySelector("[data-command-status]");
 const commandResultsHome = document.createComment("command-results-home");
@@ -1072,6 +1039,8 @@ const setCommandOpen = (isOpen) => {
 
   if (!isOpen) {
     setSearchRelationshipPreview(null);
+    // Keep the draft, but never leave map points disabled by a closed search.
+    clearSearchHighlight();
     commandInput?.removeAttribute("aria-activedescendant");
   }
 };
@@ -1262,6 +1231,7 @@ const runCommandResult = (result) => {
   }
 
   const hadSearchQuery = Boolean(normalizeSearch(commandInput?.value || ""));
+  history.replaceState({ ...history.state, query: commandInput.value, searchTarget: result.id }, "");
 
   if (result.type === "node") {
     trackPortfolioEvent("point_open", {
@@ -1269,17 +1239,10 @@ const runCommandResult = (result) => {
       source: "search",
     });
     openPointFromContentPanel(result.id);
-
-    if (commandInput) {
-      commandInput.value = "";
-    }
-
-    clearSearchHighlight();
   } else if (result.type === "panel") {
     openContentPanel(result.id, commandInput);
   } else if (result.id === "observation") {
-    closeContentPanel({ restoreFocus: false, updateHistory: false });
-    startObservation({ source: "search" });
+    launchOverview("search");
   } else if (result.id === "time") {
     closeContentPanel({ restoreFocus: false, updateHistory: false });
     setTimeMode(true);
@@ -1349,7 +1312,10 @@ commandInput?.addEventListener("focus", () => {
   refreshCommandSearch();
 });
 
-commandInput?.addEventListener("input", refreshCommandSearch);
+commandInput?.addEventListener("input", () => {
+  history.replaceState({ ...history.state, query: commandInput.value }, "");
+  refreshCommandSearch();
+});
 
 commandInput?.addEventListener("keydown", async (event) => {
   if (event.key === "Enter" && !event.isComposing) {
@@ -1398,7 +1364,6 @@ commandSubmit?.addEventListener("click", (event) => {
   setCommandOpen(false);
   setCommandStatus("");
   if (compactCommandViewport.matches) document.querySelector("[data-spatial-search]")?.focus({ preventScroll: true });
-  clearSearchHighlight();
 });
 
 commandResults?.addEventListener("pointerdown", (event) => {
@@ -1458,7 +1423,6 @@ document.addEventListener("keydown", (event) => {
     if (compactCommandViewport.matches) document.querySelector("[data-spatial-search]")?.focus({ preventScroll: true });
     // Preserve the query and a visible keyboard position after closing results.
     syncCommandFocusViewport();
-    clearSearchHighlight();
   } else if (isMapPreviewActive()) {
     hideMapPreview({ immediate: true });
   } else if (observationRoute.active) {
@@ -1474,7 +1438,6 @@ document.addEventListener("keydown", (event) => {
     setCommandOpen(false);
     setCommandStatus("");
     commandInput?.blur();
-    clearSearchHighlight();
   }
 });
 
@@ -1502,6 +1465,9 @@ const applyUrlState = () => {
     const pointId = url.searchParams.get("point");
     const requestedFilters = normalizeMapFilters(url.searchParams.get("filter"));
     const requestedTimeMode = url.searchParams.get("view") === "time";
+    // The query is a draft. Its focus target belongs to just one return trip.
+    const { searchTarget, ...entry } = history.state || {};
+    if (searchTarget && !pointId && !route) history.replaceState(entry, "");
 
     if (Object.hasOwn(panelViews, panelView)) {
       if (observationRoute.active) {
@@ -1511,12 +1477,8 @@ const applyUrlState = () => {
         });
       }
 
-      if (timeModeActive) {
-        setTimeMode(false, {
-          updateHistory: false,
-          restoreFilter: false,
-        });
-      }
+      setTimeMode(requestedTimeMode, { updateHistory: false, restoreFilter: false });
+      setMapFilter(requestedFilters, { updateHistory: false });
 
       openContentPanel(panelView, null, {
         updateHistory: false,
@@ -1526,9 +1488,10 @@ const applyUrlState = () => {
     }
 
     const leavingPrinciples = activePanelView === "principles";
+    const previous = mapInspector.dataset.selectedMapId;
     if (activePanelView) {
       closeContentPanel({
-        restoreFocus: false,
+        restoreFocus: !pointId && !route && !url.searchParams.has("preview") && !url.searchParams.has("story"),
         updateHistory: false,
       });
     }
@@ -1550,7 +1513,8 @@ const applyUrlState = () => {
       return;
     }
 
-    if (observationRoute.active) {
+    const leavingOverview = observationRoute.active;
+    if (leavingOverview) {
       stopObservation({
         updateHistory: false,
         closeInspector: true,
@@ -1577,6 +1541,19 @@ const applyUrlState = () => {
       });
     } else {
       clearMapSelection();
+    }
+    if ((previous || leavingOverview) && !point && !url.searchParams.has("preview") && !url.searchParams.has("story")) {
+      requestAnimationFrame(() => {
+        if (mapInspector.classList.contains("is-open") || activePanelView) return;
+        if (!compactMapFrame.matches && searchTarget === (leavingOverview ? "observation" : previous)) {
+          commandInput.focus({ preventScroll: true });
+          return;
+        }
+        if (leavingOverview && mapOverview.offsetWidth) return mapOverview.focus({ preventScroll: true });
+        const button = mapButtons.get(previous);
+        if (button && !button.closest("[inert]")) restoreMapFocus(button);
+        else restoreMapFocus(compactMapFrame.matches ? document.querySelector("[data-spatial-search]") : mapButtons.get(rovingMapId));
+      });
     }
     if (leavingPrinciples && !point && url.searchParams.has("preview")) {
       requestAnimationFrame(() => document.querySelector("#mobile-point-preview [data-open-principles]")?.focus({ preventScroll: true }));

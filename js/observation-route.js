@@ -84,7 +84,8 @@ const createObservationRoute = ({
     playback.title = label;
     playback.dataset.paused = String(paused);
     playbackState.textContent = last ? "Обзор завершён" : paused ? "На паузе" : "Автопоказ";
-    const exitLabel = document.body.hasAttribute("data-overview-from-map") ? "К карте" : "К работам";
+    const origin = history.state?.overviewOrigin;
+    const exitLabel = !origin || origin === "work" ? "К работам" : origin === "map" ? "К карте" : "К разделу";
     next.querySelector(".observation-controls__finish").textContent = exitLabel;
     next.setAttribute("aria-label", last ? exitLabel : "Следующий шаг");
     next.title = next.getAttribute("aria-label");
@@ -186,7 +187,7 @@ const createObservationRoute = ({
     if (closeInspector) clearMapSelection();
     if (updateHistory) writeUrlState({ route: null, step: null, point: closeInspector ? null : getSelectedMapId() }, { replace: true });
   };
-  const start = ({ step = 0, autoplay = true, updateHistory = true, source = "direct" } = {}) => {
+  const start = ({ step = 0, autoplay = true, updateHistory = true, source = "direct", view } = {}) => {
     if (isTimeModeActive()) setTimeMode(false, { updateHistory: false, restoreFilter: false });
     setMapFilter("all", { updateHistory: false });
     hideMapPreview({ immediate: true });
@@ -198,13 +199,15 @@ const createObservationRoute = ({
     if (updateHistory) {
       trackPortfolioEvent("observation_start", { source });
       writeUrlState({ route: "observation", step: Number(step) + 1, point: null, view: null, filter: null, hash: "#map" });
-      history.replaceState({ ...history.state, overviewFromMap: source === "map" }, "");
-    } else if (history.state?.route === "observation" && typeof history.state.overviewFromMap === "boolean") {
-      document.body.toggleAttribute("data-overview-from-map", history.state.overviewFromMap);
+      history.replaceState({ ...history.state, overviewOrigin: view || "map" }, "");
     }
     renderStep(step);
   };
   const exit = () => {
+    if (history.state?.overviewOrigin && history.state.route === "observation") {
+      history.back();
+      return;
+    }
     stop();
     exitHandler?.();
   };

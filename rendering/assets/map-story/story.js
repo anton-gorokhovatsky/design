@@ -97,12 +97,18 @@ function syncSceneSurfaces(host){
   const shown=document.body.classList.contains('has-story-pane')&&!storyRoot.inert
     &&!document.body.matches('.story-is-moving,.story-menu-open,.has-settings-panel');
   const port=storyRoot.getBoundingClientRect(),origins=new Map(),visibleFrames=new Set();
+  const close=storyRoot.querySelector('.story-actions>[data-close-story]');
+  const corner=close?.getBoundingClientRect();
   for(const record of sceneSurfaces.values()){
     if(host&&record.host!==host)continue;
     const {node,x,y,w,h}=record;
     let origin=origins.get(record.host);if(!origin){origin=record.host.getBoundingClientRect();origins.set(record.host,origin);}
     const left=origin.left+x,top=origin.top+y;
-    const visible=shown&&record.visible&&top+h>port.top&&top<port.bottom&&left+w>port.left&&left<port.right;
+    // Passive labels scroll behind the fixed close button. Keep them out
+    // of its hit area without moving the underlying point or the active link.
+    const covered=corner&&node.classList.contains('scene-label')
+      &&left+w>corner.left&&left<corner.right&&top+h>corner.top&&top<corner.bottom;
+    const visible=shown&&record.visible&&!covered&&top+h>port.top&&top<port.bottom&&left+w>port.left&&left<port.right;
     node.style.visibility=visible?'visible':'hidden';
     if(!node.classList.contains('scene-readout'))node.style.maxWidth=Math.max(1,Math.min(origin.width-16,record.maxWidth??Infinity))+'px';
     node.style.left=nativeAnchors?'anchor(left)':'0px';node.style.top=nativeAnchors?'anchor(top)':'0px';
@@ -116,7 +122,6 @@ function syncSceneSurfaces(host){
     if(visible){
       if(!frame.matches(':popover-open')){
         frame.setAttribute('popover','manual');frame.showPopover();frame.style.visibility='visible';
-        const close=storyRoot.querySelector('.story-actions>[data-close-story]');
         if(close?.matches(':popover-open')){const focused=close===document.activeElement;close.hidePopover();close.showPopover();if(focused)close.focus({preventScroll:true});}
       }
     }else{if(frame.matches(':popover-open'))frame.hidePopover();frame.removeAttribute('popover');frame.style.visibility='hidden';}
@@ -487,7 +492,17 @@ function makeMap(figure) {
   }
   host.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||e.target.closest('.scene-readout, .scene-label'))return;const i=nearest(e);aimHover(i>=0?items[i].id:null);});
   host.addEventListener('pointerleave',()=>aimHover(null));
-  function setMode(value){target=value==='time'?1:0;if(selected)readout(figure,byId.get(selected),target?byId.get(selected).timeLabel||'':'');if(target&&!Number.isFinite(byId.get(selected)?.timeYear)){clearSelection();buttons.forEach((button,i)=>button.tabIndex=i?-1:0);}figure.querySelectorAll('[data-layout]').forEach(b=>b.checked=b.dataset.layout===value);if(!motion)t=target;draw(0);}
+  function setMode(value, instant=false){
+    target=value==='time'?1:0;
+    if(selected)readout(figure,byId.get(selected),target?byId.get(selected).timeLabel||'':'');
+    if(target&&!Number.isFinite(byId.get(selected)?.timeYear)){
+      clearSelection();
+      buttons.forEach((button,i)=>button.tabIndex=i?-1:0);
+    }
+    figure.querySelectorAll('[data-layout]').forEach(b=>b.checked=b.dataset.layout===value);
+    if(instant||!motion)t=target;
+    draw(0);
+  }
   figure.querySelectorAll('[data-layout]').forEach(b=>b.addEventListener('change',()=>setMode(b.dataset.layout)));
   const timeRadius=year=>year>=2021?.46+(2026-year)*.036:year>=2015?.64+(2021-year)*.035:.85+(2015-year)*.03;
   let spatial=[];
@@ -750,7 +765,17 @@ function makeMap(figure) {
     c=contextFor(field,w,h);
     draw(0);
   }
-  return {draw,resize,theme(){readSceneInk();practicePlane.tracks(dark);practicePlane.paint();draw(0);},motion(){if(!motion){t=target;draw(0);}}};
+  return {draw,resize,setMode,theme(){readSceneInk();practicePlane.tracks(dark);practicePlane.paint();draw(0);},motion(){if(!motion){t=target;draw(0);}}};
+}
+
+// On reload the figure may not have intersected the reader yet.
+export function restoreStoryPoint(source,point,layout){
+  const figure=storyRoot.querySelector('[data-scene="'+CSS.escape(source)+'"]');
+  if(figure){
+    const {scene}=mount(figure);
+    if(source==='time' && layout)scene.setMode(layout,true);
+    figure.querySelector('button[data-point="'+CSS.escape(point)+'"]')?.focus({preventScroll:true});
+  }else storyRoot.querySelector('[data-mass-project]')?.focus({preventScroll:true});
 }
 
 function mount(figure){

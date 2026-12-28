@@ -1236,12 +1236,18 @@ assert.throws(() => browserMatrix("skip"));
 // test helpers still select the complete suite.
 for (const path of ['js/panels.js', 'js/map-media.js', 'js/observation-route.js']) {
   const before = read(path === 'js/map-media.js' ? 'rendering/js/map-media.js' : path);
-  const needle = path === 'js/panels.js' ? 'requestAnimationFrame(() => mapOverview.focus({ preventScroll: true }))'
+  const needle = path === 'js/panels.js' ? 'requestAnimationFrame(() => inspectorClose.focus())'
     : path === 'js/map-media.js' ? 'observationVideo.hidden = false' : 'duration: 20000';
-  const after = before.replace(needle, path === 'js/panels.js' ? 'requestAnimationFrame(() => mapOverview.focus())'
+  const after = before.replace(needle, path === 'js/panels.js' ? 'requestAnimationFrame(() => inspectorClose.focus({ preventScroll: true }))'
     : path === 'js/map-media.js' ? 'observationVideo.hidden = true' : 'duration: 21000');
   assert.notEqual(before, after);
   scoped(path, before, after, 'components', ['overview']);
+  if (path === 'js/panels.js') {
+    // The return now belongs to shared history navigation, outside the overview.
+    const shared = before.replace('mapOverview.focus({ preventScroll: true })', 'mapOverview.focus()');
+    assert.notEqual(shared, before);
+    scoped(path, before, shared, 'full');
+  }
   scoped(path, before, after + '\nwindow.addEventListener("unrelated", () => {});', 'full');
   scoped(path, before, 'import "./unrelated.js";\n' + after, 'full');
   scoped(path, before, after + '\nconst broken = ;', 'full');

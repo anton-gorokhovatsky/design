@@ -20,6 +20,12 @@ const startOverview = async page => {
   await page.locator('[data-start-observation]').click();
 };
 const progress = page => page.locator("[data-observation-progress]").innerText();
+const waitForWorkReturn = async page => {
+  // Closing a route traverses history. Wait for popstate to restore the entry.
+  await page.locator('[data-content-panel].is-open[data-view="work"]').waitFor({ timeout: 5000 });
+  assert.equal(new URL(page.url()).hash, "#work");
+  assert.equal(await page.locator("[data-signal-field]").getAttribute("data-observation-active"), null);
+};
 const capture = async (page, name) => {
   await page.locator("[data-observation-showcase].is-visible img[src], [data-observation-preview]:not([hidden]) img").evaluateAll(
     images => Promise.all(images.map(image => image.decode())),
@@ -106,7 +112,7 @@ try {
       }
       assert.equal(requests.filter(url => url.includes("/observation/")).length, 0);
       await page.keyboard.press("Escape");
-      assert.equal(await page.locator("[data-content-panel]").getAttribute("data-view"), "work");
+      await waitForWorkReturn(page);
       await page.locator("[data-close-panel]").click();
       await waitForAuthor(page, true);
       if (width > 900) assert.deepEqual(await page.locator(".site-header").boundingBox(), authorBefore);
@@ -121,6 +127,16 @@ try {
   const mapReader = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   mapReader.on("pageerror", error => errors.push(error.message));
   await mapReader.goto(`${origin}/?scene=map`);
+  // Open the same overview twice, first from search, then from the map.
+  // Each exit must restore the control used on that particular visit.
+  const search = mapReader.locator('[data-command-input]');
+  await search.fill('обзор');
+  await mapReader.locator('[data-result-id="observation"]').click();
+  await mapReader.locator('[data-observation-steps]').waitFor();
+  await mapReader.keyboard.press('Escape');
+  await mapReader.waitForFunction(() => document.activeElement.matches('[data-command-input]'));
+  assert.equal(await search.inputValue(), 'обзор');
+  await mapReader.keyboard.press('Escape');
   await mapReader.locator('[data-start-map-observation]').focus();
   await mapReader.keyboard.press('Enter');
   await mapReader.locator('[data-observation-steps]').selectOption('2');
@@ -177,13 +193,14 @@ try {
   await page.keyboard.press("ArrowRight");
   assert.equal(await progress(page), "9 / 9", "The final slide closes only with an explicit exit.");
   await page.locator("[data-observation-next]").click();
-  assert.equal(await page.locator("[data-signal-field]").getAttribute("data-observation-active"), null);
+  await waitForWorkReturn(page);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await startOverview(page);
   assert.equal(await page.locator("[data-observation-pause]").getAttribute("aria-label"), "Продолжить обзор");
   await page.clock.fastForward(20000);
   assert.equal(await progress(page), "1 / 9");
   await page.keyboard.press("Escape");
+  await waitForWorkReturn(page);
   await page.close();
   const reader = await browser.newPage({ viewport: { width: 320, height: 568 } });
   reader.on("pageerror", error => errors.push(error.message));

@@ -50,7 +50,7 @@ npm exec --yes --package=terser@5.44.0 -- terser rendering/practice-orbits.js --
 Чтобы сохранить именованные контракты подписей и жестов, компактная сборка
 затрагивает только два блока: от `const mapTargetDiameter=` до
 `const setMapDescription=` и от `const syncMapRelationships=` до
-`let inspectorReturnHandler=`. Terser 5.44.0 меняет форматирование и локальные
+`let restoringMapFocus =`. Terser 5.44.0 меняет форматирование и локальные
 имена без `--compress` и без переименования верхнего уровня; `id` и `evidence`
 во втором блоке сохраняются для существующих статических контрактов.
 Комментарии остаются в читаемом исходнике. Из корня репозитория:
@@ -67,7 +67,7 @@ let code = fs.readFileSync('rendering/js/map-engine.js', 'utf8');
 try {
   for (const [start, end, mangle] of [
     ['const mapTargetDiameter=', 'const setMapDescription=', ''],
-    ['const syncMapRelationships=', 'let inspectorReturnHandler=', 'reserved=[id,evidence]'],
+    ['const syncMapRelationships=', 'let restoringMapFocus =', 'reserved=[id,evidence]'],
   ]) {
     const from = code.indexOf(start), to = code.indexOf(end, from);
     if (from < 0 || to <= from) throw new Error('Map build boundary missing');

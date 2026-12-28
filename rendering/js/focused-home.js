@@ -130,9 +130,10 @@ const actionLabel = item => item.id === 'garage' ? 'О работе в Музе�
 
 function writePreview(id, replace = false) {
   const url = new URL(location.href);
+  const previewEntry = !url.searchParams.has('preview') && id;
   if (id) url.searchParams.set('preview', id);
   else url.searchParams.delete('preview');
-  history[replace ? 'replaceState' : 'pushState'](history.state, '', url);
+  history[replace ? 'replaceState' : 'pushState']({...history.state, previewEntry, pickerProject:null}, '', url);
 }
 function previewFromUrl(url) {
   return url.hash === '#principles' ? null : url.searchParams.get('preview');
@@ -190,6 +191,11 @@ function hidePreview() {
 }
 function closePreview({ focus = true, write = true } = {}) {
   const previous = previewId;
+  if (focus && write && previous && history.state?.previewEntry === previous) {
+    window.addEventListener('popstate', () => setMapRovingId(previous, { focus: true }), { once: true });
+    history.back();
+    return;
+  }
   hidePreview();
   clearMapSelection({ updateHistory: false });
   if (write) writePreview(null, true);
