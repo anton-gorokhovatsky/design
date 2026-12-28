@@ -18,7 +18,7 @@ const reelChapterSources = new Map([
   ["dd-camp", ["assets/reel-chapters/dusty-camp-01.mp4?v=c3dffee4207d", "assets/reel-chapters/dusty-camp-02.mp4?v=e262ce39755b"]],
   ["eleven", ["assets/reel-chapters/11111-01.mp4?v=21bf16af4559", "assets/reel-chapters/11111-02.mp4?v=0754d810d564"]],
   ["ks-fish", ["assets/reel-chapters/ks-fish-01.mp4?v=ae0a44502dd5", "assets/reel-chapters/ks-fish-02.mp4?v=d3feb8880dd5"]],
-  ["doronin", ["assets/reel-chapters/doronin-01.mp4?v=3608ec412719", "assets/reel-chapters/doronin-02.mp4?v=117ea44ff880"]],
+  ["doronin", ["assets/reel-chapters/doronin-01.mp4?v=3608ec412719", "assets/reel-chapters/doronin-02.mp4?v=009cd08a3de9"]],
   ["krainiuk", ["assets/reel-chapters/krainiuk-01.mp4?v=20aec7f5ae37", "assets/reel-chapters/krainiuk-02.mp4?v=f439074d8206"]],
 ]);
 // reel-chapter-manifest:end
