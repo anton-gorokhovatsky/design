@@ -14,7 +14,13 @@ export function validateReelSpecs(specs) {
   assert.ok(Array.isArray(specs) && specs.length > 0);
   const ids = new Set(), files = new Set();
   for (const spec of specs) {
-    assert.ok(keys(spec, ["itemId", "master", "chapters", "posterAt", "posterSource", "duration", "capture"]));
+    assert.ok(keys(spec, ["itemId", "master", "chapters", "posterAt", "posterSource", "duration", "capture", "mobile"]));
+    if (spec.mobile !== undefined) {
+      assert.ok(keys(spec.mobile, ["width", "height", "posterAt"]));
+      const { width, height, posterAt } = spec.mobile;
+      assert.ok(Number.isInteger(width) && Number.isInteger(height) && width > 0 && height > width);
+      assert.ok(Number.isFinite(posterAt) && posterAt >= 0);
+    }
     assert.match(spec.itemId, /^[a-z0-9-]+$/);
     assert.match(spec.master, /^[a-z0-9-]+\.mp4$/);
     assert.ok(!ids.has(spec.itemId) && !files.has(spec.master));

@@ -9082,7 +9082,7 @@ align-self: start;
 }
 .case-media[data-orientation="portrait"] { width: min(100%, calc(var(--case-media-height) * .8)); }
 .case-media .map-hover-preview__mosaic-main { position: relative; display: block; width: 100%; aspect-ratio: 3 / 2; overflow: hidden; border-radius: var(--window-radius); corner-shape:var(--corner-card-shape); }
-.case-media[data-orientation="portrait"] .map-hover-preview__mosaic-main { aspect-ratio: 4 / 5; }
+.case-media[data-orientation="portrait"] .map-hover-preview__mosaic-main { aspect-ratio: var(--case-reel-ratio, 4 / 5); }
 .case-media video { display: block; width: 100%; height: 100%; object-fit: contain; }
 .case-media figcaption { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--case-space-medium); color: var(--content-muted); }
 .case-media button { flex: 0 0 auto; max-width: 100%; min-height: 44px; margin-inline-start: auto; padding-block: 10px; border: 0; background: transparent; cursor: pointer; }
@@ -9108,7 +9108,6 @@ text-align: start;
 .case-header { width: 100%; max-width: 680px; margin-inline: auto; }
 .is-case-view[data-case-media="false"] .case-sheet { grid-template-columns: minmax(0, 1fr); }
 .case-media, .case-media[data-orientation="portrait"] { position: static; width: 100%; }
-.case-media[data-orientation="portrait"] { max-width: 440px; }
 .case-inline-media { margin-inline: calc(-1 * var(--case-pad)); }
 .case-inline-media figcaption { padding-inline: var(--case-pad); }
 .case-inline-media [data-case-pause] { min-width: min(9.5em, 100%); text-align: end; }

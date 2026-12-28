@@ -608,6 +608,7 @@
   {
     "itemId": "doronin",
     "master": "doronin.mp4",
+    "mobile": { "width": 428, "height": 662, "posterAt": 0 },
     "posterSource": {
       "file": "rendering/reel-poster-sources/doronin.jpg",
       "url": "https://static.tildacdn.com/stor6631-3363-4737-a235-356638323464/75844547.jpg"
@@ -640,6 +641,7 @@
   {
     "itemId": "krainiuk",
     "master": "krainiuk.mp4",
+    "mobile": { "width": 428, "height": 662, "posterAt": 6.8 },
     "chapters": [
       {
         "label": "coach-running",

@@ -163,8 +163,7 @@ The axes remain visible below the map entry.
   working interface.
   Nodes without recorded media do not open an empty or decorative
   media receiver.
-- A site reel is a window, not a crop: all 18 current sources are desktop
-  websites, so each uses square pixels and is captured from a `1200×800`
+- All 18 desktop reels use square pixels and are captured from a `1200×800`
   viewport into a `900×600` / `3:2` master and matching landscape receiver.
   The receiver uses the same `MATERIAL / 01`, while the native video fills its
   silhouette without stretching, artificial padding, or empty fields. Never
@@ -189,6 +188,19 @@ The axes remain visible below the map entry.
   outside its default macOS path. `pnpm media:prepare --sync` refreshes only
   metadata; `pnpm media:check` verifies it without writing. `node
   scripts/check-reels.mjs` additionally validates encoded media contracts.
+- At case widths up to 480 CSS pixels, Doronin and Krainiuk use separate
+  recordings of the real touch interfaces. Each fills the reading frame at
+  the source aspect ratio. Autoplay waits for the video and the pause control.
+  The desktop and phone cuts keep separate playback positions during rotation.
+  Run `node scripts/capture-mobile-reels.mjs <project-id> <built-site-directory>`
+  from this checkout to record a local build in Chromium. Inspect the video
+  and poster in `.reel-capture/mobile/`, copy the approved pair to
+  `assets/reel-mobile/`, then run `pnpm media:prepare --sync` and `pnpm media:check`.
+  The optional `mobile` field in the reel specification sets the viewport
+  and poster time. The sync step measures duration and updates both hashes.
+  Edit the case player in `rendering/js/case-view.js` and run
+  `pnpm build:map-story` to refresh `js/case-view.js`. The build strips
+  formatting and keeps the identifiers used by the case cue checks.
 - Desktop hover and keyboard-focus previews keep the complete master dominant
   and add exactly two independently looping chapters selected for that
   project's own editorial rhythm. Chapters never change `playbackRate`:

@@ -22,6 +22,26 @@ export function probeMaster(path, spec) {
   return Math.round(duration * 1000) / 1000;
 }
 
+// Phone captures are independent edits. Derive the frame and timing from
+// the actual recording and verify that the still has the same composition.
+function mobileMetadata(root, spec, version) {
+  const { width, height } = spec.mobile;
+  const file = `assets/reel-mobile/${spec.master}`, still = file.replace(/\.mp4$/, ".jpg");
+  const inspect = path => JSON.parse(execFileSync(process.env.PORTFOLIO_FFPROBE || "ffprobe", [
+    "-v", "error", "-show_entries", "stream=codec_type,width,height,sample_aspect_ratio,duration:format_tags=comment",
+    "-of", "json", join(root, path),
+  ], { encoding: "utf8" }));
+  const { streams, format } = inspect(file);
+  const [video] = streams, [poster] = inspect(still).streams;
+  assert.ok(streams.length === 1 && video.codec_type === "video" && video.sample_aspect_ratio === "1:1", file);
+  assert.ok(video.width * height === video.height * width && video.width >= width, file);
+  assert.ok(poster.width === video.width && poster.height === video.height, still);
+  assert.ok(format.tags.comment.includes(`source-viewport=${width}x${height};`), file);
+  const duration = Number(video.duration);
+  assert.ok(duration > spec.mobile.posterAt && duration <= 120, file);
+  return { video: version(file), poster: version(still), width, height, duration: Math.round(duration * 1000) / 1000 };
+}
+
 // Keep the map's authored descriptions and structure. Only media URLs, measured
 // duration, its displayed suffix and the managed chapter manifest are generated.
 export function mediaMetadataSources(root) {
@@ -49,6 +69,8 @@ export function mediaMetadataSources(root) {
       previewMeta: props.previewMeta.value.value.replace(/\d{2}:\d{2}$/, time),
     };
     const missing = [];
+    if (spec.mobile) values.mobileReel = mobileMetadata(root, spec, version);
+    else assert.ok(!props.mobileReel, `${spec.itemId}: unexpected mobile recording`);
     for (const [key, value] of Object.entries(values)) {
       if (props[key]) edits.push([props[key].value.start, props[key].value.end, JSON.stringify(value)]);
       else missing.push(`    ${key}: ${JSON.stringify(value)},`);

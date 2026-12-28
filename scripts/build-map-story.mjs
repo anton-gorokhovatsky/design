@@ -1,11 +1,16 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { minify } from 'terser';
 
-for (const file of ['map-story', 'map-media', 'whoop-aura', 'signal-scene', 'celestial-bodies', 'practice-orbits', 'pane-viewport', 'analytics']) {
+for (const file of ['map-story', 'map-media', 'case-view', 'whoop-aura', 'signal-scene', 'celestial-bodies', 'practice-orbits', 'pane-viewport', 'analytics']) {
   const folder = ['celestial-bodies', 'practice-orbits'].includes(file) ? '../rendering/' : '../rendering/js/';
   const source = new URL(folder + file + '.js', import.meta.url);
   const output = new URL('../js/' + file + '.js', import.meta.url);
   const options = { module: true };
+  // Keep the named player and its branches intact for the case-cue scope check.
+  if (file === 'case-view') {
+    options.compress = false;
+    options.mangle = false;
+  }
   if (file === 'signal-scene') options.mangle = { reserved: ['signalContext', 'signalFont', 'fontSize'] };
   if (file === 'analytics') {
     // Keep the explicit consent check readable and covered by the static audit.
