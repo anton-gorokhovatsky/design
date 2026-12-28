@@ -381,17 +381,17 @@
     "mobile": { "width": 428, "height": 662, "posterAt": 0.56 },
     "chapters": [
       {
-        "label": "light-profile-expertise",
-        "start": 0.2,
-        "duration": 5
+        "label": "light-expertise-partnerships",
+        "start": 4.2,
+        "duration": 3.8
       },
       {
-        "label": "partnerships-dark-media-music",
-        "start": 5.3,
-        "duration": 9.2
+        "label": "dark-media-music",
+        "start": 8.1,
+        "duration": 6.6
       }
     ],
-    "posterAt": 2.2,
+    "posterAt": 0.3,
     "duration": {
       "target": 14.8,
       "min": 14.5,

@@ -521,146 +521,105 @@ const runTarskiCaptureMotion = async (page) => {
   await page.waitForTimeout(1800);
 };
 
-const prepareHermanCapture = async (page) => {
-  const currentTheme = await page.locator("html").getAttribute("data-theme");
+// The menu is draggable. Dock it opposite each reading panel so the
+// archive portrait, wordmark and booking action stay clear of the panel.
+const moveHermanMenu = async (page, offset) => {
+  const box = await page.locator(".multitool__drag-handle").boundingBox();
+  const menu = await page.locator(".multitool").boundingBox();
+  const x = box.x + box.width / 2, y = box.y + box.height / 2;
+  const distance = sourceViewport.width / 2 + offset - (menu.x + menu.width / 2);
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  for (let step = 1; step <= 20; step++) {
+    await page.mouse.move(x + distance * (1 - Math.cos(Math.PI * step / 20)) / 2, y);
+    await page.waitForTimeout(15);
+  }
+  await page.mouse.up();
+};
 
-  if (currentTheme !== "light") {
-    const lightTheme = page.getByRole("button", {
-      name: "Включить светлую тему",
-      exact: true,
-    });
-
-    if (await lightTheme.count() !== 1) {
-      throw new Error(
-        `Expected the HERMAN & CO light-theme action; found ${currentTheme}`,
-      );
+// Select the paperwork and product shots in the site's own background film.
+// The surrounding portraits are already cropped in the original footage.
+const cueHermanShot = async (page, from, until) => {
+  await page.locator(".stage-video--desktop").evaluate(async (video, { from, until }) => {
+    if (video.duration !== 30 || !video.currentSrc.includes("hero-desktop-v2.mp4")) {
+      throw new Error("Herman background changed, inspect the shots before recording");
     }
+    video.pause();
+    await new Promise(resolve => {
+      video.addEventListener("seeked", resolve, { once: true });
+      video.currentTime = from;
+    });
+    if (until) {
+      const stopAtCut = (_, frame) => {
+        if (frame.mediaTime >= until) video.pause();
+        else video.requestVideoFrameCallback(stopAtCut);
+      };
+      video.requestVideoFrameCallback(stopAtCut);
+      await video.play();
+    }
+  }, { from, until });
+};
 
-    await lightTheme.click();
-    await page.waitForTimeout(600);
-  }
-
-  const preparedTheme = await page.locator("html").getAttribute("data-theme");
-
-  if (preparedTheme !== "light") {
-    throw new Error(`Expected the HERMAN & CO light theme; found ${preparedTheme}`);
-  }
+const prepareHermanCapture = async (page) => {
+  const decline = page.locator('[data-analytics-choice="denied"]');
+  if (await decline.isVisible()) await decline.click({ timeout: 2500 });
+  await page.waitForFunction(() => document.querySelector(".stage-video--desktop")?.readyState >= 2,
+    null, { timeout: 10000 });
+  await cueHermanShot(page, 3.25);
+  await page.evaluate(() => { location.hash = "music/vol-2"; });
+  await page.locator("#music-vol-2 img").evaluate(image => image.decode());
+  await page.locator('[data-close-panel="music"]').click();
+  await page.mouse.move(sourceViewport.width - 8, sourceViewport.height - 10);
+  await page.waitForTimeout(600);
 };
 
 const runHermanCaptureMotion = async (page) => {
-  await page.waitForTimeout(1800);
+  const start = Date.now();
+  const at = ms => page.waitForTimeout(Math.max(0, start + ms - Date.now()));
+  const click = async selector => {
+    await page.locator(selector).click({ timeout: 2200 });
+    await page.mouse.move(sourceViewport.width - 8, sourceViewport.height - 10);
+  };
+  const open = name => click(`[data-panel="${name}"]`);
+  const close = name => click(`[data-close-panel="${name}"]`);
 
-  const profile = page.getByRole("button", { name: "Профиль", exact: true });
-
-  if (await profile.count() !== 1) {
-    throw new Error("The HERMAN & CO Profile control must be unique");
-  }
-
-  await profile.click();
-  await page.waitForTimeout(1800);
-  await page.getByRole("button", {
-    name: "Закрыть панель «Профиль»",
-    exact: true,
-  }).click();
-  await page.waitForTimeout(250);
-
-  const expertise = page.getByRole("button", {
-    name: "Экспертиза",
-    exact: true,
-  });
-
-  if (await expertise.count() !== 1) {
-    throw new Error("The HERMAN & CO Expertise control must be unique");
-  }
-
-  await expertise.click();
-  await page.waitForTimeout(1700);
-  await page.getByRole("button", {
-    name: "Закрыть панель «Экспертиза»",
-    exact: true,
-  }).click();
-  await page.waitForTimeout(250);
-
-  const partnerships = page.getByRole("button", {
-    name: "Партнёрства",
-    exact: true,
-  });
-
-  if (await partnerships.count() !== 1) {
-    throw new Error("The HERMAN & CO Partnerships control must be unique");
-  }
-
-  await partnerships.click();
-  await page.waitForTimeout(1700);
-  await page.getByRole("button", {
-    name: "Закрыть раздел «Партнёрства»",
-    exact: true,
-  }).click();
-  await page.waitForTimeout(250);
-
-  const darkTheme = page.getByRole("button", {
-    name: "Включить тёмную тему",
-    exact: true,
-  });
-
-  if (await darkTheme.count() !== 1) {
-    throw new Error("The HERMAN & CO dark-theme control must be unique");
-  }
-
-  await darkTheme.click();
-  await page.waitForTimeout(900);
-
-  const media = page.getByRole("button", { name: "Медиа", exact: true });
-
-  if (await media.count() !== 1) {
-    throw new Error("The HERMAN & CO Media control must be unique");
-  }
-
-  await media.click();
-  await page.waitForTimeout(800);
-
-  const gridView = page.getByRole("button", {
-    name: "Логотипы сеткой",
-    exact: true,
-  });
-
-  if (await gridView.count() !== 1) {
-    throw new Error("The HERMAN & CO media grid control must be unique");
-  }
-
-  await gridView.click();
-  await page.waitForTimeout(1350);
-
-  await page.getByRole("button", {
-    name: "Закрыть раздел «Медиа»",
-    exact: true,
-  }).click();
-  await page.waitForTimeout(250);
-
-  const music = page.getByRole("button", { name: "Музыка", exact: true });
-
-  if (await music.count() !== 1) {
-    throw new Error("The HERMAN & CO Music control must be unique");
-  }
-
-  await music.click();
-
-  const musicArchive = page.getByRole("region", {
-    name: "Музыкальные подборки Германа",
-    exact: true,
-  });
-  await musicArchive.waitFor({ state: "visible", timeout: 5000 });
-
-  const volTwo = musicArchive.getByRole("heading", {
-    name: "Vol. 2",
-    exact: true,
-  });
-
-  if (await volTwo.count() !== 1) {
-    throw new Error("The HERMAN & CO Vol. 2 playlist must be unique");
-  }
-
-  await page.waitForTimeout(2400);
+  await cueHermanShot(page, 3.25, 5.85);
+  await at(500);
+  await moveHermanMenu(page, 196);
+  await open("profile");
+  await at(2400);
+  const profile = await page.locator("#profile-panel").boundingBox();
+  const menu = await page.locator(".multitool").boundingBox();
+  if (profile.x + profile.width >= menu.x) throw new Error("Herman profile overlaps the menu");
+  await at(3370);
+  await close("profile");
+  await at(3640);
+  await moveHermanMenu(page, -196);
+  await open("practice");
+  await at(5510);
+  await close("practice");
+  await at(5790);
+  await moveHermanMenu(page, 0);
+  await open("partners");
+  await at(7850);
+  await close("partners");
+  await at(8230);
+  await click(".theme-toggle");
+  await cueHermanShot(page, 3.15, 4.2);
+  await at(9290);
+  await open("media");
+  await at(11580);
+  await close("media");
+  await at(12150);
+  // Music now defaults to Vol. 5. Follow the permalink to the edition
+  // described in the case rather than relying on the latest release.
+  await page.evaluate(() => { location.hash = "music/vol-2"; });
+  const volume = page.locator("#music-vol-2");
+  await volume.getByRole("heading", { name: "Vol. 2", exact: true }).waitFor();
+  await at(12600);
+  await page.locator(".music-panel__scroll").evaluate(el => el.scrollBy(0, -22));
+  if (await volume.locator("ol li").count() !== 14) throw new Error("Unexpected Vol. 2 track list");
+  await at(13100);
 };
 
 const runHotlineCampCaptureMotion = async (page) => {
@@ -1047,6 +1006,8 @@ const runCaptureMotion = async (page, id, source) => {
       args: [
         "--autoplay-policy=no-user-gesture-required",
         "--force-color-profile=srgb",
+        // Keep «профессиональных» intact in the profile's two-column facts.
+        ...(projectId === "herman" ? ["--blink-settings=defaultFontSize=15"] : []),
       ],
     });
     context = await browser.newContext({
@@ -1065,6 +1026,17 @@ const runCaptureMotion = async (page, id, source) => {
     }
 
     const page = await context.newPage();
+    if (projectId === "herman") {
+      const origin = new URL(project.url).origin;
+      await page.route("**/*", route => {
+        const request = route.request();
+        const url = new URL(request.url());
+        const allowed = ["GET", "HEAD"].includes(request.method())
+          && (url.origin === origin || url.hostname === "api.open-meteo.com")
+          && (request.resourceType() !== "media" || url.pathname.endsWith(".mp4"));
+        return allowed ? route.continue() : route.abort();
+      });
+    }
     if (projectId === "dusty-camp") page.on("response", async response => {
       const url = new URL(response.url());
       if (response.status() < 400 || !url.hostname.endsWith("mapbox.com")) return;
@@ -1085,7 +1057,7 @@ const runCaptureMotion = async (page, id, source) => {
     await page.evaluate(() => document.fonts?.ready).catch(() => {});
     await page.waitForTimeout(1000);
     await dismissVisibleOverlays(page, project.dismissSelectors);
-    await page.keyboard.press("Escape").catch(() => {});
+    if (projectId !== "herman") await page.keyboard.press("Escape").catch(() => {});
 
     if (projectId === "doronin") await prepareDoroninCapture(page);
 

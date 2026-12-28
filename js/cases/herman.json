@@ -7,7 +7,7 @@
   "figures": [
     {
       "field": "task",
-      "src": "assets/case-figures/herman-1.jpg",
+      "src": "assets/case-figures/herman-1.jpg?v=58faa3c92ad7",
       "time": 3,
       "alt": "Профиль Германа Винокурова",
       "caption": "Пока читаешь о Германе, кнопка «Записаться» остаётся на виду.",
@@ -16,7 +16,7 @@
     },
     {
       "field": "result",
-      "src": "assets/case-figures/herman-2.jpg",
+      "src": "assets/case-figures/herman-2.jpg?v=15aa6ffc95bf",
       "time": 13.8,
       "alt": "Обложка и список треков из подборки Германа Винокурова Vol. 2",
       "caption": "Во второй подборке Германа 14 треков. Весь плейлист можно послушать в Apple Music.",
