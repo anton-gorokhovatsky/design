@@ -361,8 +361,15 @@ function chooseRecording(item) {
     }
   }
   reel.dataset.orientation = phoneReel ? "portrait" : item.previewOrientation || "landscape";
-  if (phoneReel) reel.style.setProperty("--case-reel-ratio", phoneReel.width + " / " + phoneReel.height);
-  else reel.style.removeProperty("--case-reel-ratio");
+  if (phoneReel) {
+    reel.style.setProperty("--case-reel-ratio", phoneReel.width + " / " + phoneReel.height);
+    // WebKit can leave the reused player transparent after Back / Forward.
+    // Use the same poster until a gesture or autoplay attaches the recording.
+    reel.style.setProperty("--case-poster", `url("${video.poster}")`);
+  } else {
+    reel.style.removeProperty("--case-reel-ratio");
+    reel.style.removeProperty("--case-poster");
+  }
   setReelCaption();
 }
 function setCaseRecording(item) {

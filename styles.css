@@ -9084,8 +9084,9 @@ align-self: start;
 .case-media .map-hover-preview__mosaic-main { position: relative; display: block; width: 100%; aspect-ratio: 3 / 2; overflow: hidden; border-radius: var(--window-radius); corner-shape:var(--corner-card-shape); }
 .case-media[data-orientation="portrait"] .map-hover-preview__mosaic-main { aspect-ratio: var(--case-reel-ratio, 4 / 5); }
 .case-media video { display: block; width: 100%; height: 100%; object-fit: contain; }
+.case-media[data-orientation="portrait"] video:not([src]) { background: var(--case-poster) center / contain no-repeat; }
 .case-media figcaption { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--case-space-medium); color: var(--content-muted); }
-.case-media button { flex: 0 0 auto; max-width: 100%; min-height: 44px; margin-inline-start: auto; padding-block: 10px; border: 0; background: transparent; cursor: pointer; }
+.case-media button { --action-pad: 10px; flex: 0 0 auto; max-width: 100%; min-height: 44px; margin-inline-start: auto; padding-block: var(--action-pad); border: 0; background: transparent; cursor: pointer; }
 [data-case-media-cue]:not([hidden]) {
 display: inline-flex;
 align-items: center;
@@ -9109,16 +9110,41 @@ text-align: start;
 .is-case-view[data-case-media="false"] .case-sheet { grid-template-columns: minmax(0, 1fr); }
 .case-media, .case-media[data-orientation="portrait"] { position: static; width: 100%; }
 .case-inline-media { margin-inline: calc(-1 * var(--case-pad)); }
-.case-inline-media figcaption { padding-inline: var(--case-pad); }
+.case-inline-media figcaption { padding-inline: var(--case-pad); container-type: inline-size; }
 .case-inline-media [data-case-pause] { min-width: min(9.5em, 100%); text-align: end; }
-.case-media .map-hover-preview__mosaic-main { border-radius: var(--window-radius); corner-shape:var(--corner-card-shape); }
+/* The reader, including safe areas and the fixed close row, owns the available height. */
+.case-sheet:has(.case-inline-media [data-orientation="portrait"]) {
+align-self: stretch;
+container: case-reader / size;
+}
+}
+@container (width < 9.5rem) {
+/* Reserve both lines when the longer playback action wraps at larger type. */
+.case-inline-media [data-case-pause] { min-height: calc(2lh + 2 * var(--action-pad)); }
+}
+@container case-reader (min-height: 12rem) {
+/* Leave the actual caption its own row and one rounding pixel per scroll edge. */
+.case-inline-media .case-media[data-orientation="portrait"]:not([hidden]) {
+display: grid;
+grid-template-columns: minmax(0, 1fr);
+grid-template-rows: minmax(0, 1fr) auto;
+max-height: calc(100cqh - 2 * (var(--reader-clearance) + 1px));
+}
+.case-media[data-orientation="portrait"] .map-hover-preview__mosaic-main {
+height: 100%;
+min-height: 0;
+}
+.case-media[data-orientation="portrait"] video {
+width: auto;
+max-width: 100%;
+aspect-ratio: var(--case-reel-ratio, 4 / 5);
+margin-inline: auto;
+border-radius: inherit;
+corner-shape: inherit;
+}
 }
 @container map-viewport (min-width: 481px) and (max-width: 900px) {
 .case-media[data-orientation="portrait"] { max-width: 20rem; margin-inline: auto; }
-.case-media[data-orientation="portrait"] .map-hover-preview__mosaic-main {
-width: min(100%, calc(var(--case-media-height) * var(--case-reel-ratio)));
-margin-inline: auto;
-}
 }
 @container map-viewport (max-width: 480px) {
 .map-inspector.is-case-view { inset: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)); gap: 12px; }
@@ -9153,7 +9179,10 @@ backdrop-filter: none !important;
 }
 .content-panel__body[data-scroll-edge],
 .case-scroll[data-scroll-edge],
-.settings-panel__body[data-scroll-edge] { scroll-padding-block: calc(var(--scroll-edge-depth) + var(--space-2)); }
+.settings-panel__body[data-scroll-edge] {
+--reader-clearance: calc(var(--scroll-edge-depth) + var(--space-2));
+scroll-padding-block: var(--reader-clearance);
+}
 /* Keep the story's existing 24px reading anchor through viewport changes. */
 #story-pane[data-scroll-edge] { scroll-padding-block: var(--scroll-edge-depth); }
 .settings-panel__body[data-scroll-edge] { padding-block-end: var(--space-2); }
@@ -9165,8 +9194,9 @@ scroll-padding-block: calc(var(--picker-head-height) + var(--scroll-edge-depth) 
 mask-image: linear-gradient(to bottom, transparent var(--scroll-edge-inset, 0px), #000 calc(var(--scroll-edge-inset, 0px) + var(--scroll-edge-top, 0px)), #000 calc(100% - var(--scroll-edge-bottom, 0px)), transparent);
 -webkit-mask-image: linear-gradient(to bottom, transparent var(--scroll-edge-inset, 0px), #000 calc(var(--scroll-edge-inset, 0px) + var(--scroll-edge-top, 0px)), #000 calc(100% - var(--scroll-edge-bottom, 0px)), transparent);
 }
-.content-panel__frame:has(> .content-panel__body:focus-visible),
-.case-sheet:has(> .case-scroll:focus-visible) {
+/* WebKit can match :focus-visible on the restored reader after a touch navigation. */
+:where(html:not([data-focus-modality="pointer"])) .content-panel__frame:has(> .content-panel__body:focus-visible),
+:where(html:not([data-focus-modality="pointer"])) .case-sheet:has(> .case-scroll:focus-visible) {
 outline: var(--focus-width) solid var(--signal);
 outline-offset: -4px;
 }

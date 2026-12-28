@@ -205,6 +205,46 @@ for (const engine of [process.argv[2] || 'chromium']) {
       if (width <= 900) await page.locator('.point-preview__link').click();
       await page.waitForFunction(() => document.body.hasAttribute('data-case-open'));
       assert.equal((await measure()).top,0,'Reopening starts at the beginning');
+      if (name==='compact') {
+        await waitForCaseLayout(page);
+        const film = page.locator('.case-media');
+        const action = film.locator('[data-case-pause]');
+        await film.evaluate(el => el.scrollIntoView({block:'center', behavior:'instant'}));
+        const geometry = () => film.evaluate(el => {
+          const reader = el.closest('.case-scroll');
+          const bounds = reader.getBoundingClientRect();
+          const frame = el.querySelector('video').getBoundingClientRect();
+          const button = el.querySelector('[data-case-pause]').getBoundingClientRect();
+          const inset = parseFloat(getComputedStyle(reader).scrollPaddingTop);
+          return { top:reader.scrollTop, video:frame.y, height:frame.height, action:button.y,
+            fits:frame.height > 0 && frame.top >= bounds.top + inset - 1 && button.bottom <= bounds.bottom - inset + 1 };
+        });
+        const centered = await geometry();
+        assert.ok(centered.fits,'The complete film and playback action fit between the reading edges');
+        await action.tap();
+        await page.waitForFunction(()=>document.querySelector('.case-media video').currentTime > 0);
+        assert.deepEqual(await geometry(),centered,'Starting the film keeps the centered frame and action still');
+        await action.tap();
+        await page.waitForFunction(()=>document.querySelector('.case-media video').paused);
+        assert.deepEqual(await geometry(),centered,'Pause keeps the frame and action still on short phones');
+        await page.waitForFunction(top=>history.state?.casePosition?.scrollTop===top, centered.top);
+        await page.goBack();
+        await page.waitForFunction(()=>!document.body.hasAttribute('data-case-open'));
+        await page.goForward();
+        await page.waitForFunction(()=>document.activeElement?.matches('.case-scroll'));
+        const outline = () => page.locator('.case-sheet').evaluate(el=>getComputedStyle(el).outlineStyle);
+        assert.equal(await outline(),'none','Forward after touch restores the reader without a keyboard ring');
+        assert.deepEqual(await geometry(),centered,'Forward restores the film at the same reading position');
+        assert.equal(await film.locator('video').getAttribute('src'),null,'Forward respects reduced motion and keeps the recording deferred');
+        await page.screenshot({path:dir+engine+'-compact-forward.png'});
+        const tab = engine==='webkit' && process.platform==='darwin' ? 'Alt+Tab' : 'Tab';
+        await page.keyboard.press(tab);
+        assert.ok(await scroll.evaluate(el=>el.contains(document.activeElement) && document.activeElement.matches(':focus-visible')),
+          'Keyboard navigation continues inside the restored case');
+        await page.keyboard.press('Shift+' + tab);
+        await page.waitForFunction(()=>document.activeElement?.matches('.case-scroll:focus-visible'));
+        assert.notEqual(await outline(),'none','Returning by keyboard visibly focuses the reader');
+      }
       if (name==='mobile-light') {
         // Exercise the original video at both native clipping edges while
         // normal motion is enabled. Scroll never replaces its decoder or pause.
