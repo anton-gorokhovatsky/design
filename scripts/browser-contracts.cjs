@@ -236,19 +236,25 @@ const readMaterialAuditExpression = `(() => {
   probe.remove();
 
   const backdrop = style => style.backdropFilter || style.webkitBackdropFilter || "none";
-  const splitCaseGlass = CSS.supports("(-webkit-backdrop-filter: none) and (corner-shape: superellipse(1.7))")
+  const splitGlass = CSS.supports("(-webkit-backdrop-filter: none) and (corner-shape: superellipse(1.7))")
     && !matchMedia("(forced-colors: active)").matches;
   const surfaceBackdrop = (element, style) => {
-    if (!splitCaseGlass || !element.matches(".case-sheet")) return backdrop(style);
-    // Safari must sample the stationary sheet exactly once, right up to all four edges.
-    const glass = getComputedStyle(element, "::before");
+    if (!splitGlass || element.dataset.materialActive === "none"
+      || (style.cornerShape !== "superellipse(1.7)" && !element.matches(".case-sheet"))) return backdrop(style);
+    // Safari must sample each stationary surface exactly once, right up to all four edges.
+    const glass = getComputedStyle(element, element.matches(".pair-glass,.command-dock") ? "::after" : "::before");
+    // A clip path on the parent prevents the child from sampling the map,
+    // even if the computed filter and size of the child look correct.
+    const offset = parseFloat(glass.translate.split(" ")[1]) || 0;
     if (backdrop(style) !== "none" || glass.content === "none"
+      || style.clipPath !== "none" || style.maskImage !== "none"
+      || Math.abs(offset - element.scrollTop) > 1
       || glass.position !== "absolute" || glass.zIndex !== "-1" || glass.pointerEvents !== "none"
       || ["top", "right", "bottom", "left"].some(side => glass[side] !== "0px")
       || glass.width !== style.width || glass.height !== style.height
       || glass.borderRadius !== style.borderRadius || glass.cornerShape !== style.cornerShape
       || glass.boxShadow !== "none" || glass.backgroundColor !== "rgba(0, 0, 0, 0)") {
-      return "invalid case backdrop";
+      return "invalid surface backdrop";
     }
     return backdrop(glass);
   };

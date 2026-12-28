@@ -42,9 +42,24 @@ npm exec --yes --package=terser@5.44.0 -- terser rendering/practice-orbits.js --
 Рассказ правим в `rendering/js/map-story.js` и собираем командой `pnpm build:map-story`.
 Статическая проверка сравнивает файл сайта с результатом этой сборки побайтно.
 
-`viewport-ui.js` после удаления декоративных линз прокрутки содержит только
-читаемый код. Файл в `rendering/js/viewport-ui.js` соответствует runtime
-`js/viewport-ui.js` без отдельной минификации блока прокрутки.
+В `rendering/js/viewport-ui.js` правим позиционирование поиска и стекла.
+Компактно собираем блок между импортом и `floatingConsoleModules` с сохранением
+имён верхнего уровня. Код управления плавающими панелями оставляем читаемым.
+
+```sh
+node --input-type=module <<'JS'
+import fs from 'node:fs';
+import {minify} from 'terser';
+const source = fs.readFileSync("rendering/js/viewport-ui.js","utf8");
+const first = source.indexOf("\n\n")+2;
+const end = source.indexOf("const floatingConsoleModules");
+if(first<2||end<=first)throw Error("viewport block missing");
+const part = await minify(source.slice(first,end),{compress:false,mangle:{toplevel:false}});
+fs.writeFileSync("js/viewport-ui.js", source.slice(0,first) + part.code+"\n\n"+source.slice(end).replace(/^ *\/\/.*\n/gm,""));
+JS
+pnpm run cache
+node scripts/check-performance-budget.mjs
+```
 
 `map-engine.js` хранит весь проверенный исходник в `rendering/js/map-engine.js`.
 Чтобы сохранить именованные контракты подписей и жестов, компактная сборка

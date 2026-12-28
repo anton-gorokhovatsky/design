@@ -1,5 +1,15 @@
 import {pane} from './pane-viewport.js';
 
+// The glass is positioned inside the scrollable padding box. Offset only surfaces
+// which scroll their own contents. Sheets with a separate scroll body stay still.
+if (CSS.supports("(-webkit-backdrop-filter: none) and (corner-shape: superellipse(1.7))")) {
+  for (const surface of document.querySelectorAll(".command-results,.site-header,.analytics-notice,.point-preview,.system-dock")) {
+    surface.addEventListener("scroll", () => {
+      surface.style.setProperty("--glass-scroll", surface.scrollTop + "px");
+    }, { passive: true });
+  }
+}
+
 const scrollRegionFromKey = (event, region, reduceMotion) => {
   if (event.target.matches("input, select, textarea") || !["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End"].includes(event.key)) return;
   const maximum = region.scrollHeight - region.clientHeight;
@@ -98,6 +108,9 @@ const positionDetachedCommandResults = () => {
   [results, status].filter(Boolean).forEach((element) => {
     setCommandGeometry(element, "results", { left, width });
 
+    // A translated blur must not keep the previous list's scroll range alive.
+    const shifted = element.style.getPropertyValue("--glass-scroll");
+    if (shifted) element.style.removeProperty("--glass-scroll");
     const contentHeight = element.scrollHeight;
     const opensBelow = !focusedMobile && (contentHeight > spaceAbove && spaceBelow > spaceAbove);
     let maxHeight = opensBelow ? spaceBelow : spaceAbove;
@@ -117,6 +130,7 @@ const positionDetachedCommandResults = () => {
         ? "auto"
         : pane.height - anchorTop + gap,
     });
+    if (shifted) element.style.setProperty("--glass-scroll", element.scrollTop + "px");
   });
 };
 let commandPositionFrame = 0;

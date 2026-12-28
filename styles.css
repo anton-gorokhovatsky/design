@@ -10369,11 +10369,35 @@ inset-block: calc((min(var(--control-target-compact), 38px) - 44px) / 2);
 @container map-viewport (max-width: 900px){
 :root [data-material-surface][data-material-active="mobile"]{border:0;background: var(--material-01);box-shadow:var(--material-01-shadow);backdrop-filter:var(--material-01-backdrop);-webkit-backdrop-filter:var(--material-01-backdrop);}}
 
-/* In Safari the shadow shifts the blur clip. */
-@supports (-webkit-backdrop-filter:none) and (corner-shape:superellipse(1.7)){
-@media not (forced-colors:active){
-.case-sheet[data-material-surface][data-material-active="always"]{position:relative;-webkit-backdrop-filter:none;backdrop-filter:none}
-.case-sheet[data-material-surface][data-material-active="always"]::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;corner-shape:inherit;-webkit-backdrop-filter:var(--material-01-backdrop);backdrop-filter:var(--material-01-backdrop)}
+/* Safari includes outer shadow bounds in the blur clip of continuous corners.
+   Sample the glass inside its own box. Keep tint, shadow and scrolling on the host. */
+@supports (-webkit-backdrop-filter:none) and (corner-shape:superellipse(1.7)) {
+@media not (forced-colors:active) {
+[data-material-surface]{--glass-layer:initial;--glass-scroll:0px}
+/* A clip path would isolate the sampler from the map behind the preview. */
+.point-preview:not([hidden]){clip-path:none}
+.case-sheet,.map-hover-preview__readout,
+[data-material-surface]:is(.map-readout__identity,.map-readout__description,.map-related,.observation-controls){position:relative}
+:root [data-material-surface][data-material-active="always"]:is(.map-readout__identity,.map-readout__description,.map-related,.observation-controls,
+.case-sheet,.content-panel__frame,.settings-panel,.analytics-notice,.command-results,.point-preview,.project-picker-glass,.pair-glass,.map-node-label,.scene-label,.scene-modes-thumb){
+--glass-layer:"";backdrop-filter:none;-webkit-backdrop-filter:none;isolation:isolate
+}
+@container map-viewport (min-width:901px){
+:root [data-material-surface][data-material-active="desktop"].map-hover-preview__readout{
+--glass-layer:"";backdrop-filter:none;-webkit-backdrop-filter:none;isolation:isolate
+}}
+@container map-viewport (max-width:900px){
+:root [data-material-surface][data-material-active="mobile"]:is(.site-header,.system-dock,.command-dock,.constellation-nav){
+--glass-layer:"";backdrop-filter:none;-webkit-backdrop-filter:none;isolation:isolate
+}}
+[data-material-surface][data-material-active="always"]:is(.map-readout__identity,.map-readout__description,.map-related,.observation-controls,
+.case-sheet,.content-panel__frame,.settings-panel,.analytics-notice,.command-results,.point-preview,.project-picker-glass,.map-node-label,.scene-label,.scene-modes-thumb)::before,
+.pair-glass::after,.command-dock::after,.map-hover-preview__readout::before,
+.constellation-nav::before,.site-header::before,.system-dock::before{
+content:var(--glass-layer,none);position:absolute;inset:0;z-index:-1;pointer-events:none;
+border-radius:inherit;corner-shape:inherit;translate:0 var(--glass-scroll,0px);
+-webkit-backdrop-filter:var(--material-01-backdrop);backdrop-filter:var(--material-01-backdrop)
+}
 }}
 .map-surface.has-practice-orbits :is(.focused-home,.practice-map) .map-node[data-map-id="private-practice"] .map-node__glyph,.map-surface.has-practice-orbits :is(.focused-home,.practice-map) .map-node[data-map-id="private-practice"].is-selected .map-node__glyph{width:var(--practice-orbit-size,168px);height:var(--practice-orbit-size,168px);background:none;box-shadow:none;border:0;pointer-events:none;}
 .practice-orbits-canvas{position:absolute;inset:50% 0 auto;width:100%;height:auto;aspect-ratio:1;transform:translateY(-50%);pointer-events:none}
