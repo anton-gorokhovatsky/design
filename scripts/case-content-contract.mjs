@@ -260,6 +260,28 @@ export async function checkDeferredCaseContent(browser, origin) {
     assert.equal(await page.locator(".case-figure img").count(), 0);
     assert.ok(requests.every(url => /^[a-f0-9]{12}$/.test(url.searchParams.get("v"))));
   } finally { await page.close(); }
+  page = await open();
+  try {
+    await page.goto(origin + "/?point=doronin");
+    const text = page.locator(".case-scroll");
+    const ending = page.locator("[data-map-evidence-conclusion]");
+    await ending.waitFor();
+    await waitForCaseLayout(page);
+    await ending.evaluate(element => element.scrollIntoView({ block: "start", behavior: "instant" }));
+    // Let the browser paint the new reading position before initiating navigation.
+    const top = await text.evaluate(element => new Promise(resolve => {
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve(element.scrollTop)));
+    }));
+    assert.ok(top > 0, "The conclusion is below the first screen");
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await ending.waitFor();
+    await waitForCaseLayout(page);
+    assert.ok(Math.abs(await text.evaluate(element => element.scrollTop) - top) < 2,
+      "Reload restores a reading position even without a trip to a related case");
+    assert.equal(await text.evaluate(element => element === document.activeElement), true);
+    await page.keyboard.press("Home");
+    await page.waitForFunction(() => document.querySelector(".case-scroll").scrollTop === 0);
+  } finally { await page.close(); }
   assert.deepEqual(errors, [], "Deferred content has no uncaught browser errors");
   await checkDeferredCaseReturn(browser, origin);
 }

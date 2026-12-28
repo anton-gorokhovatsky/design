@@ -4,7 +4,7 @@ import { normalizeSearch } from "../js/case-content.js";
 import { mapItems } from "../js/map-data.js";
 import { caseFiles } from "./runtime-files.mjs";
 
-const fields = ["task", "role", "idea", "result", "feature", "details",
+const fields = ["task", "role", "idea", "result", "feature", "conclusion", "details",
   "weather", "timePreview", "technical", "keywords"];
 
 export function readCases(root) {

@@ -15,6 +15,7 @@ const identity = mapInspector.querySelector(".map-readout__identity");
 const description = mapInspector.querySelector("[data-map-description]");
 const personalMediaSlot = mapInspector.querySelector("[data-personal-media-slot]");
 const caseEntry = mapInspector.querySelector("[data-case-entry]");
+const contentState = mapInspector.querySelector("[data-case-load-state]");
 const caseInquiry = mapInspector.querySelector("[data-case-inquiry]");
 const observationControls = mapInspector.querySelector("[data-observation-controls]");
 const observationIndex = mapInspector.querySelector("[data-observation-index]");
@@ -326,7 +327,21 @@ function pinReel(item) {
   syncPlayback();
 }
 inlineMedia.addEventListener("change", placeReel);
-window.addEventListener("pagehide", () => { wantsPlayback = false; video.pause(); });
+function rememberReadingPosition() {
+  if (!caseMode || !contentState.hidden || cancelPositionRestore
+    || new URLSearchParams(location.search).get("point") !== activeId) return;
+  const { scrollTop } = viewport;
+  if (scrollTop < 0 || scrollTop === (history.state?.casePosition?.scrollTop ?? 0)) return;
+  const casePosition = scrollTop ? { pointId: activeId, scrollTop, focus: "reading" } : null;
+  history.replaceState({ ...history.state, casePosition }, "");
+}
+viewport.addEventListener("scrollend", rememberReadingPosition);
+viewport.addEventListener("scroll", () => { if (!viewport.scrollTop) rememberReadingPosition(); });
+window.addEventListener("pagehide", () => {
+  wantsPlayback = false;
+  video.pause();
+  rememberReadingPosition();
+});
 
 function reflect() {
   const selectedId = mapInspector.dataset.selectedMapId;
@@ -371,7 +386,8 @@ function reflect() {
       const sourceRow = position?.relatedPointId && viewport.querySelector(
         `.map-related__item[href="?point=${CSS.escape(position.relatedPointId)}"]`,
       );
-      const sourceLink = position?.focus === "principles" ? identity.querySelector("[data-open-principles]")
+      const sourceLink = position?.focus === "reading" ? viewport
+        : position?.focus === "principles" ? identity.querySelector("[data-open-principles]")
         : position?.focus === "work" ? caseEntry.querySelector("a")
         : position?.focus === "contact" ? caseInquiry.querySelector("a") : null;
       const target = sourceRow || sourceLink || (routeControl?.isConnected && !routeControl.disabled && !routeControl.hidden
@@ -381,7 +397,6 @@ function reflect() {
     };
     requestAnimationFrame(() => {
       if (revision !== caseRevision || activeId !== nextId) return;
-      const contentState = mapInspector.querySelector("[data-case-load-state]");
       if (position && !contentState.hidden) {
         // The saved row and scroll range arrive with the deferred case details.
         let restoreFrame = 0;

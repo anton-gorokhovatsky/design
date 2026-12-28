@@ -9110,6 +9110,7 @@ text-align: start;
 .case-media[data-orientation="portrait"] { max-width: 440px; }
 .case-inline-media { margin-inline: calc(-1 * var(--case-pad)); }
 .case-inline-media figcaption { padding-inline: var(--case-pad); }
+.case-inline-media [data-case-pause] { min-width: min(9.5em, 100%); text-align: end; }
 .case-media .map-hover-preview__mosaic-main { border-radius: var(--window-radius); corner-shape:var(--corner-card-shape); }
 }
 @container map-viewport (max-width: 480px) {
