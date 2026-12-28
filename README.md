@@ -188,16 +188,24 @@ The axes remain visible below the map entry.
   outside its default macOS path. `pnpm media:prepare --sync` refreshes only
   metadata; `pnpm media:check` verifies it without writing. `node
   scripts/check-reels.mjs` additionally validates encoded media contracts.
-- At case widths up to 480 CSS pixels, Doronin and Krainiuk use separate
-  recordings of the real touch interfaces. Each fills the reading frame at
-  the source aspect ratio. Autoplay waits for the video and the pause control.
-  The desktop and phone cuts keep separate playback positions during rotation.
+- All 18 website films have independent phone recordings. A–House has a
+  phone film only. On phones the film fills the portrait reading frame at
+  the original aspect ratio. Rotation keeps the same video and pause state.
+  The phone MP4 is attached on playback or a frame request. Autoplay waits
+  until the film and its controls are visible. Reduced motion and data saver
+  keep the poster until a visitor chooses to play.
   Run `node scripts/capture-mobile-reels.mjs <project-id> <built-site-directory>`
-  from this checkout to record a local build in Chromium. Inspect the video
+  from this checkout to record a local build in Chromium. Use the archived
+  build containing `december-1.html` for eleven. For the museum, A–House and
+  Dusty tours, `--public` can replace the build path. For the archive tour,
+  set `PORTFOLIO_RAAN_AGE_CONFIRMED=1` only with the visitor's explicit
+  confirmation for that run. Inspect the video
   and poster in `.reel-capture/mobile/`, copy the approved pair to
   `assets/reel-mobile/`, then run `pnpm media:prepare --sync` and `pnpm media:check`.
-  The optional `mobile` field in the reel specification sets the viewport
-  and poster time. The sync step measures duration and updates both hashes.
+  The `mobile` field in the reel specification sets the viewport, poster time
+  and optional frame cue. Review the frame cue after every new recording.
+  The sync step measures duration, checks the 4 MiB video and 224 KiB poster
+  limits and updates both hashes. Only the approved pairs ship.
   Edit the case player in `rendering/js/case-view.js` and run
   `pnpm build:map-story` to refresh `js/case-view.js`. The build strips
   formatting and keeps the identifiers used by the case cue checks.

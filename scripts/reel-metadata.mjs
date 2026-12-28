@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parse } from "acorn";
-import { reelSpecs, reelFrame, getReelChapterFileName } from "./reel-specs.mjs";
+import { allReelSpecs, reelSpecs, reelFrame, getReelChapterFileName } from "./reel-specs.mjs";
 
 export const contentHash = path => createHash("sha256").update(readFileSync(path)).digest("hex").slice(0, 12);
 export function probeMaster(path, spec) {
@@ -25,21 +25,24 @@ export function probeMaster(path, spec) {
 // Phone captures are independent edits. Derive the frame and timing from
 // the actual recording and verify that the still has the same composition.
 function mobileMetadata(root, spec, version) {
-  const { width, height } = spec.mobile;
+  const { width, height, cueAt } = spec.mobile;
   const file = `assets/reel-mobile/${spec.master}`, still = file.replace(/\.mp4$/, ".jpg");
   const inspect = path => JSON.parse(execFileSync(process.env.PORTFOLIO_FFPROBE || "ffprobe", [
-    "-v", "error", "-show_entries", "stream=codec_type,width,height,sample_aspect_ratio,duration:format_tags=comment",
+    "-v", "error", "-show_entries", "stream=codec_type,codec_name,width,height,sample_aspect_ratio,duration:format_tags=comment",
     "-of", "json", join(root, path),
   ], { encoding: "utf8" }));
+  assert.ok(statSync(join(root, file)).size <= 4 * 1024 * 1024, file + ": exceeds 4 MiB");
+  assert.ok(statSync(join(root, still)).size <= 224 * 1024, still + ": exceeds 224 KiB");
   const { streams, format } = inspect(file);
   const [video] = streams, [poster] = inspect(still).streams;
-  assert.ok(streams.length === 1 && video.codec_type === "video" && video.sample_aspect_ratio === "1:1", file);
+  assert.ok(streams.length === 1 && video.codec_name === "h264" && video.codec_type === "video" && video.sample_aspect_ratio === "1:1", file);
   assert.ok(video.width * height === video.height * width && video.width >= width, file);
   assert.ok(poster.width === video.width && poster.height === video.height, still);
   assert.ok(format.tags.comment.includes(`source-viewport=${width}x${height};`), file);
   const duration = Number(video.duration);
   assert.ok(duration > spec.mobile.posterAt && duration <= 120, file);
-  return { video: version(file), poster: version(still), width, height, duration: Math.round(duration * 1000) / 1000 };
+  if (cueAt !== undefined) assert.ok(cueAt < duration, file);
+  return { video: version(file), poster: version(still), width, height, cueAt, duration: Math.round(duration * 1000) / 1000 };
 }
 
 // Keep the map's authored descriptions and structure. Only media URLs, measured
@@ -55,19 +58,22 @@ export function mediaMetadataSources(root) {
     const url = `${relative}?v=${contentHash(join(root, relative))}`;
     versions.set(relative, url); return url;
   };
-  for (const spec of reelSpecs) {
+  for (const spec of allReelSpecs) {
     const object = items.elements.find(node => node.properties?.some(p => p.key.name === "id" && p.value.value === spec.itemId));
     assert.ok(object, `Missing map item ${spec.itemId}`);
     const props = Object.fromEntries(object.properties.map(prop => [prop.key.name, prop]));
-    const duration = probeMaster(join(root, "assets/reels", spec.master), spec);
-    const seconds = Math.round(duration);
-    const time = `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
-    const values = {
-      previewVideo: version(`assets/reels/${spec.master}`),
-      previewPoster: version(`assets/reel-posters/${spec.master.slice(0, -4)}.jpg`),
-      previewDuration: duration,
-      previewMeta: props.previewMeta.value.value.replace(/\d{2}:\d{2}$/, time),
-    };
+    const values = {};
+    if (!spec.mobileOnly) {
+      const duration = probeMaster(join(root, "assets/reels", spec.master), spec);
+      const seconds = Math.round(duration);
+      const time = `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
+      Object.assign(values, {
+        previewVideo: version(`assets/reels/${spec.master}`),
+        previewPoster: version(`assets/reel-posters/${spec.master.slice(0, -4)}.jpg`),
+        previewDuration: duration,
+        previewMeta: props.previewMeta.value.value.replace(/\d{2}:\d{2}$/, time),
+      });
+    }
     const missing = [];
     if (spec.mobile) values.mobileReel = mobileMetadata(root, spec, version);
     else assert.ok(!props.mobileReel, `${spec.itemId}: unexpected mobile recording`);
@@ -76,7 +82,7 @@ export function mediaMetadataSources(root) {
       else missing.push(`    ${key}: ${JSON.stringify(value)},`);
     }
     if (missing.length) {
-      const endOfVideoLine = source.indexOf("\n", props.previewVideo.end);
+      const endOfVideoLine = source.indexOf("\n", (props.previewVideo ?? props.previewPoster).end);
       edits.push([endOfVideoLine, endOfVideoLine, `\n${missing.join("\n")}`]);
     }
   }

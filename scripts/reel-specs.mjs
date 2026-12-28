@@ -14,17 +14,25 @@ export function validateReelSpecs(specs) {
   assert.ok(Array.isArray(specs) && specs.length > 0);
   const ids = new Set(), files = new Set();
   for (const spec of specs) {
-    assert.ok(keys(spec, ["itemId", "master", "chapters", "posterAt", "posterSource", "duration", "capture", "mobile"]));
+    assert.ok(keys(spec, ["itemId", "master", "chapters", "posterAt", "posterSource", "duration", "capture", "mobile", "mobileOnly"]));
     if (spec.mobile !== undefined) {
-      assert.ok(keys(spec.mobile, ["width", "height", "posterAt"]));
+      assert.ok(keys(spec.mobile, ["width", "height", "posterAt", "cueAt"]));
       const { width, height, posterAt } = spec.mobile;
       assert.ok(Number.isInteger(width) && Number.isInteger(height) && width > 0 && height > width);
       assert.ok(Number.isFinite(posterAt) && posterAt >= 0);
+      if (spec.mobile.cueAt !== undefined) assert.ok(positive(spec.mobile.cueAt));
     }
     assert.match(spec.itemId, /^[a-z0-9-]+$/);
     assert.match(spec.master, /^[a-z0-9-]+\.mp4$/);
     assert.ok(!ids.has(spec.itemId) && !files.has(spec.master));
     ids.add(spec.itemId); files.add(spec.master);
+    if (spec.mobileOnly !== undefined) {
+      assert.ok(spec.mobileOnly === true && spec.mobile && keys(spec, ["itemId", "master", "capture", "mobile", "mobileOnly"]));
+      assert.ok(keys(spec.capture, ["url"]));
+      const source = new URL(spec.capture.url);
+      assert.ok(source.protocol === "https:" && !source.username && !source.password);
+      continue;
+    }
     assert.ok(keys(spec.duration, ["target", "min", "max"]));
     const { target, min, max } = spec.duration;
     assert.ok([min, target, max].every(Number.isFinite) && positive(min) && min <= target && target <= max && max <= 120);
@@ -72,5 +80,7 @@ export function validateReelSpecs(specs) {
   }
   return specs;
 }
-export const reelSpecs = validateReelSpecs(JSON.parse(readFileSync(new URL("./reel-specs.json", import.meta.url), "utf8")));
+export const allReelSpecs = validateReelSpecs(JSON.parse(readFileSync(new URL("./reel-specs.json", import.meta.url), "utf8")));
+// Only these recordings participate in the desktop hover mosaic and chapters.
+export const reelSpecs = allReelSpecs.filter(spec => !spec.mobileOnly);
 export const getReelChapterFileName = (spec, index) => `${spec.master.slice(0, -4)}-${String(index + 1).padStart(2, "0")}.mp4`;

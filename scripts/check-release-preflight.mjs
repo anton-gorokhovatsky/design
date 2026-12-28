@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { chromium, devices, webkit } from "playwright";
 import { checkHoverReel } from "./hover-reel-contract.mjs";
+import { reelSpecs } from "./reel-specs.mjs";
 
 const require = createRequire(import.meta.url);
 const { startStaticServer } = require("./browser-contracts.cjs");
@@ -142,10 +143,12 @@ const checkCue = async (browser, options) => {
     await cue.scrollIntoViewIfNeeded();
     const before = await page.locator(".case-scroll").evaluate(region => region.scrollTop);
     await cue.press("Enter");
-    await page.waitForFunction(() => {
+    const evening = reelSpecs.find(spec => spec.itemId === "narkomfin").mobile;
+    await page.waitForFunction(time => {
       const video = document.querySelector(".case-media video");
-      return video?.paused && video.readyState >= 2 && !video.seeking && Math.abs(video.currentTime - 11.7) < .1;
-    });
+      return video?.paused && video.readyState >= 2 && !video.seeking && Math.abs(video.currentTime - time) < .1
+        && video.currentSrc.includes("/reel-mobile/narkomfin.mp4");
+    }, evening.cueAt);
     await page.getByRole("button", { name: "Вернуться к описанию" }).press("Enter");
     assert.equal(await cue.evaluate(button => button === document.activeElement), true);
     assert.ok(Math.abs(await page.locator(".case-scroll").evaluate(region => region.scrollTop) - before) < 2);

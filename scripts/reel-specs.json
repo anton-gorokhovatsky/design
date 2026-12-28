@@ -2,6 +2,7 @@
   {
     "itemId": "garage-site",
     "master": "garage-site.mp4",
+    "mobile": { "width": 428, "height": 662, "posterAt": 0.56 },
     "chapters": [
       {
         "label": "museum-menu",
@@ -123,6 +124,7 @@
   {
     "itemId": "narkomfin",
     "master": "narkomfin.mp4",
+    "mobile": { "width": 428, "height": 662, "posterAt": 0.56, "cueAt": 13.15 },
     "chapters": [
       {
         "label": "day-camera-routes",
@@ -152,6 +154,7 @@
   {
     "itemId": "collection",
     "master": "garage-collection.mp4",
+    "mobile": { "width": 428, "height": 662, "posterAt": 0.56 },
     "chapters": [
       {
         "label": "catalogue",
@@ -180,6 +183,7 @@
   {
     "itemId": "garage-archives",
     "master": "garage-archives.mp4",
+    "mobile": { "width": 428, "height": 662, "posterAt": 0.56 },
     "chapters": [
       {
         "label": "catalogue-search",
@@ -206,6 +210,7 @@
   {
     "itemId": "garage-courses",
     "master": "garage-courses.mp4",
+    "mobile": { "width": 428, "height": 662, "posterAt": 0.56 },
     "chapters": [
       {
         "label": "identity",
@@ -234,6 +239,7 @@
   {
     "itemId": "garage-webzine",
     "master": "garage-webzine.mp4",
+    "mobile": { "width": 428, "height": 662, "posterAt": 0.56 },
     "chapters": [
       {
         "label": "light-cover-contents",
@@ -260,6 +266,7 @@
   {
     "itemId": "garage-institutions",
     "master": "garage-institutions.mp4",
+    "mobile": { "width": 428, "height": 662, "posterAt": 0.56 },
     "chapters": [
       {
         "label": "identity-current-events",
@@ -290,6 +297,7 @@
   {
     "itemId": "garage-endowment",
     "master": "garage-endowment.mp4",
+    "mobile": { "width": 428, "height": 662, "posterAt": 0.56 },
     "chapters": [
       {
         "label": "mission-target-capitals",
@@ -316,6 +324,7 @@
   {
     "itemId": "shirokostup",
     "master": "shirokostup.mp4",
+    "mobile": { "width": 428, "height": 662, "posterAt": 0.56 },
     "chapters": [
       {
         "label": "light-home-index",
@@ -342,6 +351,7 @@
   {
     "itemId": "tarski",
     "master": "tarski.mp4",
+    "mobile": { "width": 428, "height": 662, "posterAt": 0.56 },
     "chapters": [
       {
         "label": "light-editorial",
@@ -368,6 +378,7 @@
   {
     "itemId": "herman",
     "master": "herman.mp4",
+    "mobile": { "width": 428, "height": 662, "posterAt": 0.56 },
     "chapters": [
       {
         "label": "light-profile-expertise",
@@ -394,6 +405,7 @@
   {
     "itemId": "hotline-camp",
     "master": "hotline-camp.mp4",
+    "mobile": { "width": 428, "height": 662, "posterAt": 0.56 },
     "chapters": [
       {
         "label": "solar-hero-menu-programme",
@@ -420,6 +432,7 @@
   {
     "itemId": "dusty",
     "master": "dusty-merch.mp4",
+    "mobile": { "width": 428, "height": 662, "posterAt": 0.56 },
     "chapters": [
       {
         "label": "collection",
@@ -448,6 +461,7 @@
   {
     "itemId": "dd-camp",
     "master": "dusty-camp.mp4",
+    "mobile": { "width": 428, "height": 662, "posterAt": 0.56 },
     "chapters": [
       {
         "label": "intro-photos-and-menu",
@@ -533,6 +547,7 @@
   {
     "itemId": "eleven",
     "master": "11111.mp4",
+    "mobile": { "width": 428, "height": 662, "posterAt": 0.56 },
     "chapters": [
       {
         "label": "hero-menu-calendar",
@@ -575,6 +590,7 @@
   {
     "itemId": "ks-fish",
     "master": "ks-fish.mp4",
+    "mobile": { "width": 428, "height": 662, "posterAt": 0.56 },
     "chapters": [
       {
         "label": "journal-photoatlas",
@@ -665,5 +681,12 @@
       "finalHold": 3250,
       "browser": "chromium"
     }
+  },
+  {
+    "itemId": "a-house-site",
+    "master": "a-house-site.mp4",
+    "mobileOnly": true,
+    "mobile": { "width": 428, "height": 662, "posterAt": 0.56 },
+    "capture": { "url": "https://ahouseproject.com/news/" }
   }
 ]

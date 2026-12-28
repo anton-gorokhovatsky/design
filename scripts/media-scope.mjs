@@ -7,7 +7,7 @@ export const mediaAssetPaths = new Set(reelSpecs.flatMap(spec => [
   ...(spec.posterSource ? [spec.posterSource.file] : []),
   ...spec.chapters.map((_, index) => `assets/reel-chapters/${getReelChapterFileName(spec, index)}`),
 ]));
-const identity = specs => JSON.stringify(specs.map(({ itemId, master }) => [itemId, master]));
+const identity = specs => JSON.stringify(specs.map(({ itemId, master, mobileOnly }) => [itemId, master, mobileOnly]));
 const maskUrlHash = source => source.replace(/(assets\/(?:reels|reel-posters|reel-chapters)\/[a-z0-9-]+\.(?:mp4|jpg))\?v=[a-f0-9]{12}/g,
   (match, path) => mediaAssetPaths.has(path) ? `${path}?v=000000000000` : match);
 

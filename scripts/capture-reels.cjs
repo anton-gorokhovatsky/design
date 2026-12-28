@@ -13,8 +13,7 @@ const captureRoot = path.resolve(
 const rawDirectory = path.join(captureRoot, "raw");
 const finalDirectory = path.join(captureRoot, "final");
 
-const specs = require("./reel-specs.json");
-const { reelFrame: desktopVideo, reelSourceViewport: desktopViewport } = require("./reel-specs.mjs");
+const { reelSpecs: specs, reelFrame: desktopVideo, reelSourceViewport: desktopViewport } = require("./reel-specs.mjs");
 const projects = Object.fromEntries(specs.map(spec => [spec.master.slice(0, -4), {
   ...spec.capture,
   outputDuration: spec.duration.target,

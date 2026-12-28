@@ -449,6 +449,9 @@ try {
         await goto(page, '/?point=hotline-camp' + (profile === 'split' ? '&story=1' : ''));
         await readyCase(page);
         const video = page.locator('.case-media video');
+        await page.locator('.case-media[data-orientation]').evaluate(el => {
+          if (el.dataset.orientation === 'portrait') el.scrollIntoView({block:'end',behavior:'instant'});
+        });
         await page.waitForFunction(() => document.querySelector('.case-media video')?.readyState >= 2);
         await page.waitForFunction(() => !document.querySelector('.case-media video').paused
           && document.querySelector('[data-case-pause]').textContent === 'Пауза');

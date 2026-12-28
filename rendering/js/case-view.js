@@ -49,7 +49,9 @@ sheet.dataset.materialActive = "always";
 const inlineSlot = document.createElement("div");
 inlineSlot.className = "case-inline-media";
 const inlineMedia = pane.media("(max-width: 900px)");
-const phoneMedia = pane.media("(max-width: 480px)");
+// Keep the same decoder, frame and pause state through a phone rotation.
+const touchScreen = matchMedia("(pointer: coarse)");
+const phoneMedia = () => pane.width <= 480 || (touchScreen.matches && pane.height <= 480 && pane.width <= 960);
 let activeId = null;
 let caseMode = false;
 let pendingPosition = window.history.state?.casePosition || null;
@@ -171,7 +173,7 @@ const waitForFrame = new IntersectionObserver(entries => {
   }
 }, { root: viewport, threshold: startVisibility, rootMargin: "-6px 0px" });
 function startReel() {
-  wantsPlayback = !deliberatelyPaused && !reducedMotion.matches;
+  wantsPlayback = !deliberatelyPaused && !reducedMotion.matches && !navigator.connection?.saveData;
   if (phoneReel && wantsPlayback) {
     wantsPlayback = false;
     waitForFrame.observe(videoFrame);
@@ -207,28 +209,32 @@ function syncPlayback() {
   if (!pinnedItem) return;
   const request = ++playbackRequest;
   const playing = wantsPlayback && !document.hidden;
-  pause.textContent = playing ? "Пауза" : "Смотреть фрагмент";
+  // WebKit can fetch a replacement src even with preload="none" after a
+  // previous film played. Attach it only when the viewer needs a frame.
+  if (phoneReel && (playing || mediaCue) && !video.hasAttribute("src")) video.src = phoneReel.video;
+  pause.textContent = playing ? "Пауза" : video.error ? "Попробовать снова" : "Смотреть фрагмент";
   pause.setAttribute("aria-label", `${pause.textContent}. Видео проекта`);
   if (playing) video.play().catch(() => {
     if (request !== playbackRequest) return;
     wantsPlayback = false;
-    pause.textContent = "Смотреть фрагмент";
-    pause.setAttribute("aria-label", `${pause.textContent}. Видео проекта`);
+    syncPlayback();
   });
   else video.pause();
 }
+// A gesture can happen at a different time in the phone recording.
+const cueTime = () => phoneReel?.cueAt ?? mediaCue.time;
 function applyMediaCue() {
   pendingMediaTime = null;
-  if (mediaCue.time >= video.duration) {
+  if (cueTime() >= video.duration) {
     mediaLabel.textContent = "Кадр недоступен";
     return;
   }
-  video.currentTime = mediaCue.time;
+  video.currentTime = cueTime();
   announceCueFrame();
 }
 function announceCueFrame() {
   if (mediaCue && !video.seeking && video.readyState >= 2
-    && Math.abs(video.currentTime - mediaCue.time) < 0.1) {
+    && Math.abs(video.currentTime - cueTime()) < 0.1) {
     mediaLabel.textContent = mediaCue.caption;
   }
 }
@@ -239,7 +245,12 @@ function setReelCaption() {
 video.addEventListener("seeked", announceCueFrame);
 video.addEventListener("loadeddata", announceCueFrame);
 video.addEventListener("error", () => {
-  if (mediaCue) mediaLabel.textContent = "Не удалось показать кадр";
+  if (!pinnedItem || !video.error) return;
+  stopWaitingForFrame();
+  wantsPlayback = false;
+  deliberatelyPaused = true;
+  mediaLabel.textContent = mediaCue ? "Не удалось показать кадр" : "Видео не загрузилось";
+  syncPlayback();
 });
 video.addEventListener("loadedmetadata", () => {
   if (mediaCue) {
@@ -269,12 +280,15 @@ document.addEventListener("click", event => {
 cueButton.addEventListener("click", () => {
   mediaCue = pinnedItem?.previewCue;
   if (!mediaCue) return;
+  stopWaitingForFrame();
   wantsPlayback = false;
   deliberatelyPaused = true;
   mediaLabel.textContent = "Загружается кадр…";
   syncPlayback();
-  if (video.error) video.load();
-  else if (video.readyState >= 1) applyMediaCue();
+  if (video.error || !video.readyState) {
+    video.preload = "auto";
+    video.load();
+  } else applyMediaCue();
 
   if (inlineMedia.matches) {
     cueReadingPosition = viewport.scrollTop;
@@ -291,7 +305,17 @@ cueReturn.addEventListener("click", () => {
 });
 pause.addEventListener("click", () => {
   stopWaitingForFrame();
-  if (mediaCue) {
+  if (video.error) {
+    if (!mediaCue && video.currentTime > 0) pendingMediaTime = { source: video.src, time: video.currentTime };
+    video.preload = "auto";
+    video.load();
+    if (mediaCue) {
+      mediaLabel.textContent = "Загружается кадр…";
+      syncPlayback();
+      return;
+    }
+    setReelCaption();
+  } else if (mediaCue) {
     mediaCue = null;
     setReelCaption();
   }
@@ -316,7 +340,7 @@ function placeReel() {
 }
 function chooseRecording(item) {
   stopWaitingForFrame();
-  phoneReel = phoneMedia.matches ? item.mobileReel : null;
+  phoneReel = phoneMedia() ? item.mobileReel : null;
   const src = phoneReel?.video ?? item.previewVideo;
   const source = new URL(src, document.baseURI).href;
   // The hover player is shared. Its desktop cache must never reuse a phone frame.
@@ -326,15 +350,32 @@ function chooseRecording(item) {
     .replace("assets/reels/", "assets/reel-posters/").replace(/\.mp4$/i, ".jpg");
   if (video.src !== source) {
     pendingMediaTime = reelTimes.has(source) ? { source, time: reelTimes.get(source) } : null;
-    video.src = src;
+    if (phoneReel && !pendingMediaTime && !mediaCue) {
+      if (video.hasAttribute("src")) {
+        video.removeAttribute("src");
+        video.load();
+      }
+    } else {
+      video.preload = "metadata";
+      video.src = src;
+    }
   }
   reel.dataset.orientation = phoneReel ? "portrait" : item.previewOrientation || "landscape";
   if (phoneReel) reel.style.setProperty("--case-reel-ratio", phoneReel.width + " / " + phoneReel.height);
   else reel.style.removeProperty("--case-reel-ratio");
   setReelCaption();
 }
-phoneMedia.addEventListener("change", () => {
-  if (!pinnedItem?.mobileReel) return;
+function setCaseRecording(item) {
+  // A phone-only film has no counterpart in the desktop hover mosaic.
+  const selected = !item.previewVideo && phoneMedia() && item.mobileReel
+    ? { ...item, previewVideo: item.mobileReel.video } : item;
+  mapInspector.dataset.caseMedia = String(Boolean(selected.previewVideo));
+  pinReel(selected);
+}
+window.addEventListener("resize", () => {
+  const item = caseMode && items.get(activeId);
+  if (!item?.mobileReel || phoneMedia() === Boolean(phoneReel)) return;
+  if (!item.previewVideo) return setCaseRecording(item);
   // The edits tell different stories. Resume each at its own position after a rotation.
   if (video.readyState >= 1) reelTimes.set(video.src, video.currentTime);
   chooseRecording(pinnedItem);
@@ -347,6 +388,14 @@ function pinReel(item) {
     mapInspector.classList.remove("from-reel");
     playbackRequest++;
     pinnedItem = null;
+    if (phoneReel) {
+      video.removeAttribute("src");
+      video.removeAttribute("poster");
+      delete video.dataset.previewId;
+      delete video.dataset.posterId;
+      video.load();
+    }
+    video.preload = "metadata";
     phoneReel = null;
     stopWaitingForFrame();
     reelTimes.clear();
@@ -427,8 +476,7 @@ function reflect() {
     if (!keepOverviewFrame) mount(large, selected);
     if (large) {
       hideMapPreview({ immediate: true });
-      mapInspector.dataset.caseMedia = selected.previewVideo ? "true" : "false";
-      pinReel(selected);
+      setCaseRecording(selected);
     }
     viewport.scrollTop = position?.scrollTop || 0;
     mapInspector.scrollTop = 0;

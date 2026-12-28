@@ -212,6 +212,9 @@ for (const engine of [process.argv[2] || 'chromium']) {
         await page.reload({waitUntil:'load'});
         await page.waitForFunction(()=>!document.querySelector('[data-map-evidence]').hidden);
         await waitForCaseLayout(page);
+        const film = page.locator('.case-media');
+        assert.equal(await film.locator('video').getAttribute('src'), null, 'A film below the fold only needs its poster');
+        await film.evaluate(el => el.scrollIntoView({block:'center',behavior:'instant'}));
         await page.waitForFunction(()=>!document.querySelector('.case-media video').paused
           && document.querySelector('[data-case-pause]').textContent==='Пауза');
         await page.locator('[data-case-pause]').click();
@@ -236,6 +239,22 @@ for (const engine of [process.argv[2] || 'chromium']) {
         }
         await page.screenshot({path:dir+engine+'-video-native-edges.png'});
         assert.equal(await page.locator('.case-media video').count(),1,'No duplicate video decoder');
+        const extraFilms = [];
+        const track = request => {
+          if (/\/assets\/reels?[^/]*\/.*\.mp4/.test(request.url())) extraFilms.push(request.url());
+        };
+        page.on('request', track);
+        for (const size of [{width:height, height:width}, {width, height}]) {
+          await page.setViewportSize(size);
+          await waitForCaseLayout(page);
+          const held = await film.locator('video').evaluate(v => v === window.__qaNativeVideo
+            && v.paused
+            ? [v.currentSrc, v.currentTime] : null);
+          assert.ok(held && held[0] === paused.source && Math.abs(held[1] - paused.time) < .05,
+            'Turning the phone keeps the selected recording and paused frame');
+        }
+        page.off('request', track);
+        assert.deepEqual(extraFilms, [], 'Turning a phone does not download a second film');
         await page.locator('[data-motion-toggle]').first().evaluate(e=>e.click());
         assert.equal(await page.locator('.case-media video').evaluate(v=>getComputedStyle(v).opacity),'1','Changing motion preference keeps native video visible');
         assert.equal(await page.locator('filter[id^="scroll-ink"],.scroll-lens-video,.scroll-lens-frost,[data-scroll-lens-frame]').count(),0,'Motion preference cannot reactivate a retired effect');

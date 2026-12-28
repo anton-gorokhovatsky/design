@@ -9113,6 +9113,13 @@ text-align: start;
 .case-inline-media [data-case-pause] { min-width: min(9.5em, 100%); text-align: end; }
 .case-media .map-hover-preview__mosaic-main { border-radius: var(--window-radius); corner-shape:var(--corner-card-shape); }
 }
+@container map-viewport (min-width: 481px) and (max-width: 900px) {
+.case-media[data-orientation="portrait"] { max-width: 20rem; margin-inline: auto; }
+.case-media[data-orientation="portrait"] .map-hover-preview__mosaic-main {
+width: min(100%, calc(var(--case-media-height) * var(--case-reel-ratio)));
+margin-inline: auto;
+}
+}
 @container map-viewport (max-width: 480px) {
 .map-inspector.is-case-view { inset: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)); gap: 12px; }
 .case-sheet { border-radius: var(--window-radius); corner-shape:var(--corner-card-shape); }

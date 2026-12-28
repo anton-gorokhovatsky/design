@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
+import { reelSpecs } from './reel-specs.mjs';
 const require=createRequire(import.meta.url);
 const {chromium,webkit}=require('playwright');
 const {startStaticServer,waitForCaseLayout}=require('./browser-contracts.cjs');
@@ -142,11 +143,11 @@ for(const engine of [process.argv[2]||'chromium']) {
     await cue.scrollIntoViewIfNeeded();
     const beforeCue = await page.locator('.case-scroll').evaluate(e => e.scrollTop);
     await cue.press('Enter');
-    await page.waitForFunction(() => {
+    await page.waitForFunction(time => {
       const current = document.querySelector('.case-media video');
-      return current?.paused && !current.seeking && Math.abs(current.currentTime - 11.7) < 0.1
+      return current?.paused && !current.seeking && Math.abs(current.currentTime - time) < 0.1
         && document.querySelector('[data-case-media-label]').textContent === 'Вечернее состояние';
-    }, null, { polling: 100 });
+    }, reelSpecs.find(spec => spec.itemId === 'narkomfin').mobile.cueAt, { polling: 100 });
     await page.locator('[data-case-cue-return]').press('Enter');
     assert.ok(Math.abs(await page.locator('.case-scroll').evaluate(e => e.scrollTop) - beforeCue) < 2,
       'Returning from the video frame restores the case text position');

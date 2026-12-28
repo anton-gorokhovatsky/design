@@ -9,7 +9,7 @@ for (const file of ['map-story', 'map-media', 'case-view', 'whoop-aura', 'signal
   // Keep the named player and its branches intact for the case-cue scope check.
   if (file === 'case-view') {
     options.compress = false;
-    options.mangle = false;
+    options.mangle = { reserved: ['pinReel', 'cueButton', 'changed', 'video', 'item', 'description', 'mapInspector'] };
   }
   if (file === 'signal-scene') options.mangle = { reserved: ['signalContext', 'signalFont', 'fontSize'] };
   if (file === 'analytics') {

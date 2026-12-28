@@ -1,19 +1,23 @@
-// Record only a local, built copy of the project. The browser never reaches
-// the production cart, external counters, or another origin.
+// Prefer a local build. Public read-only tours must be requested explicitly.
 import { chromium } from "playwright";
 import { startStaticServer } from "./browser-contracts.cjs";
 import { spawn, execFileSync } from "node:child_process";
 import { once } from "node:events";
 import { pipeline } from "node:stream/promises";
 import assert from "node:assert/strict";
-import { mkdirSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
-import { reelSpecs } from "./reel-specs.mjs";
+import { allReelSpecs } from "./reel-specs.mjs";
+import { prepareMobile, recordMobile } from "./mobile-tours.mjs";
 
 const [projectId, sourceDir] = process.argv.slice(2);
-const spec = reelSpecs.find(item => item.itemId === projectId);
-assert.ok(sourceDir && spec?.mobile && ["doronin", "krainiuk"].includes(projectId),
-  "Usage: node scripts/capture-mobile-reels.mjs <doronin|krainiuk> <built-site-directory>");
+const spec = allReelSpecs.find(item => item.itemId === projectId);
+const local = sourceDir !== "--public";
+const pilot = ["doronin", "krainiuk"].includes(projectId);
+assert.ok(sourceDir && spec?.mobile && (pilot || recordMobile[projectId]),
+  "Usage: node scripts/capture-mobile-reels.mjs <project-id> <built-site-directory|--public>");
+assert.ok(local || projectId.startsWith("garage-") || ["a-house-site", "collection", "narkomfin", "dusty"].includes(projectId),
+  "This tour requires a local build");
 
 const { width, height, posterAt } = spec.mobile;
 const scale = 2;
@@ -28,7 +32,8 @@ async function encode(id, frames, start, end) {
   const output = path.join(dir, id + ".mp4");
   const child = spawn(ffmpeg, [
     "-loglevel", "error", "-y", "-f", "image2pipe", "-framerate", "30", "-vcodec", "mjpeg", "-i", "pipe:0",
-    "-an", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-vf", "setsar=1", "-crf", "22", "-preset", "slow",
+    "-an", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-vf", "setsar=1",
+    ...(pilot ? ["-crf", "22", "-preset", "slow"] : ["-crf", "24", "-preset", "medium", "-maxrate", "1850k", "-bufsize", "2800k"]),
     "-threads", "4", "-movflags", "+faststart", "-metadata",
     `comment=source-fit=native-capture;source-viewport=${width}x${height};source-dar=${width}:${height};input=touch`, output,
   ], {
@@ -49,10 +54,10 @@ async function encode(id, frames, start, end) {
 }
 
 async function capture(id, browser) {
-  const { server, origin } = await startStaticServer({
+  const { server, origin } = local ? await startStaticServer({
     projectRoot: path.resolve(sourceDir),
     presence: false
-  });
+  }) : new URL(spec.capture.url);
   const p = await browser.newPage({
     viewport: {
       width,
@@ -62,10 +67,11 @@ async function capture(id, browser) {
     isMobile: true,
     hasTouch: true,
     colorScheme: "light",
-    locale: "ru-RU"
+    locale: "ru-RU",
+    serviceWorkers: "block"
   });
   try {
-    p.setDefaultTimeout(2000);
+    p.setDefaultTimeout(2800);
     const session = await p.context().newCDPSession(p);
     const wait = ms => p.waitForTimeout(ms);
     const loc = selector => typeof selector === "string" ? p.locator(selector).first() : selector;
@@ -85,7 +91,8 @@ async function capture(id, browser) {
       } ]
     });
     const tap = async (s, hold = 1000) => {
-      const b = await box(s), x = b.x + b.width / 2, y = b.y + b.height / 2;
+      const b = Array.isArray(s) ? { x: s[0], y: s[1], width: 0, height: 0 } : await box(s);
+      const x = b.x + b.width / 2, y = b.y + b.height / 2;
       assert(x > 0 && x < width && y > 0 && y < height, "outside: " + s + " " + x + " " + y);
       await input("touchStart", x, y);
       await wait(110);
@@ -105,16 +112,51 @@ async function capture(id, browser) {
       await wait(130);
       await input("touchEnd");
     };
-    await p.route("**/*", route => {
+    await p.route("**/*", async route => {
       const request = route.request();
-      return new URL(request.url()).origin === origin && request.method() === "GET" ? route.continue() : route.abort();
+      const url = new URL(request.url());
+      if (!["GET", "HEAD"].includes(request.method()) || (local && url.origin !== origin)
+        || /metri[ck]|googletag|google-analytics|mc\.yandex|doubleclick|facebook|hotjar|spotify\.com|soundcloud/i.test(url.hostname)
+        || /\.(?:mp3|m4a|wav|ogg|mpd|m3u8)$/i.test(url.pathname)
+        || (request.resourceType() === "media" && !(local && /\.(mp4|webm)$/.test(url.pathname)))) return route.abort();
+      if (!local) return route.continue();
+      if (url.pathname.endsWith(".mjs")) {
+        return route.fulfill({ response: await route.fetch(), contentType: "text/javascript; charset=utf-8" });
+      }
+      if (id === "dd-camp") url.pathname = url.pathname.replace(/^\/camp\.dustydumbbells\//, "/");
+      if (url.pathname !== "/" && url.pathname.endsWith("/") && existsSync(path.join(sourceDir, url.pathname, "index.html"))) {
+        url.pathname += "index.html";
+      }
+      return route.continue({ url: url.href });
     });
-    await p.goto(origin + "/", {
-      waitUntil: "load"
-    });
-    if (await p.locator("[data-permit=no]").isVisible()) await p.locator("[data-permit=no]").tap();
+    const url = local ? origin + (id === "eleven" ? "/december-1.html" : "/") : spec.capture.url;
+    await p.goto(url, { waitUntil: pilot ? "load" : "domcontentloaded", timeout: 24000 });
+    if (!pilot) await wait(2700);
+    const at = (target, y = 0) => p.evaluate(([target, y]) => {
+      const top = typeof target === "string" ? document.querySelector(target).getBoundingClientRect().top + scrollY - y : target;
+      scrollTo({top, behavior: "instant"});
+    }, [target, y]);
+    const scroll = (to, ms) => p.evaluate(([to, ms]) => new Promise(resolve => {
+      const start = performance.now(), from = scrollY;
+      function frame(t) {
+        const k = Math.max(0, Math.min(1, (t - start) / ms));
+        scrollTo({top: from + (to - from) * (1 - Math.cos(k * Math.PI)) / 2, behavior: "instant"});
+        if (k < 1) requestAnimationFrame(frame);
+        else resolve();
+      }
+      requestAnimationFrame(frame);
+    }), [to, ms]);
+    const controls = { p, q: loc, at, scroll, tap, drag, wait };
+    for (const selector of spec.capture.dismissSelectors || []) {
+      if (await loc(selector).isVisible()) await loc(selector).tap();
+    }
+    if (id === "shirokostup" && await loc(".analytics-consent__decline").isVisible()) {
+      await loc(".analytics-consent__decline").tap();
+      await at(0);
+      await wait(500);
+    }
     await p.evaluate(() => document.fonts.ready);
-    await wait(2230);
+    if (pilot) await wait(2230);
     // A contact indicator follows real touches on the recording only.
     await p.evaluate(() => {
       const dot = document.createElement("i");
@@ -130,7 +172,10 @@ async function capture(id, browser) {
         passive: true
       });
     });
-    if (id === "krainiuk") {
+    if (!pilot) {
+      await prepareMobile[id]?.(controls);
+      await wait(300);
+    } else if (id === "krainiuk") {
       // Preselect the mountain pass card in the horizontal rail. The people
       // on the other two covers sit behind the site's own captions.
       await p.locator(".tarot-card-toggle").nth(1).evaluate(b => b.scrollIntoView({
@@ -157,7 +202,7 @@ async function capture(id, browser) {
     });
     await session.send("Page.startScreencast", {
       format: "jpeg",
-      quality: 96,
+      quality: pilot ? 96 : 93,
       maxWidth: width * scale,
       maxHeight: height * scale,
       everyNthFrame: 1
@@ -172,7 +217,10 @@ async function capture(id, browser) {
       });
     };
     await mark("home");
-    if (id === "doronin") {
+    if (recordMobile[id]) {
+      await recordMobile[id]({ ...controls, mark });
+      await mark("end");
+    } else if (id === "doronin") {
       const tee = ".item[data-id=tee] .picture", rug = ".item[data-id=rug] .picture";
       await wait(1940);
       const b = await box(tee);
@@ -232,7 +280,7 @@ async function capture(id, browser) {
     const end = Date.now() / 1000;
     await session.send("Page.stopScreencast");
     assert(frames.length > 45 && frames[0].t <= start + .1, "Missing initial frames");
-    await encode(id, frames, start, end);
+    await encode(spec.master.slice(0, -4), frames, start, end);
   } catch (e) {
     await p.screenshot({
       path: dir + "/" + id + "-error.png",
@@ -241,8 +289,8 @@ async function capture(id, browser) {
     throw e;
   } finally {
     await p.close();
-    server.closeAllConnections();
-    server.close();
+    server?.closeAllConnections();
+    server?.close();
   }
 }
 
