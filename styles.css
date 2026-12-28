@@ -8545,7 +8545,7 @@ html[data-contrast="true"] .whoop-field { display: none; }
 }
 @media (forced-colors: active), (prefers-contrast: more) { .whoop-field { display: none; } }
 
-/* Personal video belongs to the same reading frame as its description. */
+/* Personal video */
 .map-inspector {
 --media-play-size: clamp(44px, 16cqw, 56px);
 --media-play-expanded: calc(var(--media-play-size) + 12px);
@@ -8715,7 +8715,7 @@ max-height: none;
 --story-top: max(68px, var(--inspector-control-clearance));
 }
 }
-/* Leave the upper right for the native WebKit volume control. */
+/* Reserve top right for WebKit volume. */
 .map-inspector[data-selected-map-id="music"] .case-header {
 position: absolute;
 inset: var(--story-inset) auto auto var(--story-inset);
@@ -8748,7 +8748,7 @@ overflow-wrap: anywhere;
 }
 .case-story:has(> [data-personal-media-status]:not(.visually-hidden)) .map-readout__description { display: none; }
 .case-sheet > .personal-media-slot + .case-scroll {
-/* Let the fade shorten first so a compact caption still fits below Play. */
+/* Shorten fade before caption. */
 --story-fade: clamp(8px, var(--story-height) / 2 - 14rem, min(12cqh, 5rem));
 flex: none;
 max-height: calc(50% - var(--media-play-expanded) / 2);
@@ -8762,7 +8762,7 @@ background: linear-gradient(transparent, rgb(2 10 24 / .73) var(--story-fade), r
 --story-fade: min(12cqh, 5rem);
 margin-bottom: var(--story-controls);
 max-height: calc(100% - var(--control-target) - 2 * var(--story-inset) - var(--story-controls));
-/* End the scrim inside the caption padding, above native player controls. */
+/* Keep scrim above native controls. */
 background: linear-gradient(transparent, rgb(2 10 24 / .73) var(--story-fade),
 rgb(1 5 16 / .88) calc(100% - var(--space-4)), transparent);
 }
@@ -8893,7 +8893,7 @@ html[data-reduce-motion="true"] :is(
 .settings-panel__body, .command-results { mask-image: none; -webkit-mask-image: none; }
 }
 
-/* Only the open professional case changes; the map retains its release layout. */
+/* Project reader */
 .map-surface[data-case-open] :is(.map-axis-label, .map-labels, .map-node-label, [data-map-covered]) {
 visibility: hidden;
 pointer-events: none;
@@ -8904,11 +8904,6 @@ pointer-events: none;
 --case-space-small: var(--space-2);
 --case-space-medium: var(--space-4);
 --case-space-section: var(--space-5);
-
-
-
-
-
 inset: max(var(--window-edge), env(safe-area-inset-top)) var(--window-edge) max(var(--window-edge), env(safe-area-inset-bottom));
 width: auto;
 max-width: 1680px;
@@ -9112,18 +9107,18 @@ text-align: start;
 .case-inline-media { margin-inline: calc(-1 * var(--case-pad)); }
 .case-inline-media figcaption { padding-inline: var(--case-pad); container-type: inline-size; }
 .case-inline-media [data-case-pause] { min-width: min(9.5em, 100%); text-align: end; }
-/* The reader, including safe areas and the fixed close row, owns the available height. */
+/* Reader excludes safe areas and header. */
 .case-sheet:has(.case-inline-media [data-orientation="portrait"]) {
 align-self: stretch;
 container: case-reader / size;
 }
 }
 @container (width < 9.5rem) {
-/* Reserve both lines when the longer playback action wraps at larger type. */
+/* Allow two lines at large type. */
 .case-inline-media [data-case-pause] { min-height: calc(2lh + 2 * var(--action-pad)); }
 }
 @container case-reader (min-height: 12rem) {
-/* Leave the actual caption its own row and one rounding pixel per scroll edge. */
+/* Reserve 1px per edge for rounding. */
 .case-inline-media .case-media[data-orientation="portrait"]:not([hidden]) {
 display: grid;
 grid-template-columns: minmax(0, 1fr);
@@ -9173,7 +9168,7 @@ backdrop-filter: none !important;
 }
 }
 
-/* Reading edges — shared native scrollports. */
+/* Reading edges */
 [data-scroll-edge] {
 --scroll-edge-depth: 24px;
 }
@@ -9183,7 +9178,7 @@ backdrop-filter: none !important;
 --reader-clearance: calc(var(--scroll-edge-depth) + var(--space-2));
 scroll-padding-block: var(--reader-clearance);
 }
-/* Keep the story's existing 24px reading anchor through viewport changes. */
+/* Keep 24px story anchor. */
 #story-pane[data-scroll-edge] { scroll-padding-block: var(--scroll-edge-depth); }
 .settings-panel__body[data-scroll-edge] { padding-block-end: var(--space-2); }
 .project-orbit-picker[data-scroll-edge] {
@@ -9194,7 +9189,7 @@ scroll-padding-block: calc(var(--picker-head-height) + var(--scroll-edge-depth) 
 mask-image: linear-gradient(to bottom, transparent var(--scroll-edge-inset, 0px), #000 calc(var(--scroll-edge-inset, 0px) + var(--scroll-edge-top, 0px)), #000 calc(100% - var(--scroll-edge-bottom, 0px)), transparent);
 -webkit-mask-image: linear-gradient(to bottom, transparent var(--scroll-edge-inset, 0px), #000 calc(var(--scroll-edge-inset, 0px) + var(--scroll-edge-top, 0px)), #000 calc(100% - var(--scroll-edge-bottom, 0px)), transparent);
 }
-/* WebKit can match :focus-visible on the restored reader after a touch navigation. */
+/* WebKit restores focus-visible on touch. */
 :where(html:not([data-focus-modality="pointer"])) .content-panel__frame:has(> .content-panel__body:focus-visible),
 :where(html:not([data-focus-modality="pointer"])) .case-sheet:has(> .case-scroll:focus-visible) {
 outline: var(--focus-width) solid var(--signal);
@@ -9352,7 +9347,7 @@ max-height: none;
 }
 .settings-panel { overflow: hidden; }
 
-/* Reading windows sit above the stationary map consoles. */
+/* Readers over map controls */
 .map-surface.has-reading-surface:not(.has-contact-consoles) :is(.site-header, .whoop-field, .system-dock),.map-surface:is([data-case-open], .has-settings-panel) .control-console {
 opacity: .16;
 filter: blur(3px);
@@ -10373,6 +10368,13 @@ inset-block: calc((min(var(--control-target-compact), 38px) - 44px) / 2);
 [data-material-surface][data-material-active="desktop"]{border:0;background: var(--material-01);box-shadow:var(--material-01-shadow);backdrop-filter:var(--material-01-backdrop);-webkit-backdrop-filter:var(--material-01-backdrop);}}
 @container map-viewport (max-width: 900px){
 :root [data-material-surface][data-material-active="mobile"]{border:0;background: var(--material-01);box-shadow:var(--material-01-shadow);backdrop-filter:var(--material-01-backdrop);-webkit-backdrop-filter:var(--material-01-backdrop);}}
+
+/* In Safari the shadow shifts the blur clip. */
+@supports (-webkit-backdrop-filter:none) and (corner-shape:superellipse(1.7)){
+@media not (forced-colors:active){
+.case-sheet[data-material-surface][data-material-active="always"]{position:relative;-webkit-backdrop-filter:none;backdrop-filter:none}
+.case-sheet[data-material-surface][data-material-active="always"]::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;corner-shape:inherit;-webkit-backdrop-filter:var(--material-01-backdrop);backdrop-filter:var(--material-01-backdrop)}
+}}
 .map-surface.has-practice-orbits :is(.focused-home,.practice-map) .map-node[data-map-id="private-practice"] .map-node__glyph,.map-surface.has-practice-orbits :is(.focused-home,.practice-map) .map-node[data-map-id="private-practice"].is-selected .map-node__glyph{width:var(--practice-orbit-size,168px);height:var(--practice-orbit-size,168px);background:none;box-shadow:none;border:0;pointer-events:none;}
 .practice-orbits-canvas{position:absolute;inset:50% 0 auto;width:100%;height:auto;aspect-ratio:1;transform:translateY(-50%);pointer-events:none}
 .map-surface.has-practice-orbits [data-map-label-id="shirokostup"],.map-surface.has-practice-orbits [data-map-label-id="tarski"],.map-surface.has-practice-orbits [data-map-label-id="herman"],.map-surface.has-practice-orbits [data-map-label-id="ks-fish"],.map-surface.has-practice-orbits [data-map-label-id="hotline-camp"],.map-surface.has-practice-orbits [data-map-label-id="dusty"],.map-surface.has-practice-orbits [data-map-label-id="dd-camp"],.map-surface.has-practice-orbits [data-map-label-id="eleven"],.map-surface.has-practice-orbits [data-map-label-id="doronin"],.map-surface.has-practice-orbits [data-map-label-id="krainiuk"],.map-surface.has-practice-orbits .map-links path[data-parent-id="private-practice"],.map-surface.has-practice-orbits .map-links path.is-orbit-project-link,.map-surface.has-practice-orbits .spatial-field--relations [data-relation-key^="private-practice:"]{visibility:hidden!important;pointer-events:none!important}

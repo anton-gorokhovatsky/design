@@ -235,6 +235,23 @@ const readMaterialAuditExpression = `(() => {
   const expectedShadow = probeStyle.boxShadow;
   probe.remove();
 
+  const backdrop = style => style.backdropFilter || style.webkitBackdropFilter || "none";
+  const splitCaseGlass = CSS.supports("(-webkit-backdrop-filter: none) and (corner-shape: superellipse(1.7))")
+    && !matchMedia("(forced-colors: active)").matches;
+  const surfaceBackdrop = (element, style) => {
+    if (!splitCaseGlass || !element.matches(".case-sheet")) return backdrop(style);
+    // Safari must sample the stationary sheet exactly once, right up to all four edges.
+    const glass = getComputedStyle(element, "::before");
+    if (backdrop(style) !== "none" || glass.content === "none"
+      || glass.position !== "absolute" || glass.zIndex !== "-1" || glass.pointerEvents !== "none"
+      || ["top", "right", "bottom", "left"].some(side => glass[side] !== "0px")
+      || glass.width !== style.width || glass.height !== style.height
+      || glass.borderRadius !== style.borderRadius || glass.cornerShape !== style.cornerShape
+      || glass.boxShadow !== "none" || glass.backgroundColor !== "rgba(0, 0, 0, 0)") {
+      return "invalid case backdrop";
+    }
+    return backdrop(glass);
+  };
   const mobile = (document.getElementById("map-pane")?.clientWidth ?? innerWidth) <= 900;
   const active = Array.from(document.querySelectorAll("[data-material-surface]"))
     .filter((element) => {
@@ -277,7 +294,7 @@ const readMaterialAuditExpression = `(() => {
       for (let parent = element.parentElement; parent; parent = parent.parentElement) {
         if (!parent.hasAttribute("data-material-surface")) continue;
         const parentStyle = getComputedStyle(parent);
-        if ((parentStyle.backdropFilter || parentStyle.webkitBackdropFilter || "none") !== "none") {
+        if (surfaceBackdrop(parent, parentStyle) !== "none") {
           materialAncestor = parent.dataset.materialSurface;
           break;
         }
@@ -291,7 +308,7 @@ const readMaterialAuditExpression = `(() => {
         opacity: Number(style.opacity),
         pointerEvents: style.pointerEvents,
         background: style.backgroundColor,
-        backdrop: style.backdropFilter || style.webkitBackdropFilter,
+        backdrop: surfaceBackdrop(element, style),
         border: style.border,
         shadow: style.boxShadow,
         filter: style.filter,
