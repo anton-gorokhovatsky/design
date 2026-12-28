@@ -205,6 +205,35 @@ for (const engine of [process.argv[2] || 'chromium']) {
       if (width <= 900) await page.locator('.point-preview__link').click();
       await page.waitForFunction(() => document.body.hasAttribute('data-case-open'));
       assert.equal((await measure()).top,0,'Reopening starts at the beginning');
+      const checkHeldFrame = async time => {
+        await page.waitForFunction(t=>{
+          const video=document.querySelector('.case-media video');
+          return video?.readyState>=2 && !video.seeking && video.paused && Math.abs(video.currentTime-t)<.03;
+        },time);
+        assert.equal(await page.locator('[data-case-pause]').textContent(),'Продолжить');
+      };
+      if (name==='desktop-light') {
+        const action = page.locator('[data-case-pause]');
+        await action.click();
+        await page.waitForFunction(()=>document.querySelector('.case-media video').currentTime>.5);
+        await action.click();
+        const time = await page.locator('.case-media video').evaluate(v=>v.currentTime);
+        await close.click();
+        await page.waitForFunction(()=>!document.body.hasAttribute('data-case-open'));
+        await page.emulateMedia({reducedMotion:'no-preference'});
+        await page.locator('[data-map-id="garage-site"]').click();
+        await checkHeldFrame(time);
+        await page.reload({waitUntil:'domcontentloaded'});
+        await checkHeldFrame(time);
+        await action.click();
+        await page.waitForFunction(t=>{
+          const v=document.querySelector('.case-media video');
+          return !v.paused && v.currentTime>t+.1 && v.currentTime<t+1;
+        },time);
+        await page.reload({waitUntil:'domcontentloaded'});
+        await page.waitForFunction(()=>document.querySelector('.case-media video')?.paused===false);
+        await page.emulateMedia({reducedMotion:'reduce'});
+      }
       if (name==='compact') {
         await waitForCaseLayout(page);
         const film = page.locator('.case-media');
@@ -221,11 +250,13 @@ for (const engine of [process.argv[2] || 'chromium']) {
         });
         const centered = await geometry();
         assert.ok(centered.fits,'The complete film and playback action fit between the reading edges');
+        assert.equal(await film.locator('video').getAttribute('src'),null,'With no manual pause, reduced motion keeps the recording deferred');
         await action.tap();
-        await page.waitForFunction(()=>document.querySelector('.case-media video').currentTime > 0);
+        await page.waitForFunction(()=>document.querySelector('.case-media video').currentTime > .5);
         assert.deepEqual(await geometry(),centered,'Starting the film keeps the centered frame and action still');
         await action.tap();
         await page.waitForFunction(()=>document.querySelector('.case-media video').paused);
+        const heldTime = await film.locator('video').evaluate(v=>v.currentTime);
         assert.deepEqual(await geometry(),centered,'Pause keeps the frame and action still on short phones');
         await page.waitForFunction(top=>history.state?.casePosition?.scrollTop===top, centered.top);
         await page.goBack();
@@ -235,8 +266,11 @@ for (const engine of [process.argv[2] || 'chromium']) {
         const outline = () => page.locator('.case-sheet').evaluate(el=>getComputedStyle(el).outlineStyle);
         assert.equal(await outline(),'none','Forward after touch restores the reader without a keyboard ring');
         assert.deepEqual(await geometry(),centered,'Forward restores the film at the same reading position');
-        assert.equal(await film.locator('video').getAttribute('src'),null,'Forward respects reduced motion and keeps the recording deferred');
+        await checkHeldFrame(heldTime);
         await page.screenshot({path:dir+engine+'-compact-forward.png'});
+        await page.reload({waitUntil:'domcontentloaded'});
+        await checkHeldFrame(heldTime);
+        assert.deepEqual(await geometry(),centered,'Reload restores the paused frame and reading position together');
         const tab = engine==='webkit' && process.platform==='darwin' ? 'Alt+Tab' : 'Tab';
         await page.keyboard.press(tab);
         assert.ok(await scroll.evaluate(el=>el.contains(document.activeElement) && document.activeElement.matches(':focus-visible')),

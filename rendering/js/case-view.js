@@ -147,6 +147,28 @@ cueButton.setAttribute("aria-controls", reel.id);
 let pinnedItem = null;
 let phoneReel = null;
 const reelTimes = new Map();
+// A manual pause belongs to this tab and this cut (including its asset version).
+// The in-memory copy also works when the browser denies session storage.
+const pausedReels = new Map();
+const pauseKey = source => "anton-reel-pause:" + source;
+function readPause(source) {
+  if (!pausedReels.has(source)) {
+    let time = null;
+    try {
+      const saved = sessionStorage.getItem(pauseKey(source));
+      if (saved && Number.isFinite(+saved) && +saved >= 0) time = +saved;
+    } catch {}
+    pausedReels.set(source, time);
+  }
+  return pausedReels.get(source);
+}
+function savePause(source, time) {
+  pausedReels.set(source, time);
+  try {
+    if (time === null) sessionStorage.removeItem(pauseKey(source));
+    else sessionStorage.setItem(pauseKey(source), String(time));
+  } catch {}
+}
 let mediaCue = null;
 let cueReadingPosition = null;
 let wantsPlayback = false;
@@ -157,11 +179,18 @@ const startVisibility = .85;
 const inView = new Set();
 function stopWaitingForFrame() {
   waitForFrame.disconnect();
+  waitForFrame.takeRecords();
   inView.clear();
 }
 const waitForFrame = new IntersectionObserver(entries => {
   if (!phoneReel) return;
   for (const entry of entries) {
+    // A held frame only needs to be decoded when the film enters the reader.
+    if (entry.target === videoFrame && entry.isIntersecting && pendingMediaTime && !video.hasAttribute("src")) {
+      stopWaitingForFrame();
+      video.src = phoneReel.video;
+      return;
+    }
     if (entry.intersectionRatio >= startVisibility) inView.add(entry.target);
     else inView.delete(entry.target);
   }
@@ -171,13 +200,15 @@ const waitForFrame = new IntersectionObserver(entries => {
     wantsPlayback = true;
     syncPlayback();
   }
-}, { root: viewport, threshold: startVisibility, rootMargin: "-6px 0px" });
+}, { root: viewport, threshold: [0, startVisibility], rootMargin: "-6px 0px" });
 function startReel() {
   wantsPlayback = !deliberatelyPaused && !reducedMotion.matches && !navigator.connection?.saveData;
   if (phoneReel && wantsPlayback) {
     wantsPlayback = false;
     waitForFrame.observe(videoFrame);
     waitForFrame.observe(pause);
+  } else if (phoneReel && pendingMediaTime && !video.hasAttribute("src")) {
+    waitForFrame.observe(videoFrame);
   }
 }
 let playbackRequest = 0;
@@ -201,7 +232,9 @@ function moveMedia(parent, node, before = null) {
   if (typeof parent.moveBefore === "function" && node.isConnected && parent.isConnected) {
     parent.moveBefore(node, before);
   } else {
-    if (node === video || node.contains(video)) pendingMediaTime = { source: video.src, time: video.currentTime };
+    if ((node === video || node.contains(video)) && video.readyState && !pendingMediaTime) {
+      pendingMediaTime = { source: video.src, time: video.currentTime };
+    }
     parent.insertBefore(node, before);
   }
 }
@@ -212,7 +245,8 @@ function syncPlayback() {
   // WebKit can fetch a replacement src even with preload="none" after a
   // previous film played. Attach it only when the viewer needs a frame.
   if (phoneReel && (playing || mediaCue) && !video.hasAttribute("src")) video.src = phoneReel.video;
-  pause.textContent = playing ? "Пауза" : video.error ? "Попробовать снова" : "Смотреть фрагмент";
+  pause.textContent = playing ? "Пауза" : video.error ? "Попробовать снова"
+    : deliberatelyPaused && !mediaCue ? "Продолжить" : "Смотреть фрагмент";
   pause.setAttribute("aria-label", `${pause.textContent}. Видео проекта`);
   if (playing) video.play().catch(() => {
     if (request !== playbackRequest) return;
@@ -252,16 +286,26 @@ video.addEventListener("error", () => {
   mediaLabel.textContent = mediaCue ? "Не удалось показать кадр" : "Видео не загрузилось";
   syncPlayback();
 });
-video.addEventListener("loadedmetadata", () => {
+function restoreFrame() {
   if (mediaCue) {
     applyMediaCue();
     return;
   }
-  if (pinnedItem && pendingMediaTime?.source === video.src) {
-    video.currentTime = pendingMediaTime.time;
+  if (pinnedItem && video.readyState && pendingMediaTime?.source === video.src) {
+    const { time } = pendingMediaTime;
     pendingMediaTime = null;
+    if (time < video.duration) video.currentTime = time;
+    else {
+      savePause(video.src, null);
+      deliberatelyPaused = false;
+    }
     syncPlayback();
   }
+}
+video.addEventListener("loadedmetadata", restoreFrame);
+video.addEventListener("playing", () => {
+  // A failed attempt to resume must not erase the user's place.
+  if (pinnedItem && wantsPlayback && !video.paused && readPause(video.src) !== null) savePause(video.src, null);
 });
 // Read the last painted frame just before the point's click hides the preview.
 document.addEventListener("click", event => {
@@ -306,7 +350,10 @@ cueReturn.addEventListener("click", () => {
 pause.addEventListener("click", () => {
   stopWaitingForFrame();
   if (video.error) {
-    if (!mediaCue && video.currentTime > 0) pendingMediaTime = { source: video.src, time: video.currentTime };
+    const held = readPause(video.src);
+    if (!mediaCue && (held !== null || video.currentTime > 0)) {
+      pendingMediaTime = { source: video.src, time: held ?? video.currentTime };
+    }
     video.preload = "auto";
     video.load();
     if (mediaCue) {
@@ -315,6 +362,10 @@ pause.addEventListener("click", () => {
       return;
     }
     setReelCaption();
+    if (held !== null) {
+      syncPlayback();
+      return;
+    }
   } else if (mediaCue) {
     mediaCue = null;
     setReelCaption();
@@ -322,6 +373,13 @@ pause.addEventListener("click", () => {
   wantsPlayback = !wantsPlayback;
   deliberatelyPaused = !wantsPlayback;
   syncPlayback();
+  if (deliberatelyPaused) {
+    // The last composited frame can lag the playback clock. Resolve the same
+    // timestamp here and on re-entry, including pauses between two frames.
+    const time = pendingMediaTime?.time ?? video.currentTime;
+    savePause(video.src, time);
+    if (video.readyState && !video.seeking) video.currentTime = time;
+  }
 });
 video.addEventListener("pause", () => {
   if (pinnedItem && wantsPlayback && !document.hidden) syncPlayback();
@@ -348,9 +406,16 @@ function chooseRecording(item) {
   video.dataset.previewId = video.dataset.posterId = id;
   video.poster = phoneReel?.poster ?? item.previewPoster ?? src.split("?")[0]
     .replace("assets/reels/", "assets/reel-posters/").replace(/\.mp4$/i, ".jpg");
+  const held = mediaCue ? null : readPause(source);
+  deliberatelyPaused = Boolean(mediaCue) || held !== null;
+  if (held !== null) {
+    wantsPlayback = false;
+    video.pause();
+    pendingMediaTime = { source, time: held };
+  }
   if (video.src !== source) {
-    pendingMediaTime = reelTimes.has(source) ? { source, time: reelTimes.get(source) } : null;
-    if (phoneReel && !pendingMediaTime && !mediaCue) {
+    if (held === null) pendingMediaTime = reelTimes.has(source) ? { source, time: reelTimes.get(source) } : null;
+    if (phoneReel && inlineMedia.matches && !mediaCue && (!pendingMediaTime || held !== null)) {
       if (video.hasAttribute("src")) {
         video.removeAttribute("src");
         video.load();
@@ -359,7 +424,7 @@ function chooseRecording(item) {
       video.preload = "metadata";
       video.src = src;
     }
-  }
+  } else if (held !== null) restoreFrame();
   reel.dataset.orientation = phoneReel ? "portrait" : item.previewOrientation || "landscape";
   if (phoneReel) {
     reel.style.setProperty("--case-reel-ratio", phoneReel.width + " / " + phoneReel.height);
@@ -430,7 +495,6 @@ function pinReel(item) {
       cueButton.textContent = item.previewCue.action;
       description.after(cueButton);
     }
-    deliberatelyPaused = false;
     startReel();
     if (hoverHandoff?.id === item.id && hoverHandoff.from.width) flyReel(hoverHandoff.from);
     hoverHandoff = null;
