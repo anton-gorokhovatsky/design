@@ -9,8 +9,7 @@ const {startStaticServer,readMaterialAuditExpression,declineAnalyticsNotice}=req
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const engine=process.argv[2]||'chromium';
 const {origin,server}=await startStaticServer({projectRoot:root});
-// Keep the established macOS window path for real input and scene painting.
-const browser=await({chromium,webkit}[engine]).launch(engine==='webkit'&&process.platform==='darwin'?{headless:false}:{});
+const browser=await({chromium,webkit}[engine]).launch({headless:true});
 async function checkMassExample(page){
  const figure=page.locator('[data-mass-example]');
  await figure.scrollIntoViewIfNeeded();
