@@ -119,7 +119,8 @@ try {
     if (width <= 390) {
       const targets = await readMapTargets(page);
       report.push({ name, targets });
-      assert.equal(targets.length, 7, 'Each introductory point has a reachable target; projects share the practice picker.');
+      assert.equal(targets.length, width === 320 ? 3 : 7, 'Each introductory point has a reachable target; projects share the practice picker.');
+      if (width === 320) assert.deepEqual(targets.map(t => t.id).sort(), ["a-house", "garage", "private-practice"]);
       assert.ok(targets.some(target => target.id === 'a-house'), 'A–House is reachable from the introductory map.');
       assert.equal(await page.locator('[data-picker-project]').count(), 10, 'All private projects have a touch-picker row.');
       assert.deepEqual(targets.filter(target => target.misses.length || target.width < 24 || target.height < 24), [], `Mobile targets ${name}`);
@@ -129,10 +130,11 @@ try {
       await page.locator('[data-focused-map-open]').click();
       await settle(page);
       if (width === 320) {
-        const primary = await readMapTargets(page);
-        assert.deepEqual(primary.map(t => t.id).sort(), ["a-house", "garage", "private-practice"]);
-        assert.deepEqual(primary.filter(t => t.misses.length || t.width < 24 || t.height < 24), []);
-        await capture(page, `primary-${name}`);
+        const expanded = await readMapTargets(page);
+        assert.equal(expanded.length, 29);
+        assert.ok(["a-house", "garage", "private-practice"].every(id => expanded.some(t => t.id === id)));
+        assert.deepEqual(expanded.filter(t => t.misses.length || t.width < 24 || t.height < 24), []);
+        await capture(page, `expanded-${name}`);
         await page.locator('[data-mobile-composition]').click();
         await page.locator('[data-map-filter="all"]').click();
         await page.locator('[data-mobile-composition-close]').click();

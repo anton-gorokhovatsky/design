@@ -53,10 +53,11 @@ try {
   // little room left between the author panel and the bottom controls.
   const expectedPoints = mapItems.filter(item => item.parent !== "private-practice").map(item => item.id).sort();
   const primary = ["a-house", "garage", "private-practice"];
+  const regular = [...primary, "narkomfin", "principle-data-intuition", "running", "youtube"].sort();
   const expanded = mapItems.filter(item => primary.includes(item.id) || item.parent === "garage"
     || item.kind === "personal" || item.kind === "company").map(item => item.id).sort();
-  for (const [width, height, screenWidth, screenHeight, visible] of [
-    [402, 443, 414, 896, primary], [320, 460, 320, 568, primary], [390, 673, 390, 844, expanded],
+  for (const [width, height, screenWidth, screenHeight, intro] of [
+    [402, 443, 414, 896, primary], [320, 460, 320, 568, primary], [390, 673, 390, 844, regular],
   ]) {
     const page = await browser.newPage({ viewport: { width, height }, screen: { width: screenWidth, height: screenHeight },
       isMobile: true, hasTouch: true, reducedMotion: "reduce" });
@@ -75,13 +76,16 @@ try {
       return points.map(point => point.id).sort();
     };
     const anchors = await checkTaps("intro");
-    assert.ok(anchors.includes("a-house") && anchors.includes("garage"));
+    assert.deepEqual(anchors, intro, label);
     await page.locator('.map-node[data-map-id="a-house"]').tap();
     await page.waitForURL(url => url.searchParams.get("preview") === "a-house");
     await page.locator(".point-preview__close").tap();
     await page.locator("[data-focused-map-open]").tap();
     await page.locator("[data-focused-return]").waitFor();
-    assert.deepEqual(await checkTaps("adaptive map"), visible, label);
+    const visible = await checkTaps("adaptive map");
+    assert.ok(visible.length > anchors.length, `${label}: opening the map must reveal more destinations`);
+    assert.ok(primary.every(id => visible.includes(id)), "The three primary anchors stay available");
+    assert.deepEqual(visible, expanded, label);
     assert.deepEqual(await page.locator(".map-node:not([inert])").evaluateAll(nodes =>
       nodes.map(node => node.dataset.mapId).sort()), visible, "The keyboard never visits omitted points");
     assert.equal(await page.locator(".project-satellite:visible").count(), 10, "The practice orbit keeps all ten satellites");
@@ -102,6 +106,7 @@ try {
     await page.locator(".point-preview__close").tap();
     await page.locator("[data-focused-return]").tap();
     await page.locator("[data-focused-map-open]").waitFor();
+    assert.deepEqual(await checkTaps("return"), anchors, "Return to the original anchors");
     await page.locator("[data-focused-map-open]").tap();
     await page.locator("[data-focused-return]").waitFor();
     assert.deepEqual(await checkTaps("new visit"), visible, "Returning to the anchors resets the explicit All choice");
@@ -261,7 +266,10 @@ try {
   }
   // Introductory captions use the projected map, including release momentum.
   // The 740px viewport catches the gap between the former fixed breakpoints.
-  for (const viewport of [{ width: 390, height: 740 }, { width: 320, height: 568 }, { width: 390, height: 568 }]) {
+  for (const [viewport, captions] of [
+    [{ width: 390, height: 740 }, regular], [{ width: 320, height: 568 }, primary],
+    [{ width: 390, height: 568 }, primary], [{ width: 402, height: 443 }, primary],
+  ]) {
     const page = await browser.newPage({ viewport, isMobile: true, hasTouch: true });
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(origin);
@@ -269,7 +277,7 @@ try {
     await page.evaluate(()=>document.fonts.ready);
     await page.waitForFunction(() => document.querySelector('[data-whoop-recovery]').textContent.includes('77')
       && !document.querySelector('[data-map-links][data-layout-pending]')
-      && document.querySelector('[data-map-label-id="narkomfin"]').style.getPropertyValue('--spatial-label-dx'));
+      && document.querySelector('[data-map-label-id="garage"]').style.getPropertyValue('--spatial-label-dx'));
     const checkCaptions = async () => {
       const state = await page.evaluate(() => {
         const labels = [...document.querySelectorAll('.focused-home .direction-landmark')]
@@ -314,7 +322,7 @@ try {
         };
       });
       assert.deepEqual(state.pulsarGaps, [], 'Grid lines only disappear behind the opaque pulsar core, including after rotation');
-      assert.deepEqual(state.visible, ['a-house', 'garage', 'narkomfin', 'principle-data-intuition', 'private-practice', 'running', 'youtube'],
+      assert.deepEqual(state.visible, captions,
         `${engine} ${viewport.width}: all introductory captions remain available; private projects share their orbit picker`);
       assert.equal(await page.locator('.project-orbit-picker [data-picker-project]').count(), 10,
         'Every private project remains available in the touch picker');
@@ -323,7 +331,7 @@ try {
       assert.deepEqual(state.satelliteOverlaps, [], 'Moving satellites never cover introductory captions');
     };
     await checkCaptions();
-    if (viewport.height === 740) {
+    if (viewport.height === 740 || captions === primary) {
       const scrollRange = await page.locator('.focused-home').evaluate(home => home.scrollHeight - home.clientHeight);
       assert.equal(scrollRange, 0, 'Glyph canvas overflow does not scroll the introductory map when its content fits');
     }
@@ -360,8 +368,9 @@ try {
       await page.mouse.up();
       await page.waitForTimeout(350);
       await checkCaptions();
-      if (side === 1) assert.ok(await page.locator('[data-map-id="running"]').evaluate(node =>
-        parseFloat(node.style.getPropertyValue('--spatial-dx')) > 20),
+      const farPoint = captions === primary ? 'a-house' : 'running';
+      if (side === 1) assert.ok(await page.locator(`[data-map-id="${farPoint}"]`).evaluate(node =>
+        Math.abs(parseFloat(node.style.getPropertyValue('--spatial-dx'))) > 20),
       'Caption placement must not stop the map before the requested rotation');
     }
     // The orbit picker has a generous transparent hit area. Starting a swipe

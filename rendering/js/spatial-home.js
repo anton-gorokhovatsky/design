@@ -15,11 +15,12 @@ const depths = new Map([
   ['principle-data-intuition', 0], ['running', 56], ['youtube', 56],
 ]);
 const relationships = [['garage', 'narkomfin']];
-const nodes = [...depths].map(([id, z]) => ({
+const anchors = [...depths].map(([id, z]) => ({
   id, z, button: mapButtons.get(id),
   label: document.querySelector(`[data-map-label-id="${id}"]`),
   glyph: mapButtons.get(id).querySelector('.map-node__glyph'),
 }));
+let nodes = anchors;
 const svg = document.createElementNS(ns, 'svg');
 svg.classList.add('spatial-field'); svg.setAttribute('aria-hidden', 'true');
 const relationSvg = document.createElementNS(ns, 'svg');
@@ -113,6 +114,7 @@ const pathFrom = (points, geometry, endpoints = []) => {
   return result;
 };
 function measure() {
+  nodes = anchors.filter(node => !node.button.hasAttribute("data-outside-map"));
   let reflow = width !== field.clientWidth || height !== field.clientHeight;
   width = field.clientWidth; height = field.clientHeight;
   const fieldScale = field.getBoundingClientRect().width / width || 1;
@@ -142,6 +144,7 @@ function measure() {
   }
   edges.forEach(edge => {
     const from = nodes.find(node => node.id === edge.a), to = nodes.find(node => node.id === edge.b);
+    if (!from || !to) { edge.points = []; edge.path.removeAttribute("d"); return; }
     const dx = to.baseX - from.baseX, dy = to.baseY - from.baseY;
     const length = Math.hypot(dx, dy), archDepth = Math.min(48, length * .2);
     const start = (from.radius + 4) / length, end = 1 - (to.radius + 4) / length;
@@ -350,6 +353,7 @@ function draw() {
     return project(axis ? 0 : t * width * .49, axis ? t * (t > 0 ? height * 2 + 128 : height * .47) : 0, 0);
   }), occluders)));
   edges.forEach(({a, b, path, points}) => {
+    if (!points.length) return;
     const from = nodes.find(node => node.id === a).liftOffset, to = nodes.find(node => node.id === b).liftOffset;
     const projected = points.map(point => {
       const offset = interpolate(from, to, point.t);
@@ -389,7 +393,7 @@ function sync() {
   if (!active() || !motion() || document.body.matches('.has-reading-surface,.has-command-focus,.has-point-preview')) stopMotion();
   if (!active()) {
     cancelAnimationFrame(request); request = 0;
-    nodes.forEach(({button, label}) => [button, label].forEach(element => {
+    anchors.forEach(({button, label}) => [button, label].forEach(element => {
       element.style.removeProperty('--spatial-dx'); element.style.removeProperty('--spatial-dy');
       element.style.removeProperty('--spatial-scale'); element.removeAttribute('data-spatial-muted');
       element.style.removeProperty('--spatial-label-dx'); element.style.removeProperty('--spatial-label-dy');
