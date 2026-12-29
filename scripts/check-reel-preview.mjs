@@ -12,22 +12,24 @@ const scriptDirectory = dirname(fileURLToPath(import.meta.url));
 const projectRoot = resolve(scriptDirectory, "..");
 const reelId = process.argv[2] || "eleven";
 const expectedById = new Map([
-  ["krainiuk", {"index":"18 / 18","titleFragments":["Сайт тренера Екатерины Крайнюк"],"meta":"ТРЕНИРОВКИ, КАРТЫ И ТЁМНАЯ ТЕМА / "}],
-  ["ks-fish", {"index":"16 / 18","titleFragments":["Сайт «Рыбной лавки капитана Селёдкина»"],"meta":"ЖУРНАЛ, РЕЦЕПТЫ И КАТАЛОГ / "}],
-  ["eleven", {"index":"15 / 18","titleFragments":["11 111","Виктора Доронина"],"meta":"ПРОЕКТ, ЗАЕЗД И СВЕТ / "}],
-  ["narkomfin", {"index":"02 / 18","titleFragments":["Дом Наркомфина"],"meta":"МОДЕЛЬ, РАЗДЕЛЫ И ТЕМЫ / "}],
-  ["garage-archives", {"index":"04 / 18","titleFragments":["Архивные проекты"],"meta":"КАТАЛОГ, ПОИСК И АРХИВНЫЕ МАТЕРИАЛЫ / "}],
-  ["garage-webzine", {"index":"06 / 18","titleFragments":["Нечеловеческие животные","техника"],"meta":"ГЛАВНАЯ, ТЕКСТ И ТЁМНАЯ ТЕМА / "}],
-  ["garage-institutions", {"index":"07 / 18","titleFragments":["Помощь культурным институциям"],"meta":"СОБЫТИЯ, НАПРАВЛЕНИЯ И ПОСЕЩЕНИЕ / "}],
-  ["garage-endowment", {"index":"08 / 18","titleFragments":["Эндаумент-фонд Музея"],"meta":"МИССИЯ, ЦЕЛЕВЫЕ КАПИТАЛЫ И ПОЖЕРТВОВАНИЕ / "}],
-  ["shirokostup", {"index":"09 / 18","titleFragments":["Сайт независимого куратора","Ольги Широкоступ"],"meta":"ВЫСТАВКИ, АРХИВ И ТЕКСТЫ / "}],
-  ["herman", {"index":"11 / 18","titleFragments":["Сайт стилиста","Германа Винокурова"],"meta":"ПРОФИЛЬ, МЕДИА И ПЛЕЙЛИСТЫ / "}],
-  ["hotline-camp", {"index":"12 / 18","titleFragments":["Сайт предстартового кэмпа","Hotline Camp"],"meta":"СОЧИНСКАЯ ПАЛИТРА, МЕНЮ И ТРЕНЕРЫ / "}],
+  ["a-house-site", {"position":1,"titleFragments":["Сайт A–\u2060House"],"meta":"ДОМ, «ГЛУБИНА» И ИТОГИ ГОДА / "}],
+  ["krainiuk", {"position":19,"titleFragments":["Сайт тренера Екатерины Крайнюк"],"meta":"ТРЕНИРОВКИ, КАРТЫ И ТЁМНАЯ ТЕМА / "}],
+  ["ks-fish", {"position":17,"titleFragments":["Сайт «Рыбной лавки капитана Селёдкина»"],"meta":"ЖУРНАЛ, РЕЦЕПТЫ И КАТАЛОГ / "}],
+  ["eleven", {"position":16,"titleFragments":["11 111","Виктора Доронина"],"meta":"ПРОЕКТ, ЗАЕЗД И СВЕТ / "}],
+  ["narkomfin", {"position":3,"titleFragments":["Дом Наркомфина"],"meta":"МОДЕЛЬ, РАЗДЕЛЫ И ТЕМЫ / "}],
+  ["garage-archives", {"position":5,"titleFragments":["Архивные проекты"],"meta":"КАТАЛОГ, ПОИСК И АРХИВНЫЕ МАТЕРИАЛЫ / "}],
+  ["garage-webzine", {"position":7,"titleFragments":["Нечеловеческие животные","техника"],"meta":"ГЛАВНАЯ, ТЕКСТ И ТЁМНАЯ ТЕМА / "}],
+  ["garage-institutions", {"position":8,"titleFragments":["Помощь культурным институциям"],"meta":"СОБЫТИЯ, НАПРАВЛЕНИЯ И ПОСЕЩЕНИЕ / "}],
+  ["garage-endowment", {"position":9,"titleFragments":["Эндаумент-фонд Музея"],"meta":"МИССИЯ, ЦЕЛЕВЫЕ КАПИТАЛЫ И ПОЖЕРТВОВАНИЕ / "}],
+  ["shirokostup", {"position":10,"titleFragments":["Сайт независимого куратора","Ольги Широкоступ"],"meta":"ВЫСТАВКИ, АРХИВ И ТЕКСТЫ / "}],
+  ["herman", {"position":12,"titleFragments":["Сайт стилиста","Германа Винокурова"],"meta":"ПРОФИЛЬ, МЕДИА И ПЛЕЙЛИСТЫ / "}],
+  ["hotline-camp", {"position":13,"titleFragments":["Сайт предстартового кэмпа","Hotline Camp"],"meta":"СОЧИНСКАЯ ПАЛИТРА, МЕНЮ И ТРЕНЕРЫ / "}],
 ].map(([mapId, identity]) => {
   const spec = reelSpecs.find(item => item.itemId === mapId);
   const seconds = Math.round(mapItems.find(item => item.id === mapId).previewDuration);
   const time = String(Math.floor(seconds / 60)).padStart(2, "0") + ":" + String(seconds % 60).padStart(2, "0");
-  return [mapId, { ...identity, mapId, artifactId: spec.master.slice(0, -4),
+  return [mapId, { ...identity, mapId, index: String(identity.position).padStart(2, "0") + " / " + reelSpecs.length,
+    artifactId: spec.master.slice(0, -4),
     meta: identity.meta + time, videoPath: "/assets/reels/" + spec.master,
     posterPath: "/assets/reel-posters/" + spec.master.slice(0, -4) + ".jpg",
     chapterPaths: spec.chapters.map((_, i) => "/assets/reel-chapters/" + getReelChapterFileName(spec, i)),

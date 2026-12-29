@@ -686,8 +686,13 @@
   {
     "itemId": "a-house-site",
     "master": "a-house-site.mp4",
-    "mobileOnly": true,
-    "mobile": { "width": 428, "height": 662, "posterAt": 6.75 },
-    "capture": { "url": "https://ahouseproject.com/news/" }
+    "mobile": { "width": 428, "height": 692, "posterAt": 0.25 },
+    "posterAt": 0.25,
+    "duration": { "target": 22.1, "min": 21.8, "max": 22.4 },
+    "chapters": [
+      { "label": "publisher-to-interview", "start": 6.9, "duration": 6.3 },
+      { "label": "architecture-2026", "start": 16.7, "duration": 5 }
+    ],
+    "capture": { "url": "https://ahouseproject.com/residents/", "browser": "chromium" }
   }
 ]

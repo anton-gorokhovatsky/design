@@ -20,6 +20,7 @@ const reelChapterSources = new Map([
   ["ks-fish", ["assets/reel-chapters/ks-fish-01.mp4?v=ae0a44502dd5", "assets/reel-chapters/ks-fish-02.mp4?v=d3feb8880dd5"]],
   ["doronin", ["assets/reel-chapters/doronin-01.mp4?v=3608ec412719", "assets/reel-chapters/doronin-02.mp4?v=009cd08a3de9"]],
   ["krainiuk", ["assets/reel-chapters/krainiuk-01.mp4?v=20aec7f5ae37", "assets/reel-chapters/krainiuk-02.mp4?v=f439074d8206"]],
+  ["a-house-site", ["assets/reel-chapters/a-house-site-01.mp4?v=5bffeac19727", "assets/reel-chapters/a-house-site-02.mp4?v=c7e8a5d189b7"]],
 ]);
 // reel-chapter-manifest:end
 
@@ -68,8 +69,12 @@ const mapItems = [
     timeLabel: "ДЕКАБРЬ 2026",
     href: "https://ahouseproject.com/",
     kindLabel: "ПРОЕКТ / A–\u2060HOUSE",
-    previewPoster: "assets/case-figures/a-house-1.jpg",
-    mobileReel: {"video":"assets/reel-mobile/a-house-site.mp4?v=8dd52c8a84ca","poster":"assets/reel-mobile/a-house-site.jpg?v=29f76a148b57","width":428,"height":662,"duration":19.6},
+    previewPoster: "assets/reel-posters/a-house-site.jpg?v=9748ec91797b",
+    previewVideo: "assets/reels/a-house-site.mp4?v=39adc5195a44",
+    previewDuration: 22.1,
+    previewOrientation: "landscape",
+    previewMeta: "ДОМ, «ГЛУБИНА» И ИТОГИ ГОДА / 00:22",
+    mobileReel: {"video":"assets/reel-mobile/a-house-site.mp4?v=e6a0f2d73479","poster":"assets/reel-mobile/a-house-site.jpg?v=bf77accdf43b","width":428,"height":692,"duration":22.633},
     x: 45, y: 35, size: 20,
   },
   {

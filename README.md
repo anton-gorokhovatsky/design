@@ -56,12 +56,11 @@ The axes remain visible below the map entry.
   project in Works, Сайт A–House (`?point=a-house-site`), covers the launch
   on 21 December 2026. The migration register pairs 1,174
   WordPress posts with their new URLs. The journal's home page is a separate
-  redirect. The four images in `assets/case-figures/` are full 1200 × 800
-  Chromium captures from launch day. [Home](https://ahouseproject.com/) and
-  [A–News](https://ahouseproject.com/news/) use the light theme. The
-  [filtered calendar](https://ahouseproject.com/calendar/?format=lecture) and
-  [A–Press book](https://ahouseproject.com/press/books/moscow-new-time/) use
-  the site's dark theme selected by the system colour preference.
+  redirect. Both native recordings follow the [House programme](https://ahouseproject.com/residents/)
+  to the meeting with Alexey Molchanov and the interview in
+  [A–Sport № 4](https://ahouseproject.com/press/a-sport-04/). The second
+  sequence opens the architectural review of 2026 in [A–News](https://ahouseproject.com/news/).
+  Check that the event and the article are still listed before recording again.
 - A card's primary external link sits inside its heading fragment, below the
   metadata and before the story. It shares the existing text-link style, with no
   nested material. Labels name the destination; related map points remain last.
@@ -161,7 +160,7 @@ The axes remain visible below the map entry.
   working interface.
   Nodes without recorded media do not open an empty or decorative
   media receiver.
-- All 18 desktop reels use square pixels and are captured from a `1200×800`
+- All 19 desktop reels use square pixels and are captured from a `1200×800`
   viewport into a `900×600` / `3:2` master and matching landscape receiver.
   The receiver uses the same `MATERIAL / 01`, while the native video fills its
   silhouette without stretching, artificial padding, or empty fields. Never
@@ -172,7 +171,7 @@ The axes remain visible below the map entry.
   selected `900×600` poster from the native capture or an explicitly declared
   original `3:2` project photograph, introducing the project before video decoding.
   `scripts/reel-specs.json` owns capture settings, poster timestamps or saved
-  `posterSource` files and their source URLs, duration bounds and chapter ranges for all 18 masters.
+  `posterSource` files and their source URLs, duration bounds and chapter ranges for each master.
   Use `pnpm media:prepare <project-id>` to rebuild that project's poster and
   chapters and synchronize measured durations and SHA-256 media URLs in both
   map data and HTML. Omit the ID to rebuild all derivatives. Use
@@ -186,8 +185,7 @@ The axes remain visible below the map entry.
   outside its default macOS path. `pnpm media:prepare --sync` refreshes only
   metadata; `pnpm media:check` verifies it without writing. `node
   scripts/check-reels.mjs` additionally validates encoded media contracts.
-- All 18 website films have independent phone recordings. A–House has a
-  phone film only. On phones the film fills the portrait reading frame at
+- All website films have independent phone recordings. On phones the film fills the portrait reading frame at
   the original aspect ratio. Rotation keeps the same video and pause state.
   The phone MP4 is attached on playback or a frame request. Autoplay waits
   until the film and its controls are visible. Reduced motion and data saver

@@ -7,7 +7,7 @@ import { pipeline } from "node:stream/promises";
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
-import { allReelSpecs } from "./reel-specs.mjs";
+import { allReelSpecs, reelFrame, reelSourceViewport } from "./reel-specs.mjs";
 import { prepareMobile, recordMobile } from "./mobile-tours.mjs";
 
 const [projectId, sourceDir] = process.argv.slice(2);
@@ -19,9 +19,11 @@ assert.ok(sourceDir && spec?.mobile && (pilot || recordMobile[projectId]),
 assert.ok(local || projectId.startsWith("garage-") || ["a-house-site", "collection", "narkomfin", "dusty"].includes(projectId),
   "This tour requires a local build");
 
-const { width, height, posterAt } = spec.mobile;
-const scale = 2;
-const dir = path.resolve(process.env.PORTFOLIO_REEL_OUTPUT || ".reel-capture", "mobile");
+const desktop = process.argv.includes("--desktop");
+assert(!desktop || projectId === "a-house-site", "Only the A–House tour has both input modes");
+const { width, height } = desktop ? reelSourceViewport : spec.mobile;
+const scale = desktop ? 1 : 2;
+const dir = path.resolve(process.env.PORTFOLIO_REEL_OUTPUT || ".reel-capture", desktop ? "final" : "mobile");
 mkdirSync(dir, { recursive: true });
 const ffmpeg = process.env.PORTFOLIO_FFMPEG || "ffmpeg";
 
@@ -32,10 +34,11 @@ async function encode(id, frames, start, end) {
   const output = path.join(dir, id + ".mp4");
   const child = spawn(ffmpeg, [
     "-loglevel", "error", "-y", "-f", "image2pipe", "-framerate", "30", "-vcodec", "mjpeg", "-i", "pipe:0",
-    "-an", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-vf", "setsar=1",
-    ...(pilot ? ["-crf", "22", "-preset", "slow"] : ["-crf", "24", "-preset", "medium", "-maxrate", "1850k", "-bufsize", "2800k"]),
+    "-an", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-vf",
+    desktop ? `scale=${reelFrame.width}:${reelFrame.height}:flags=lanczos,setsar=1` : "setsar=1",
+    ...(desktop || pilot ? ["-crf", "22", "-preset", "slow"] : ["-crf", "24", "-preset", "medium", "-maxrate", "1850k", "-bufsize", "2800k"]),
     "-threads", "4", "-movflags", "+faststart", "-metadata",
-    `comment=source-fit=native-capture;source-viewport=${width}x${height};source-dar=${width}:${height};input=touch`, output,
+    `comment=source-fit=native-capture;source-viewport=${width}x${height};source-dar=${desktop ? "3:2;input=mouse" : width + ":" + height + ";input=touch"}`, output,
   ], {
     stdio: [ "pipe", "ignore", "inherit" ]
   });
@@ -49,7 +52,7 @@ async function encode(id, frames, start, end) {
   }
   const [[status]] = await Promise.all([once(child, "close"), pipeline(samples(), child.stdin)]);
   assert.equal(status, 0);
-  execFileSync(ffmpeg, [ "-loglevel", "error", "-y", "-ss", String(posterAt), "-i", output, "-q:v", "3", "-frames:v", "1", path.join(dir, id + ".jpg") ]);
+  if (!desktop) execFileSync(ffmpeg, [ "-loglevel", "error", "-y", "-ss", String(spec.mobile.posterAt), "-i", output, "-q:v", "3", "-frames:v", "1", path.join(dir, id + ".jpg") ]);
   console.log(id, frames.length, count / 30, output);
 }
 
@@ -64,8 +67,8 @@ async function capture(id, browser) {
       height
     },
     deviceScaleFactor: scale,
-    isMobile: true,
-    hasTouch: true,
+    isMobile: !desktop,
+    hasTouch: !desktop,
     colorScheme: "light",
     locale: "ru-RU",
     serviceWorkers: "block"
@@ -146,7 +149,7 @@ async function capture(id, browser) {
       }
       requestAnimationFrame(frame);
     }), [to, ms]);
-    const controls = { p, q: loc, at, scroll, tap, drag, wait };
+    const controls = { p, q: loc, at, scroll, tap, drag, wait, desktop };
     for (const selector of spec.capture.dismissSelectors || []) {
       if (await loc(selector).isVisible()) await loc(selector).tap();
     }
@@ -158,7 +161,7 @@ async function capture(id, browser) {
     await p.evaluate(() => document.fonts.ready);
     if (pilot) await wait(2230);
     // A contact indicator follows real touches on the recording only.
-    await p.evaluate(() => {
+    if (!desktop) await p.evaluate(() => {
       const dot = document.createElement("i");
       dot.setAttribute("aria-hidden", "true");
       dot.style.cssText = "position:fixed;top:-11px;left:-11px;pointer-events:none;z-index:2147483647;width:22px;height:22px;border-radius:50%;background:#15151a63;box-shadow:0 0 0 1.5px #ffffffd0,0 1px 5px #0002;opacity:0;transition:opacity 135ms";

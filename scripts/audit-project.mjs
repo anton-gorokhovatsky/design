@@ -11,6 +11,7 @@ import { runInNewContext } from "node:vm";
 import { fileURLToPath } from "node:url";
 import { normalizeSearch } from "../js/case-content.js";
 import { readCases } from "./case-data.mjs";
+import { reelSpecs } from "./reel-specs.mjs";
 import { caseFiles, readRuntimeSource, runtimeFiles, storyFiles } from "./runtime-files.mjs";
 
 import { independentMaterialPaint, materialRecipeFailures } from "./material-contract.mjs";
@@ -455,10 +456,10 @@ const duplicatedReels = referencedReels.filter(
 );
 
 requireContract(
-  reelFiles.length === 18,
+  reelFiles.length === reelSpecs.length && reelSpecs.every(({ master }) => reelFiles.includes(master)),
   "reel-count",
-  "The master reel set must contain 18 videos.",
-  { actual: reelFiles.length },
+  "The master reel set must match the registered desktop recordings.",
+  { actual: reelFiles.length, expected: reelSpecs.length },
 );
 requireContract(
   missingReelFiles.length === 0,

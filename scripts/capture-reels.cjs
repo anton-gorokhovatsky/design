@@ -943,6 +943,13 @@ const runCaptureMotion = async (page, id, source) => {
     mkdir(finalDirectory, { recursive: true }),
   ]);
 
+  if (projectId === "a-house-site") {
+    // Both editions use the same live tour, with native mouse or touch input.
+    execFileSync(process.execPath, [path.join(__dirname, "capture-mobile-reels.mjs"),
+      projectId, "--public", "--desktop"], { stdio: "inherit" });
+    return;
+  }
+
   if (projectId === "garage-site") {
     const { captureGarageTour } = require("./capture-garage-tour.cjs");
     await captureGarageTour({ rawDirectory, finalDirectory });

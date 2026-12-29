@@ -560,8 +560,8 @@ SHA. Изменённые исходники портфолио сохраняю
   и повторы, сохраняя содержательные сцены.
 - Не показывать пустые превью, декоративные заглушки и ссылки без осмысленного
   назначения.
-- Сохранять 19 мобильных роликов, включая A–House. Десктопные версии
-  есть у 18 проектов. В их числе Shirokostup, Tarski, Herman,
+- Сохранять мобильные и десктопные ролики всех 19 проектов.
+  В их числе A–House, Shirokostup, Tarski, Herman,
   Hotline Camp, Dusty Merch, Dusty Camp, 11 111, «Доронин в деле», KS Fish,
   Екатерина Крайнюк, Наркомфин, Garage Site, Collection / Open Storage,
   Archives, Institutions, Endowment, Courses и Webzine.

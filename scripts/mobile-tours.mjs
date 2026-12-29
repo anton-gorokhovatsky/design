@@ -1,5 +1,9 @@
 // Position the real site before recording. Use actual taps and drags for the tour.
 export const prepareMobile = {
+  "a-house-site": async ({at, desktop, q}) => {
+    if (!desktop) await at(76);
+    await q('img[alt^="Красный фасад"]').evaluate(img => img.decode());
+  },
   "dd-camp": async ({q}) => {
     await q("#dd-cover-video").evaluate(v => {
       v.pause();
@@ -451,48 +455,120 @@ export const recordMobile = {
     await drag(297, 571, 0, -314, 835);
     await wait(1160);
   },
-  "a-house-site": async ({q, at, scroll, drag, tap, wait, mark, cut}) => {
-    const story = "#grid-krasnoj-nityu-chajnaya-nitka-na-vdnh";
-    const top = selector => q(selector).evaluate(el => el.getBoundingClientRect().top + scrollY);
-    await wait(1760);
-    await cut(async () => {
-      await at(story, 497);
-      await q(story + " img").evaluate(img => img.decode());
-      await wait(920);
+  "a-house-site": async ({p, q, at, scroll, drag, tap, wait, mark, cut, desktop}) => {
+    const event = 'a[href="/calendar/founders-alexey-molchanov/"]';
+    const spread = '.issue-spreads a[href$="-11.webp"]';
+    const annual = '[id^="grid-itogi-2026-"]';
+    const top = s => q(s).evaluate(el => el.getBoundingClientRect().top + scrollY);
+    const open = async s => {
+      if (!desktop) return tap(s, 0);
+      const b = await q(s).boundingBox();
+      await p.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+    };
+    const ready = async s => {
+      await q(s).waitFor({ timeout: 14000 });
+      await p.evaluate(() => document.fonts.ready);
+      await wait(430);
+      await p.evaluate(() => Promise.all([...document.images].filter(img => {
+        const b = img.getBoundingClientRect();
+        return b.bottom > 0 && b.top < innerHeight && b.width > 0 && b.left < innerWidth && b.right > 0;
+      }).map(img => img.decode())));
+    };
+    const follow = (s, next) => cut(async () => {
+      await open(s);
+      await ready(next);
     });
-    await wait(720);
-    await scroll(await top(story) - 109, 1450);
-    await mark("tea");
-    await wait(1770);
-    await cut(async () => {
-      await tap(story + " .editorial-photo-link", 950);
-      await q("#journal-article-title").waitFor({ timeout: 8500 });
-      await q("article img").evaluate(img => img.decode());
-      await wait(950);
+
+    // Hold related shots for one, two or three beats. Keep navigation and
+    // image decoding outside the edit, never speed up the browser recording.
+    const beat = 440;
+    const hold = n => wait(beat * n);
+    const visit = async (path, target) => {
+      await p.goto(new URL(path, p.url()).href, { waitUntil: "domcontentloaded", timeout: 20000 });
+      await ready(target);
+    };
+    const position = (s, pad) => cut(async () => {
+      await at(s, pad);
+      await ready(s);
     });
-    await mark("article");
-    await wait(2470);
+
+    await hold(2);
+    const next = 'button[aria-label="Следующее фото"]';
+    for (let i = 0; i < 2; i++) {
+      if (desktop) await open(next);
+      else if (!i) await drag(353, 468, -280, 0, 265);
+      else await open(next);
+      await hold(desktop ? 1.48 : 1.3);
+      await mark(i ? "cafe" : "library");
+    }
+    await scroll(await top("#program-house-title") - (desktop ? 173 : 118), desktop ? 590 : 745);
+    if (desktop) await q(event).hover();
+    await mark("programme");
+    await hold(2);
+    await follow(event, ".event-depth");
+    await mark("meeting");
+    await hold(2.6);
+    await scroll(await top(".event-depth") - (desktop ? 249 : 75), 615);
+    await mark("related");
+    await hold(2.3);
+
+    // Keep the series name and top edge of each row in the same position.
+    await cut(() => visit("/press/", "#print-archive-title"));
+    await mark("press");
+    await hold(2);
+    for (const section of ["#a-news", "#a-kids", "#a-sport"]) {
+      await position(section, desktop ? 99 : 81);
+      await mark(section.slice(1));
+      await hold(section === "#a-sport" ? 2.4 : 1.35);
+    }
+    await follow('#catalogue-a-sport-04 .issue-title-link', ".issue-spreads");
+    await mark("cover");
+    await hold(2.5);
+    await position(".issue-spreads", desktop ? 96 : 107);
+    await mark("spreads");
+    await hold(1.6);
     await cut(async () => {
-      const facade = 'article img[alt^="Павильон ВДНХ"]';
-      await at(facade, 313);
-      await q(facade).evaluate(img => img.decode());
-      await wait(730);
+      await open(spread);
+      await p.getByRole("button", {name: "Целиком"}).waitFor();
+      await wait(680);
     });
-    await mark("pavilion");
-    await wait(2380);
+    await mark("interview");
+    await hold(3);
+
+    // One uninterrupted pass through the live grid lands on the winter hotel.
     await cut(async () => {
-      const interior = 'article img[alt^="Ряд табуретов"]';
-      await at(interior, 86);
-      await q(interior).evaluate(img => img.decode());
-      await wait(770);
+      await visit("/news/", annual);
+      await at(desktop ? 1490 : 1070);
+      await ready(annual);
+      await wait(350);
     });
-    await mark("interior");
-    await wait(1320);
-    await drag(304, 355, -266, 0, 695);
-    await wait(1560);
-    await mark("gallery");
-    await scroll(await top('article img[alt^="Посуда и самовары"]') - 345, 1780);
-    await wait(3120);
+    await mark("grid");
+    await hold(1);
+    await scroll(0, desktop ? 1750 : 1560);
+    await mark("news");
+    await hold(2.1);
+    await cut(async () => {
+      await open(annual + " .editorial-photo-link");
+      await ready("#cover-dnk-ag");
+      await at("#journal-article-title", desktop ? 114 : 87);
+      await wait(350);
+    });
+    await mark("year");
+    await hold(2.6);
+    // Switch the device preference in situ. A–House supplies both palettes.
+    await p.emulateMedia({ colorScheme: "dark" });
+    await hold(2.6);
+    await mark("night");
+    await open("#cover-dnk-ag");
+    await ready("dialog[open] #bureau-dnk-ag");
+    await mark("hotel");
+    await hold(2.4);
+    await open("dialog[open] .story-close:visible");
+    await q("dialog[open].project-dialog").waitFor({ state: "hidden" });
+    const resume = 'button[aria-label="Продолжить показ фотографий"]';
+    if (await q(resume).isVisible()) await open(resume);
+    if (desktop) await p.mouse.move(10, 78);
+    await hold(3.2);
   },
   dusty: async ({tap, wait, mark, scroll, q}) => {
     await wait(2100);

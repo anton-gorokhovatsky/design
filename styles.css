@@ -9928,7 +9928,7 @@ backdrop-filter:none;
 -webkit-backdrop-filter:none}
 .mobile-first-dock .command-dock input{padding:0;font-size:var(--type-body);width:100%}
 .mobile-first-dock .command-dock__mark{width:var(--dock-tool-size);height:var(--dock-tool-size);justify-self:center}
-.mobile-first-dock:is(.command-dock__mark,.focused-map-open,.mobile-first-composition) svg{
+.mobile-first-dock :is(.command-dock__mark,.focused-map-open,.mobile-first-composition) svg{
 display:block;
 flex:none;
 width:var(--dock-tool-size);
@@ -9949,7 +9949,7 @@ font-size:var(--type-detail);
 text-align:left;
 background:transparent;
 cursor:pointer}
-.mobile-first-dock:is(a,button):focus-visible{outline:2px solid var(--signal);outline-offset:2px}
+.mobile-first-dock :is(a,button):focus-visible{outline:2px solid var(--signal);outline-offset:2px}
 
 .system-dock{
 display:none;
@@ -9978,7 +9978,7 @@ z-index:64}
 .map-surface:is(.has-content-panel,[data-case-open],.has-settings-panel):not(.has-command-focus) .mobile-first-dock,.map-surface:has(.map-inspector.is-open) .mobile-first-dock{visibility:hidden;pointer-events:none}
 .map-surface.has-constellation-nav .mobile-first-dock{visibility:hidden;pointer-events:none}
 .map-surface.has-command-focus .mobile-first-dock{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
-.map-surface.has-command-focus:is(.mobile-first-paths,.mobile-first-composition,.whoop-compact-trigger){visibility:hidden}
+.map-surface.has-command-focus :is(.mobile-first-paths,.mobile-first-composition,.whoop-compact-trigger){visibility:hidden}
 .map-surface.has-command-focus .control-console .mobile-first-dock .command-dock{
 position:fixed;
 top:calc(var(--command-focus-top,calc(calc(var(--pane-vh) * 100) - 56px)) - env(safe-area-inset-bottom));
@@ -10041,10 +10041,10 @@ transition:opacity 200ms var(--motion-enter),transform 240ms var(--motion-enter)
 .map-surface.has-focused-home.has-constellation-nav .focused-home{
 pointer-events:none}
 /* Isolate the WebKit menu from map text. */
-.map-surface.has-constellation-nav:is(.site-header > *,.spatial-intro,.focused-return){opacity:.12}
-.map-surface.has-constellation-nav:is(.site-header,.whoop-field){
+.map-surface.has-constellation-nav :is(.site-header > *,.spatial-intro,.focused-return){opacity:.12}
+.map-surface.has-constellation-nav :is(.site-header,.whoop-field){
 filter:none;pointer-events:none}
-.map-surface.has-constellation-nav:is(.map-camera,.map-labels,.focused-return){
+.map-surface.has-constellation-nav :is(.map-camera,.map-labels,.focused-return){
 pointer-events:none}
 html:is([data-reduce-motion="true"],[data-focus-modality="keyboard"]) .map-surface.has-focused-home .focused-home{
 transform:none;transition:none}
@@ -10052,16 +10052,16 @@ transform:none;transition:none}
 .map-surface.has-focused-home .focused-home{transform:none !important;transition:none}
 }
 /* At first paint the camera is still in its desktop location. */
-html[data-theme] .map-surface:not([data-mobile-preview-ui]):is(.map-camera,.map-labels){visibility:hidden}
+html[data-theme] .map-surface:not([data-mobile-preview-ui]) :is(.map-camera,.map-labels){visibility:hidden}
 .focused-home .site-header[data-material-surface]{
 position:relative;inset:auto;margin:-8px -8px var(--space-4)}
 .focused-home__map{position:relative;overflow:visible}
 .focused-home .map-camera,.focused-home .map-labels{inset:0;transform:none}
 .focused-home .map-camera{perspective:none;transition:none}
-.focused-home:is(.map-nodes,.map-links){transform:none}
+.focused-home :is(.map-nodes,.map-links){transform:none}
 /* Projected glyph canvases stay inside the field's vertical scroll bounds. */
 .focused-home .map-nodes{overflow-y:clip}
-.focused-home:is(.origin-marker,.map-axis-label,.map-depth-grid,.map-specks){display:none}
+.focused-home :is(.origin-marker,.map-axis-label,.map-depth-grid,.map-specks){display:none}
 .focused-home .map-node:not([data-focused-home-point]){display:none}
 .focused-home .map-node{--home-sphere-unit:clamp(.76px,min(.257cqw,.18cqh),.9px);--node-rest-scale:1;--node-scale:var(--node-rest-scale);--map-target-scale:1;--map-target-size:26px;transform:translate3d(-50%,-50%,0)}
 .focused-home .map-node--garage{--map-target-size:calc(76 * var(--home-sphere-unit))}
@@ -10093,7 +10093,7 @@ white-space:normal;text-wrap:balance;opacity:1;pointer-events:auto;cursor:pointe
 .map-surface[data-mobile-large-text] .focused-home .map-labels .direction-landmark{max-width:calc(100% - 24px)}
 .map-surface[data-mobile-large-text] .focused-home .map-labels [data-map-label-id="garage"]{
 left:0;transform:translate(0,calc(-100% - 44px));white-space:normal;text-align:left}
-.map-surface[data-mobile-large-text] .focused-home .map-labels:is([data-map-label-id="narkomfin"],[data-map-label-id="private-practice"]){left:auto;right:0;text-align:right}
+.map-surface[data-mobile-large-text] .focused-home .map-labels :is([data-map-label-id="narkomfin"],[data-map-label-id="private-practice"]){left:auto;right:0;text-align:right}
 .map-surface[data-mobile-large-text] .focused-home .map-labels [data-map-label-id="narkomfin"]{transform:translate(0,24px)}
 .map-surface[data-mobile-large-text] .focused-home .map-labels [data-map-label-id="private-practice"]{transform:translate(0,calc(-100% - 24px))}
 .map-surface[data-mobile-large-text] .focused-home .map-labels [data-map-label-id="principle-data-intuition"]{left:0;transform:translate(0,26px);text-align:left}
@@ -10126,12 +10126,12 @@ max-height:min(calc(var(--pane-vh) * 52),460px,calc(calc(var(--pane-vh) * 100) -
 .point-preview__action{display:flex;align-items:flex-end;justify-content:flex-start;gap:.5em;min-height:44px;margin-top:0;color:inherit;font-size:var(--type-detail);font-weight:600;text-decoration:none}
 .point-preview__action:not(:has(svg)) span{text-decoration:underline;text-underline-offset:3px}
 .point-preview__action svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5}
-.point-preview:is(a,button):focus-visible{outline:2px solid var(--signal);outline-offset:2px}
-.map-surface.has-constellation-nav .point-preview,.map-surface:is(.has-content-panel,[data-case-open],.has-settings-panel,.has-command-focus):is(.focused-home .site-header,.spatial-intro,.focused-return,.point-preview),.map-surface:has(.map-inspector.is-open):is(.focused-home .site-header,.spatial-intro,.focused-return,.point-preview){visibility:hidden;pointer-events:none}
+.point-preview :is(a,button):focus-visible{outline:2px solid var(--signal);outline-offset:2px}
+.map-surface.has-constellation-nav .point-preview,.map-surface:is(.has-content-panel,[data-case-open],.has-settings-panel,.has-command-focus) :is(.focused-home .site-header,.spatial-intro,.focused-return,.point-preview),.map-surface:has(.map-inspector.is-open) :is(.focused-home .site-header,.spatial-intro,.focused-return,.point-preview){visibility:hidden;pointer-events:none}
 .map-surface.has-command-focus .focused-map-open{visibility:hidden}
 /* The mobile index owns navigation while the map is inactive. */
-.map-surface.has-command-focus:is(.focused-home,.site-header){pointer-events:none}
-.map-surface.has-command-focus:is(.focused-home .site-header,.site-header){visibility:visible;opacity:1;filter:none}
+.map-surface.has-command-focus :is(.focused-home,.site-header){pointer-events:none}
+.map-surface.has-command-focus :is(.focused-home .site-header,.site-header){visibility:visible;opacity:1;filter:none}
 .map-surface.has-command-focus .whoop-field{opacity:var(--day-enabled);filter:none}
 .map-surface[data-mobile-preview-ui] [data-map-covered],
 .map-surface[data-mobile-preview-ui] .focused-home .spatial-intro[data-map-covered]{visibility:hidden}

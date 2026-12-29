@@ -251,8 +251,12 @@ export async function checkDeferredCaseContent(browser, origin) {
     await page.locator("[data-map-evidence-feature]").filter({ hasText: /1\s174/ }).waitFor();
     assert.equal(new URL(page.url()).searchParams.get("point"), "a-house-site");
     assert.equal(requests.at(-1).pathname, "/js/cases/a-house-site.json");
-    assert.equal(await page.locator(".case-figure img").count(), 4);
-    assert.equal(await page.locator("[data-map-evidence] .text-link--inline").count(), 6);
+    assert.equal(await page.locator(".case-figure img").count(), 0, "The A–House film replaces the launch screenshots");
+    const film = page.locator(".case-media video");
+    assert.equal(await film.count(), 1);
+    assert.match(await film.getAttribute("poster"), /assets\/reel-mobile\/a-house-site\.jpg\?v=[a-f0-9]{12}$/);
+    assert.equal(await page.locator("[data-map-evidence] .text-link--inline").count(), 7);
+    assert.equal(await page.locator('[data-map-evidence-result] a[href$="/krasnoj-nityu-chajnaya-nitka-na-vdnh/"]').count(), 1);
     await page.locator('[data-map-related] a[href="?point=a-house"]').waitFor();
     await page.goBack();
     await website.waitFor();
