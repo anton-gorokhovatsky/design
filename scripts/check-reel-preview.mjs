@@ -14,10 +14,10 @@ const reelId = process.argv[2] || "eleven";
 const expectedById = new Map([
   ["a-house-site", {"position":1,"titleFragments":["Сайт A–\u2060House"],"meta":"ДОМ, «ГЛУБИНА» И ИТОГИ ГОДА / "}],
   ["krainiuk", {"position":19,"titleFragments":["Сайт тренера Екатерины Крайнюк"],"meta":"ТРЕНИРОВКИ, КАРТЫ И ТЁМНАЯ ТЕМА / "}],
-  ["ks-fish", {"position":17,"titleFragments":["Сайт «Рыбной лавки капитана Селёдкина»"],"meta":"ЖУРНАЛ, РЕЦЕПТЫ И КАТАЛОГ / "}],
+  ["ks-fish", {"position":17,"titleFragments":["Сайт «Рыбной лавки капитана Селёдкина»"],"meta":"«СУДОВОЙ ЖУРНАЛ» И РЕЦЕПТЫ / "}],
   ["eleven", {"position":16,"titleFragments":["11 111","Виктора Доронина"],"meta":"ПРОЕКТ, ЗАЕЗД И СВЕТ / "}],
   ["narkomfin", {"position":3,"titleFragments":["Дом Наркомфина"],"meta":"МОДЕЛЬ, РАЗДЕЛЫ И ТЕМЫ / "}],
-  ["garage-archives", {"position":5,"titleFragments":["Архивные проекты"],"meta":"КАТАЛОГ, ПОИСК И АРХИВНЫЕ МАТЕРИАЛЫ / "}],
+  ["garage-archives", {"position":5,"titleFragments":["Архивные проекты"],"meta":"ВЕЩИ ВЛАДИСЛАВА МАМЫШЕВА-МОНРО / "}],
   ["garage-webzine", {"position":7,"titleFragments":["Нечеловеческие животные","техника"],"meta":"ГЛАВНАЯ, ТЕКСТ И ТЁМНАЯ ТЕМА / "}],
   ["garage-institutions", {"position":8,"titleFragments":["Помощь культурным институциям"],"meta":"СОБЫТИЯ, НАПРАВЛЕНИЯ И ПОСЕЩЕНИЕ / "}],
   ["garage-endowment", {"position":9,"titleFragments":["Эндаумент-фонд Музея"],"meta":"МИССИЯ, ЦЕЛЕВЫЕ КАПИТАЛЫ И ПОЖЕРТВОВАНИЕ / "}],

@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 import { allReelSpecs, reelFrame, reelSourceViewport } from "./reel-specs.mjs";
-import { prepareMobile, recordMobile } from "./mobile-tours.mjs";
+import { prepareMobile, recordDesktop, recordMobile } from "./mobile-tours.mjs";
 
 const [projectId, sourceDir] = process.argv.slice(2);
 const spec = allReelSpecs.find(item => item.itemId === projectId);
@@ -20,7 +20,8 @@ assert.ok(local || projectId.startsWith("garage-") || ["a-house-site", "collecti
   "This tour requires a local build");
 
 const desktop = process.argv.includes("--desktop");
-assert(!desktop || projectId === "a-house-site", "Only the A–House tour has both input modes");
+const tour = desktop && projectId !== "a-house-site" ? recordDesktop[projectId] : recordMobile[projectId];
+assert(!desktop || tour, "Missing desktop tour");
 const { width, height } = desktop ? reelSourceViewport : spec.mobile;
 const scale = desktop ? 1 : 2;
 const dir = path.resolve(process.env.PORTFOLIO_REEL_OUTPUT || ".reel-capture", desktop ? "final" : "mobile");
@@ -151,7 +152,7 @@ async function capture(id, browser) {
     }), [to, ms]);
     const controls = { p, q: loc, at, scroll, tap, drag, wait, desktop };
     for (const selector of spec.capture.dismissSelectors || []) {
-      if (await loc(selector).isVisible()) await loc(selector).tap();
+      if (await loc(selector).isVisible()) await loc(selector)[desktop ? "click" : "tap"]();
     }
     if (id === "shirokostup" && await loc(".analytics-consent__decline").isVisible()) {
       await loc(".analytics-consent__decline").tap();
@@ -234,8 +235,8 @@ async function capture(id, browser) {
       });
     };
     await mark("home");
-    if (recordMobile[id]) {
-      await recordMobile[id]({ ...controls, mark, cut });
+    if (tour) {
+      await tour({ ...controls, mark, cut });
       await mark("end");
     } else if (id === "doronin") {
       const tee = ".item[data-id=tee] .picture", rug = ".item[data-id=rug] .picture";

@@ -148,11 +148,13 @@ The axes remain visible below the map entry.
   its secondary loops separate the day camera route from the night roof view.
   Garage Webzine uses 12.4 seconds for its light cover and contents, a real
   article route, and the same article in the site's dark theme. Olga
-  Shirokostup's 28-second reel follows her curatorial work from a gallery
+  Shirokostup's reel follows her curatorial work from a gallery
   installation to the Apatity archive, the Arctic Art Forum and her essays.
   Its two side chapters show the exhibition and the archive.
-  The Russian Art Archive uses 11.8 seconds for its catalogue identity, a real
-  search for «Мамышев-Монро», and the resulting archival cards. Radiance uses
+  The archive reel opens a 1993 concert ticket among Vladislav Mamyshev-Monroe’s
+  belongings. The collection reel follows a work by Andrei Roiter from the
+  catalogue to a full-screen view. The architecture course opens a lecture
+  and compares two buildings in the photo gallery. Radiance uses
   11.6 seconds for current events, its programme, and visiting information.
   Garage Endowment uses 10.8 seconds for the fund's mission and target
   capitals, followed by a real move into the donation controls. Each of these
@@ -172,6 +174,10 @@ The axes remain visible below the map entry.
   original `3:2` project photograph, introducing the project before video decoding.
   `scripts/reel-specs.json` owns capture settings, poster timestamps or saved
   `posterSource` files and their source URLs, duration bounds and chapter ranges for each master.
+  For an edited desktop tour, `capture.takeDuration` is the length of the
+  original visit. Each entry in `capture.frameRanges` specifies the first
+  frame, the exclusive end frame and an optional hold in frames at 30 fps.
+  The final duration and chapter offsets refer to the edit.
   Use `pnpm media:prepare <project-id>` to rebuild that project's poster and
   chapters and synchronize measured durations and SHA-256 media URLs in both
   map data and HTML. Omit the ID to rebuild all derivatives. Use
@@ -212,7 +218,7 @@ The axes remain visible below the map entry.
   lengths. They are reproducible 450×300 H.264 derivatives of the 3:2 masters,
   not replacement reels. Use `?reel=mosaic&preview=<project-id>` to hold a
   chosen preview open for review, or `?reel=single` to inspect the master-only
-  fallback. The same `pnpm media:prepare` command produces all 36 chapters.
+  fallback. The same `pnpm media:prepare` command produces all 38 chapters.
   The former `capture-reel-posters.mjs` and `capture-reel-chapters.mjs` entry
   points remain compatibility aliases to this complete preparation step.
 - Touch devices keep the direct node-to-inspector interaction and do not render

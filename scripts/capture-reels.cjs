@@ -16,7 +16,8 @@ const finalDirectory = path.join(captureRoot, "final");
 const { reelSpecs: specs, reelFrame: desktopVideo, reelSourceViewport: desktopViewport } = require("./reel-specs.mjs");
 const projects = Object.fromEntries(specs.map(spec => [spec.master.slice(0, -4), {
   ...spec.capture,
-  outputDuration: spec.duration.target,
+  itemId: spec.itemId,
+  outputDuration: spec.capture.takeDuration ?? spec.duration.target,
   captureBrowser: spec.capture.browser === "chromium" ? chromium.executablePath() : chromePath,
 }]));
 
@@ -190,51 +191,6 @@ const activateControlWithoutScrolling = async (locator, label) => {
   }
 
   await locator.evaluate((control) => control.click());
-};
-
-const prepareArchivesCapture = async (page) => {
-  const confirmation = page.getByText(
-    "Подтверждаю, что мне есть 18 лет",
-    { exact: true },
-  );
-  const confirmationCount = await confirmation.count();
-
-  if (confirmationCount > 1) {
-    throw new Error("The RAAN age confirmation must not be duplicated");
-  }
-
-  if (confirmationCount === 1) {
-    await confirmation.click();
-  }
-
-  const search = page.getByPlaceholder("Расширенный поиск", { exact: true });
-  await search.waitFor({ state: "visible", timeout: 10000 });
-
-  if (await search.count() !== 1) {
-    throw new Error("The RAAN catalogue search must be unique");
-  }
-};
-
-const runArchivesCaptureMotion = async (page) => {
-  await page.waitForTimeout(1100);
-
-  const search = page.getByPlaceholder("Расширенный поиск", { exact: true });
-
-  if (await search.count() !== 1) {
-    throw new Error("The RAAN catalogue search must be unique");
-  }
-
-  await smoothScrollToLocator(search, 2200, 0.28);
-  await page.waitForTimeout(650);
-  await search.pressSequentially("Мамышев-Монро", { delay: 55 });
-  await page.waitForTimeout(400);
-  await search.press("Enter");
-  await page.waitForLoadState("domcontentloaded", { timeout: 15000 }).catch(() => {});
-  await page.evaluate(() => document.fonts?.ready).catch(() => {});
-  await applyCaptureStyles(page);
-  await page.waitForTimeout(900);
-  await smoothScrollBy(page, 270, 1700);
-  await page.waitForTimeout(500);
 };
 
 const runRadianceCaptureMotion = async (page) => {
@@ -878,11 +834,6 @@ const runCaptureMotion = async (page, id, source) => {
     return;
   }
 
-  if (id === "garage-archives") {
-    await runArchivesCaptureMotion(page);
-    return;
-  }
-
   if (id === "garage-institutions") {
     await Promise.all([
       runRadianceCaptureMotion(page),
@@ -937,16 +888,13 @@ const runCaptureMotion = async (page, id, source) => {
   ]);
 };
 
-(async () => {
-  await Promise.all([
-    mkdir(rawDirectory, { recursive: true }),
-    mkdir(finalDirectory, { recursive: true }),
-  ]);
-
-  if (projectId === "a-house-site") {
-    // Both editions use the same live tour, with native mouse or touch input.
+async function captureTake(finalDirectory) {
+  const { recordDesktop } = await import("./mobile-tours.mjs");
+  const { itemId } = project;
+  if (itemId === "a-house-site" || recordDesktop[itemId]) {
+    // Both editions use the same recorder, with native mouse or touch input.
     execFileSync(process.execPath, [path.join(__dirname, "capture-mobile-reels.mjs"),
-      projectId, "--public", "--desktop"], { stdio: "inherit" });
+      itemId, "--public", "--desktop"], { stdio: "inherit" });
     return;
   }
 
@@ -1055,10 +1003,6 @@ const runCaptureMotion = async (page, id, source) => {
     if (projectId !== "herman") await page.keyboard.press("Escape").catch(() => {});
 
     if (projectId === "doronin") await prepareDoroninCapture(page);
-
-    if (projectId === "garage-archives") {
-      await prepareArchivesCapture(page);
-    }
 
     if (projectId === "narkomfin") {
       await prepareNarkomfinCapture(page);
@@ -1213,7 +1157,32 @@ const runCaptureMotion = async (page, id, source) => {
       try { await browser?.close(); } finally { nativeBrowser?.kill(); }
     }
   }
-})().catch((error) => {
+}
+
+async function main() {
+  await mkdir(rawDirectory, { recursive: true });
+  await mkdir(finalDirectory, { recursive: true });
+  if (!project.frameRanges) return captureTake(finalDirectory);
+
+  // The recorder still needs the whole visit, including the time between
+  // selected scenes. Never put the unedited take in the master directory.
+  const take = await mkdtemp(path.join(rawDirectory, projectId + "-"));
+  await captureTake(take);
+  if (projectId === "ks-fish" && process.env.PORTFOLIO_KS_CAPTURE_ONLY) return;
+  const { editFilter } = require("./reel-specs.mjs");
+  const name = projectId + ".mp4";
+  const edited = path.join(take, "edited.mp4");
+  execFileSync("ffmpeg", [
+    "-v", "error", "-i", path.join(take, name), "-filter_complex", editFilter(project.frameRanges),
+    "-map", "[edited]", "-an", "-r", "30", "-c:v", "libx264", "-threads", "3", "-preset", "medium",
+    "-crf", projectId === "11111" ? "21" : "20", "-pix_fmt", "yuv420p", "-movflags", "+faststart",
+    "-metadata", "comment=source-fit=native-capture;source-viewport=1200x800;source-dar=3:2;input=mouse",
+    edited,
+  ], { stdio: "inherit" });
+  await rename(edited, path.join(finalDirectory, name));
+}
+
+main().catch((error) => {
   console.error(error);
   process.exit(1);
 });

@@ -51,12 +51,26 @@ export function validateReelSpecs(specs) {
         && chapter.start + chapter.duration <= max);
     }
     const capture = spec.capture;
-    assert.ok(keys(capture, ["url", "browser", "dismissSelectors", "finalHold", "scenes"]));
+    assert.ok(keys(capture, ["url", "browser", "dismissSelectors", "finalHold", "scenes", "takeDuration", "frameRanges"]));
     assert.equal(new URL(capture.url).protocol, "https:");
     if (capture.browser !== undefined) assert.ok(["chrome", "chromium"].includes(capture.browser));
     if (capture.dismissSelectors !== undefined) assert.ok(Array.isArray(capture.dismissSelectors)
       && capture.dismissSelectors.every(value => typeof value === "string" && value.length > 0));
     if (capture.finalHold !== undefined) assert.ok(positive(capture.finalHold));
+    // A longer native take may have a shorter edit. Ranges are half-open
+    // 30 fps frame intervals, optionally followed by a hold on the last frame.
+    if (capture.frameRanges !== undefined || capture.takeDuration !== undefined) {
+      assert.ok(positive(capture.takeDuration) && capture.takeDuration <= 120);
+      assert.ok(Array.isArray(capture.frameRanges) && capture.frameRanges.length);
+      let frames = 0;
+      for (const range of capture.frameRanges) {
+        assert.ok(Array.isArray(range) && [2, 3].includes(range.length) && range.every(Number.isSafeInteger));
+        const [from, to, hold = 0] = range;
+        assert.ok(from >= 0 && from < to && to <= Math.round(30 * capture.takeDuration) && hold >= 0);
+        frames += to - from + hold;
+      }
+      assert.equal(Math.round(frames / 3), Math.round(target * 10), "Edit must match the master to a tenth of a second");
+    }
     if (capture.scenes !== undefined) {
       assert.ok(Array.isArray(capture.scenes) && capture.scenes.length > 0);
       const sceneIds = new Set();
@@ -75,11 +89,22 @@ export function validateReelSpecs(specs) {
         if (scene.menu !== undefined) assert.equal(typeof scene.menu, "boolean");
       }
       const total = capture.scenes.reduce((sum, scene) => sum + scene.duration, 0);
-      assert.ok(Math.abs(total - target) < .001, "Scene durations must add up to the master duration");
+      assert.ok(Math.abs(total - (capture.takeDuration ?? target)) < .001, "Scene durations must add up to the take duration");
     }
   }
   return specs;
 }
+// Do not retime motion. A hold repeats only the final frame of its range.
+export function editFilter(ranges) {
+  const inputs = ranges.map((_, i) => "[v" + i + "]").join("");
+  const cuts = ranges.map(([from, to, hold], i) =>
+    `[v${i}]trim=start_frame=${from}:end_frame=${to},setpts=PTS-STARTPTS`
+    + (hold ? `,tpad=stop_mode=clone:stop=${hold}` : "") + `[s${i}]`);
+  const outputs = ranges.map((_, i) => "[s" + i + "]").join("");
+  return [`[0:v]split=${ranges.length}${inputs}`, ...cuts,
+    `${outputs}concat=n=${ranges.length}:v=1:a=0,setpts=N/(30*TB)[edited]`].join(";");
+}
+
 export const allReelSpecs = validateReelSpecs(JSON.parse(readFileSync(new URL("./reel-specs.json", import.meta.url), "utf8")));
 // Only these recordings participate in the desktop hover mosaic and chapters.
 export const reelSpecs = allReelSpecs.filter(spec => !spec.mobileOnly);

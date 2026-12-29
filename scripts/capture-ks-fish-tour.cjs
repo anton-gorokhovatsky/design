@@ -135,7 +135,7 @@ async function captureKsFishTour({ rawDirectory, finalDirectory }) {
 <html><head><meta charset="utf-8"><script src="assets/gsap.min.js"></script><style>
 html,body{margin:0;width:900px;height:600px;overflow:hidden;background:#fff}
 #root{width:100%;height:100%}.clip{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
-</style></head><body><div id="root" data-composition-id="ks-fish" data-duration="${spec.duration.target}" data-width="900" data-height="600">
+</style></head><body><div id="root" data-composition-id="ks-fish" data-duration="${spec.capture.takeDuration ?? spec.duration.target}" data-width="900" data-height="600">
 ${timeline.map(scene => `<video id="${scene.id}" class="clip" src="assets/${scene.id}.mp4" data-start="${scene.start}" data-duration="${scene.duration}" data-track-index="0" muted playsinline></video>`).join("\n")}
 </div><script>window.__timelines["ks-fish"] = gsap.timeline({ paused: true });</script></body></html>`);
   console.log(`KS Fish: composition ${project}`);

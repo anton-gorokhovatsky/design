@@ -10,11 +10,15 @@ export const prepareMobile = {
       v.currentTime = 0.1;
     });
   },
-  "garage-courses": async ({at, wait}) => {
-    await at('a[href$="/soviet-architecture-course"]', 35);
+  "garage-courses": async ({at, wait, desktop}) => {
+    await at('a[href$="/soviet-architecture-course"]', desktop ? 54 : 35);
     await wait(1600);
   },
-  collection: async ({at, wait}) => {
+  collection: async ({at, wait, desktop, q}) => {
+    if (desktop) {
+      await q('a[href$="/CT521"] img').evaluate(img => img.decode());
+      return;
+    }
     await at(1680);
     await wait(980);
     await at(0);
@@ -67,11 +71,11 @@ export const prepareMobile = {
     await at(0);
     await wait(500);
   },
-  "garage-archives": async ({p, wait}) => {
+  "garage-archives": async ({p, wait, desktop}) => {
     if (process.env.PORTFOLIO_RAAN_AGE_CONFIRMED !== "1") throw new Error("Age confirmation requires separate permission for this run");
     await p.getByText("Подтверждаю, что мне есть 18 лет", {
       exact: true
-    }).tap();
+    })[desktop ? "click" : "tap"]();
     await p.getByPlaceholder("Расширенный поиск").waitFor({
       state: "visible",
       timeout: 8500
@@ -91,6 +95,112 @@ export const prepareMobile = {
     });
   }
 };
+
+// Desktop tours use the same recorder and edit out actual page loads.
+// Keep the artwork visible through each transition between scales.
+export const recordDesktop = {
+  collection: async ({p, q, wait, mark, scroll, cut}) => {
+    const work = q('a[href$="/CT521"]');
+    await wait(970);
+    await scroll(await work.evaluate(a => a.getBoundingClientRect().top + scrollY - 171), 1270);
+    await wait(420);
+    await work.hover();
+    await wait(870);
+    await mark("catalogue");
+    await cut(async () => {
+      await work.click();
+      await p.waitForURL("**/CT521", {timeout: 11000});
+      await p.mouse.move(6, 389);
+      await p.getByRole("heading", {name: "Андрей Ройтер"}).first().waitFor();
+      await q(".pswp-link:visible img").evaluate(img => img.decode());
+      await wait(710);
+    });
+    await mark("work");
+    await wait(2070);
+    await q(".pswp-link:visible").click();
+    await p.locator(".pswp--open").waitFor();
+    await wait(2320);
+  },
+  "garage-courses": async ({p, q, at, scroll, wait, mark, cut}) => {
+    const course = "/learn/online-courses/soviet-architecture-course";
+    const photos = 'a[href$="/communes-for-the-elite"]';
+    await wait(1430);
+    await q('a[href="' + course + '"]').hover();
+    await wait(380);
+    await cut(async () => {
+      await q('a[href="' + course + '"]').click();
+      await p.waitForURL("**" + course, {timeout: 11000});
+      await p.mouse.move(6, 379);
+      await q(photos).waitFor();
+      await at(photos, 616);
+      await wait(1300);
+    });
+    await mark("lecture");
+    await wait(1440);
+    await scroll(await q(photos).evaluate(a => a.getBoundingClientRect().top + scrollY - 245), 1040);
+    const card = q(photos + ":has(img)");
+    await card.hover();
+    await wait(890);
+    await mark("chapter");
+    await cut(async () => {
+      await card.click();
+      await p.waitForURL("**/communes-for-the-elite", {timeout: 11000});
+      await p.mouse.move(6, 373);
+      await q(".swiper-slide-active").waitFor();
+      await at(".swiper-slide-active", 84);
+      for (const img of (await p.locator(".swiper-slide img").all()).slice(0, 3)) {
+        await img.evaluate(el => el.decode());
+      }
+      await wait(960);
+    });
+    await mark("comparison");
+    await wait(1890);
+    await q(".swiper-slide-active .pswp-link").click();
+    await p.locator(".pswp--open").waitFor();
+    await wait(1930);
+    await mark("narkomfin");
+    await p.keyboard.press("ArrowRight");
+    await wait(2370);
+  },
+  "garage-archives": async ({p, q, at, scroll, wait, mark, cut}) => {
+    const ticket = 'a[href$="/document/D8312"]';
+    await wait(1030);
+    await scroll(128, 700);
+    await wait(540);
+    await cut(async () => {
+      await at(ticket, 250);
+      await q(ticket + " img").evaluate(img => img.decode());
+      await wait(850);
+    });
+    await scroll(await p.evaluate(() => scrollY) + 145, 775);
+    await q(ticket).hover();
+    await wait(1070);
+    await mark("ticket");
+    await cut(async () => {
+      await q(ticket).click();
+      await p.waitForURL("**/document/D8312", {timeout: 11000});
+      await q("h1").filter({hasText: "Билет на концерт Майкла Джексона"}).waitFor();
+      await q("img").evaluate(img => img.decode());
+      await p.mouse.move(18, 375);
+      await at("h1", 88);
+      await wait(720);
+    });
+    await mark("document");
+    await wait(1450);
+    await scroll(await q("img").evaluate(el => el.getBoundingClientRect().top + scrollY - 86), 930);
+    await wait(640);
+    await cut(async () => {
+      await q('button[class*="image-slider__options-button"]').click();
+      await p.mouse.move(18, 375);
+      await p.waitForFunction(() => [...document.images].some(img =>
+        img.complete && img.naturalWidth && img.getBoundingClientRect().height > 620
+      ));
+      await wait(280);
+    });
+    await wait(2610);
+  }
+};
+
 
 export const recordMobile = {
   shirokostup: async ({q, at, scroll, drag, wait, mark, cut}) => {

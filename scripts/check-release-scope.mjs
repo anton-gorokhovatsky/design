@@ -1137,12 +1137,15 @@ const videoUrl = /assets\/reels\/garage-site\.mp4\?v=[a-f0-9]{12}/.exec(map)[0];
 const posterUrl = /assets\/reel-posters\/garage-site\.jpg\?v=[a-f0-9]{12}/.exec(map)[0];
 const chapterUrl = /assets\/reel-chapters\/garage-site-01\.mp4\?v=[a-f0-9]{12}/.exec(map)[0];
 for (const url of [videoUrl, posterUrl, chapterUrl]) scoped("js/map-data.js", map, map.replace(url, url.replace(/v=.*/, "v=aaaaaaaaaaaa")), "components", ["media"]);
-scoped("js/map-data.js", map, map.replace("previewDuration: 48.8", "previewDuration: 49"), "components", ["media"]);
-scoped("js/map-data.js", map, map.replace("previewDuration: 48.8", "previewDuration: run()"), "full");
-scoped("js/map-data.js", map, map.replace("previewDuration: 48.8", "previewDuration: -1"), "full");
+const measured = /previewDuration: (\d+(?:\.\d+)?)/.exec(map);
+assert.ok(measured, "A registered reel must have a measured duration");
+const newDuration = "previewDuration: " + (Number(measured[1]) + 0.1).toFixed(1);
+scoped("js/map-data.js", map, map.replace(measured[0], newDuration), "components", ["media"]);
+scoped("js/map-data.js", map, map.replace(measured[0], "previewDuration: run()"), "full");
+scoped("js/map-data.js", map, map.replace(measured[0], "previewDuration: -1"), "full");
 scoped("js/map-data.js", map, map.replace(videoUrl, "https://example.com/reel.mp4"), "full");
 scoped("js/map-data.js", map, map.replace(chapterUrl, "assets/reel-chapters/unknown.mp4?v=aaaaaaaaaaaa"), "full");
-scoped("js/map-data.js", map, map.replace("previewDuration: 48.8", "previewDuration: 49").replace("x: 46", "x: 90"), "full");
+scoped("js/map-data.js", map, map.replace(measured[0], newDuration).replace("x: 46", "x: 90"), "full");
 const arbitrary = `const url = "${videoUrl}";`;
 scoped("js/map-data.js", arbitrary, arbitrary.replace(/v=[a-f0-9]{12}/, "v=aaaaaaaaaaaa"), "full");
 scoped("index.html", html, html.replace(posterUrl, posterUrl.replace(/v=.*/, "v=aaaaaaaaaaaa")), "components", ["media"]);
@@ -1154,6 +1157,9 @@ scoped("scripts/reel-specs.json", specSource, changeSpec(spec => spec.posterAt =
 scoped("scripts/reel-specs.json", specSource, changeSpec(spec => spec.master = "../other.mp4"), "full");
 scoped("scripts/reel-specs.json", specSource, changeSpec(spec => spec.itemId = "new-item"), "full");
 scoped("scripts/reel-specs.json", specSource, changeSpec(spec => spec.chapters[0].duration = 500), "full");
+for (const range of [[5, 2], [0, 9000], [1, 5, -2], [0, 3, "5"], [0, 1]]) {
+  scoped("scripts/reel-specs.json", specSource, changeSpec(spec => spec.capture.frameRanges = [range]), "full");
+}
 scoped("scripts/reel-specs.json", specSource, changeSpec(spec => spec.run = "code"), "full");
 const withoutPosterSources = JSON.stringify(reelSpecs.map(({ posterSource, ...spec }) => spec));
 scoped('scripts/reel-specs.json', withoutPosterSources, specSource, 'components', ['media']);
