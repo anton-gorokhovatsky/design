@@ -557,6 +557,10 @@ function reflect() {
       const sourceRow = position?.relatedPointId && viewport.querySelector(
         `.map-related__item[href="?point=${CSS.escape(position.relatedPointId)}"]`,
       );
+      // If the original link was followed during loading, the saved scroll range can be too short.
+      if (sourceRow && position.relatedOffset != null && contentState.hidden) {
+        viewport.scrollTop += sourceRow.getBoundingClientRect().top - viewport.getBoundingClientRect().top - position.relatedOffset;
+      }
       const sourceLink = position?.focus === "reading" ? viewport
         : position?.focus === "principles" ? identity.querySelector("[data-open-principles]")
         : position?.focus === "work" ? caseEntry.querySelector("a")

@@ -8,6 +8,7 @@ import {
 import { mapItems, workItems, principleItems, getMapPreviewPoster } from "./map-data.js";
 import { createWorkTags } from "./work-tags.js";
 import {
+  applyMapLayout,
   clearMapSelection,
   exitObservation,
   getNavigableMapItems,
@@ -719,10 +720,13 @@ mapInspector?.querySelector("[data-map-related]")?.addEventListener("click", (ev
   const pointId = new URL(link.href, location.href).searchParams.get("point");
   if (!mapButtons.has(pointId)) return;
   event.preventDefault();
+  const pane = mapInspector.querySelector(".case-scroll");
   const position = {
     pointId: mapInspector.dataset.selectedMapId,
-    scrollTop: mapInspector.querySelector(".case-scroll")?.scrollTop || 0,
+    scrollTop: pane?.scrollTop || 0,
     relatedPointId: pointId,
+    relatedOffset: pane && !mapInspector.querySelector("[data-case-load-state]").hidden
+      ? link.getBoundingClientRect().top - pane.getBoundingClientRect().top : null,
   };
   window.history.replaceState({ ...history.state, casePosition: position }, "", location.href);
   setTimeMode(false, { updateHistory: false });
@@ -783,7 +787,9 @@ const compactMapFrame = pane.media("(max-width: 900px)");
 let mobileMapFrame = 0;
 const syncMobileMapFrame = () => {
   window.cancelAnimationFrame(mobileMapFrame);
-  mobileMapFrame = window.requestAnimationFrame(() => {
+  mobileMapFrame = window.requestAnimationFrame(measureMobileMapFrame);
+};
+const measureMobileMapFrame = () => {
     if (!signalField || !commandForm || commandForm.classList.contains("is-open")) {
       return;
     }
@@ -876,8 +882,13 @@ const syncMobileMapFrame = () => {
       timeScale.toFixed(3),
     );
     requestMapLinksRender();
-  });
 };
+// Resolve the initial map with the mounted header and controls before revealing it.
+window.addEventListener("DOMContentLoaded", () => {
+  if (!timeModeActive && !compactMapFrame.matches) return;
+  if (compactMapFrame.matches) measureMobileMapFrame();
+  applyMapLayout();
+}, { once: true, capture: true });
 const syncCommandPlaceholder = () => {
   if (commandInput) {
     commandInput.placeholder = compactConstellationNav.matches

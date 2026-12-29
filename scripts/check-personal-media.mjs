@@ -257,7 +257,12 @@ try {
       }
       if (theme === "light" && ["desktop", "mobile", "compact"].includes(label)) {
         const requestsBefore = thirdParty.length;
-        await select(page, "parfenov");
+        // The player tests above switch cards directly, creating synthetic history.
+        // Start the Escape journey from the actual point and its mobile preview.
+        await page.goto(`${origin}/?scene=map`, { waitUntil: "load" });
+        await page.locator('[data-map-id="parfenov"]').click();
+        if (width <= 900) await page.locator('.point-preview__link').click();
+        await page.locator('[data-map-inspector].is-open[data-selected-map-id="parfenov"]').waitFor();
         assert.equal(await player.isVisible(), false, "The film playlist opens externally, without an embedded player.");
         assert.equal(await player.locator("iframe").count(), 0);
         assert.equal(thirdParty.length, requestsBefore, "Reading the quote stays local.");

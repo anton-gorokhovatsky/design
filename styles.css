@@ -8953,7 +8953,16 @@ border-radius: inherit;
 [data-case-retry][hidden] { display: none; }
 .is-case-view .case-sheet:has([data-case-load-state]:not([hidden]) [data-case-retry][hidden]) {
 align-self: stretch;
-& :is(.case-inquiry,.map-related) { display: none; }
+& .case-inquiry { display: none; }
+/* Short cases have no scroll range yet. Align the last rows with the loaded end. */
+& .case-story:has(.map-related:not([hidden])) { display: flex; flex-direction: column; min-height: 100%; }
+/* Skip a flash on fast responses. Keep links usable during a slow load. */
+& .map-related { margin-block-start: auto; animation: case-related-wait 240ms step-end; }
+& .map-related:focus-within { animation-duration: 0s; }
+}
+@keyframes case-related-wait {
+from { opacity: 0; pointer-events: none; }
+to { opacity: 1; pointer-events: auto; }
 }
 .case-scroll:focus-visible { outline: 2px solid var(--signal); outline-offset: -2px; }
 .case-layout {
