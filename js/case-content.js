@@ -3,6 +3,11 @@ const records = new Map();
 const emptyRecord = {};
 let links, search;
 
+// Start the role typeface with the deep link, before the reader is mounted.
+if (typeof document !== "undefined" && new URLSearchParams(location.search).has("point")) {
+  document.fonts.load("1em Rene").catch(() => {});
+}
+
 // A failed card must not invalidate another card or the search index.
 const fetchJson = url => {
   if (requests.has(url)) return requests.get(url);

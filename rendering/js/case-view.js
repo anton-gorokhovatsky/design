@@ -264,22 +264,25 @@ function applyMediaCue() {
     return;
   }
   video.currentTime = cueTime();
-  announceCueFrame();
+  revealFrame();
 }
-function announceCueFrame() {
-  if (mediaCue && !video.seeking && video.readyState >= 2
-    && Math.abs(video.currentTime - cueTime()) < 0.1) {
+function revealFrame() {
+  // Keep the cover through the initial seek, including a saved pause.
+  if (!pinnedItem || video.seeking || video.readyState < 2 || pendingMediaTime) return;
+  if (mediaCue && Math.abs(video.currentTime - cueTime()) < 0.1) {
     mediaLabel.textContent = mediaCue.caption;
   }
+  reel.toggleAttribute("data-frame", true);
 }
 function setReelCaption() {
   const label = phoneReel ? "ВИДЕО" : "ФРАГМЕНТ САЙТА";
   mediaLabel.textContent = label + " / " + Math.round(phoneReel?.duration ?? pinnedItem.previewDuration) + " СЕК";
 }
-video.addEventListener("seeked", announceCueFrame);
-video.addEventListener("loadeddata", announceCueFrame);
+video.addEventListener("seeked", revealFrame);
+video.addEventListener("loadeddata", revealFrame);
 video.addEventListener("error", () => {
   if (!pinnedItem || !video.error) return;
+  reel.removeAttribute("data-frame");
   stopWaitingForFrame();
   wantsPlayback = false;
   deliberatelyPaused = true;
@@ -424,17 +427,14 @@ function chooseRecording(item) {
       video.preload = "metadata";
       video.src = src;
     }
-  } else if (held !== null) restoreFrame();
+  } else if (pendingMediaTime?.source === source) restoreFrame();
   reel.dataset.orientation = phoneReel ? "portrait" : item.previewOrientation || "landscape";
-  if (phoneReel) {
-    reel.style.setProperty("--case-reel-ratio", phoneReel.width + " / " + phoneReel.height);
-    // WebKit can leave the reused player transparent after Back / Forward.
-    // Use the same poster until a gesture or autoplay attaches the recording.
-    reel.style.setProperty("--case-poster", `url("${video.poster}")`);
-  } else {
-    reel.style.removeProperty("--case-reel-ratio");
-    reel.style.removeProperty("--case-poster");
-  }
+  if (phoneReel) reel.style.setProperty("--case-reel-ratio", phoneReel.width + " / " + phoneReel.height);
+  else reel.style.removeProperty("--case-reel-ratio");
+  reel.style.setProperty("--case-poster", `url("${video.poster}")`);
+  reel.removeAttribute("data-frame");
+  // A hover handoff can already have a decoded frame and won't fire loadeddata again.
+  revealFrame();
   setReelCaption();
 }
 function setCaseRecording(item) {

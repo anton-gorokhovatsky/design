@@ -8813,9 +8813,12 @@ backdrop-filter: none;
 -webkit-backdrop-filter: none;
 }
 }
+/* The map, phone controls and reader mount in separate modules. Keep the
+   themed background while they agree on the first screen. */
+html[data-starting] .map-surface * { transition: none !important; pointer-events: none !important; }
+html[data-starting] .map-surface { opacity: 0; }
 @keyframes window-reveal {
-from { translate: 0 18px; scale: .96; }
-to { translate: 0 0; scale: 1; }
+from { translate: 0 5px; }
 }
 @keyframes map-preview-reveal {
 from { transform: translate(-50%, -50%) scale(.96); }
@@ -8833,7 +8836,7 @@ to { transform: translate(-50%, -50%) scale(1); }
 .map-hover-preview.is-visible,
 .content-panel.is-open .content-panel__header,
 .content-panel.is-open .content-panel__body {
-animation: window-reveal 360ms var(--motion-enter);
+animation: window-reveal 240ms var(--motion-enter);
 }
 
 .command-results.is-open,
@@ -8947,6 +8950,11 @@ padding: 0;
 border-radius: inherit;
 }
 .case-scroll::-webkit-scrollbar { display: none; }
+[data-case-retry][hidden] { display: none; }
+.is-case-view .case-sheet:has([data-case-load-state]:not([hidden]) [data-case-retry][hidden]) {
+align-self: stretch;
+& :is(.case-inquiry,.map-related) { display: none; }
+}
 .case-scroll:focus-visible { outline: 2px solid var(--signal); outline-offset: -2px; }
 .case-layout {
 display: grid;
@@ -9079,6 +9087,17 @@ align-self: start;
 .case-media .map-hover-preview__mosaic-main { position: relative; display: block; width: 100%; aspect-ratio: 3 / 2; overflow: hidden; border-radius: var(--window-radius); corner-shape:var(--corner-card-shape); }
 .case-media[data-orientation="portrait"] .map-hover-preview__mosaic-main { aspect-ratio: var(--case-reel-ratio, 4 / 5); }
 .case-media video { display: block; width: 100%; height: 100%; object-fit: contain; }
+.case-media .map-hover-preview__mosaic-main::after {
+content: "";
+position: absolute;
+inset: 0;
+background: var(--case-poster) center / contain no-repeat;
+pointer-events: none;
+}
+.case-media[data-frame] .map-hover-preview__mosaic-main::after {
+opacity: 0;
+transition: opacity 280ms ease-in-out;
+}
 .case-media[data-orientation="portrait"] video:not([src]) { background: var(--case-poster) center / contain no-repeat; }
 .case-media figcaption { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--case-space-medium); color: var(--content-muted); }
 .case-media button { --action-pad: 10px; flex: 0 0 auto; max-width: 100%; min-height: 44px; margin-inline-start: auto; padding-block: var(--action-pad); border: 0; background: transparent; cursor: pointer; }
@@ -9375,6 +9394,16 @@ pointer-events: none;
 .case-figure img { display: block; width: 100%; height: auto; object-fit: contain; border-radius: var(--window-radius); corner-shape: var(--corner-card-shape); }
 .case-figure figcaption { margin-top: var(--space-2); color: var(--content-muted); text-wrap: pretty; }
 /* Interactive primitives: pointer capability is independent of pane width. */
+/* A native tap tint can outlive the row and cover the incoming reader.
+   Keep the controls' own pressed and keyboard states. */
+@media not (forced-colors: active) {
+:is([data-map-point], [data-picker-project], .map-related__item, .command-result,
+.point-preview__action, .project-orbit-back, .mobile-first-dock :is(a,button),
+.constellation-nav__item, .constellation-nav__toggle, .ui-close, .case-entry a) {
+-webkit-tap-highlight-color: transparent;
+}
+:is([data-picker-project], .command-result):active { color: var(--signal); }
+}
 :is(.constellation-nav__toggle, .focused-return, .point-preview__action, .project-orbit-back, .mobile-first-dock :is(a,button), .map-labels .direction-landmark) {
 cursor: pointer;
 transition: color var(--duration-feedback) var(--motion-shift);
@@ -9703,6 +9732,7 @@ font-weight: 400;
 .site-header .whoop-compact-trigger::after { content: none; }
 .site-header .whoop-readout .whoop-stamp { display: none; }
 .whoop-status { display: block; font-size: var(--type-caption); line-height: var(--leading-label); margin-top: var(--space-1); }
+.whoop-foot .whoop-status { margin-top: 0; }
 .whoop-readout[data-stale="false"][data-unavailable="false"] .whoop-status { display: none; }
 
 @container map-viewport (min-width: 901px) {

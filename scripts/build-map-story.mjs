@@ -1,11 +1,17 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { minify } from 'terser';
 
-for (const file of ['map-story', 'map-media', 'case-view', 'whoop-aura', 'signal-scene', 'celestial-bodies', 'practice-orbits', 'pane-viewport', 'analytics']) {
+for (const file of ['map-story', 'map-media', 'case-view', 'whoop-day', 'whoop-aura', 'signal-scene', 'celestial-bodies', 'practice-orbits', 'pane-viewport', 'analytics', 'favicon']) {
   const folder = ['celestial-bodies', 'practice-orbits'].includes(file) ? '../rendering/' : '../rendering/js/';
   const source = new URL(folder + file + '.js', import.meta.url);
   const output = new URL('../js/' + file + '.js', import.meta.url);
   const options = { module: true };
+  // Keep the visibility lifecycle and the foreground cadence readable for the audit.
+  if (file === 'favicon') {
+    options.compress = false;
+    options.mangle = { reserved: ['root', 'stopFaviconMotion', 'syncFaviconMotion', 'frameInterval'] };
+    options.format = { beautify: true, indent_level: 2 };
+  }
   // Keep the named player and its branches intact for the case-cue scope check.
   if (file === 'case-view') {
     options.compress = false;

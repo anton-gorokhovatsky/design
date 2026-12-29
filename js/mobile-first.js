@@ -27,14 +27,19 @@ setComposition(false);
 
 let height = 0;
 let measurementFrame = 0;
+function measureDock() {
+  const next = Math.ceil(dock.getBoundingClientRect().height);
+  if (next === height) return false;
+  height = next;
+  document.documentElement.style.setProperty('--mobile-first-dock-height', `${height}px`);
+  return true;
+}
+// Project the first scene into the space actually available above the dock.
+measureDock();
 new ResizeObserver(() => {
   if (measurementFrame) return;
   measurementFrame = requestAnimationFrame(() => {
     measurementFrame = 0;
-    const next = Math.ceil(dock.getBoundingClientRect().height);
-    if (next === height) return;
-    height = next;
-    document.documentElement.style.setProperty('--mobile-first-dock-height', `${height}px`);
-    window.dispatchEvent(new Event('resize'));
+    if (measureDock()) window.dispatchEvent(new Event('resize'));
   });
 }).observe(dock);
