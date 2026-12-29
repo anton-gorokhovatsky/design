@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { chromium, webkit } from "playwright";
+import { mapItems } from "../js/map-data.js";
+import { readMapTargets } from "./accessibility-audit.mjs";
 
 const { startStaticServer, declineAnalyticsNotice } = createRequire(import.meta.url)("./browser-contracts.cjs");
 const engine = process.argv[2] || "chromium";
@@ -47,6 +49,44 @@ const routeProblems = () => [...document.querySelectorAll('[data-map-links] path
 });
 
 try {
+  // Mobile layout uses both screen and viewport. A tall phone may have very
+  // little room left between the author panel and the bottom controls.
+  const expectedPoints = mapItems.filter(item => item.parent !== "private-practice").map(item => item.id).sort();
+  for (const [width, height, screenWidth, screenHeight] of [[402, 443, 414, 896], [320, 460, 320, 568]]) {
+    const page = await browser.newPage({ viewport: { width, height }, screen: { width: screenWidth, height: screenHeight },
+      isMobile: true, hasTouch: true, reducedMotion: "reduce" });
+    page.on("pageerror", error => errors.push(error.message));
+    await page.goto(origin);
+    await declineAnalyticsNotice(page);
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForFunction(() => document.querySelector("[data-whoop-recovery]").textContent.includes("77"));
+    const label = `${engine} ${width}×${height} on ${screenWidth}×${screenHeight}`;
+    const checkTaps = async scene => {
+      await page.waitForFunction(() => !document.querySelector("[data-map-links][data-layout-pending]"));
+      await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+      const points = await readMapTargets(page);
+      const blocked = points.filter(point => point.width < 24 || point.height < 24 || point.misses.length);
+      assert.deepEqual(blocked.map(point => point.id), [], `${label} ${scene}: each point owns its 24×24 touch area`);
+      return points.map(point => point.id).sort();
+    };
+    const anchors = await checkTaps("intro");
+    assert.ok(anchors.includes("a-house") && anchors.includes("garage"));
+    await page.locator('.map-node[data-map-id="a-house"]').tap();
+    await page.waitForURL(url => url.searchParams.get("preview") === "a-house");
+    await page.locator(".point-preview__close").tap();
+    await page.locator("[data-focused-map-open]").tap();
+    await page.locator("[data-focused-return]").waitFor();
+    assert.deepEqual(await checkTaps("map"), expectedPoints, `${label}: all full-map points are available`);
+    await page.locator('.map-node[data-map-id="dance"]').tap();
+    await page.locator(".point-preview__link").tap();
+    await page.locator('[data-map-inspector].is-open .map-evidence a').last().scrollIntoViewIfNeeded();
+    await page.locator("[data-close-inspector]").tap();
+    await page.locator(".point-preview__close").tap();
+    await page.locator("[data-focused-return]").tap();
+    await page.locator("[data-focused-map-open]").waitFor();
+    await page.close();
+    console.log(`PASS ${label}: ${anchors.length} anchors, ${expectedPoints.length} map points, dance course and return.`);
+  }
   for (const width of [320, 390, 680, 1024, 1440]) {
     const page = await browser.newPage({ viewport: { width, height: width === 320 ? 568 : 900 },
       isMobile: width <= 680, hasTouch: width <= 680, reducedMotion: "no-preference" });
