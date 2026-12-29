@@ -133,7 +133,7 @@ const applyPendingMapLayout=()=>{
 };
 const measureMapClearance=()=>{const fieldStyle=getComputedStyle(signalField);const reserve=parseFloat(fieldStyle.getPropertyValue("--mobile-map-reserve"))||0;const fieldBottom=signalField.getBoundingClientRect().bottom;const controls=[...document.querySelectorAll('.mobile-first-dock button,.mobile-first-dock a')].filter(control=>control.checkVisibility({visibilityProperty:true})&&control.offsetWidth);const bottom=Math.max(reserve,...controls.map(control=>fieldBottom-control.getBoundingClientRect().top));const clipBottom=`${bottom.toFixed(2)}px`;if(signalField.style.getPropertyValue('--time-scroll-bottom')!==clipBottom)signalField.style.setProperty('--time-scroll-bottom',clipBottom);const room=signalField.clientHeight-(parseFloat(fieldStyle.getPropertyValue("--mobile-map-top"))||0)-bottom;signalField.toggleAttribute("data-time-scroll",timeModeActive&&pane.width<=900&&room<Math.max(640,20*parseFloat(getComputedStyle(document.documentElement).fontSize)));if(timeModeActive&&getComputedStyle(timeScroller).overflowY!=="auto")timeScroller.scrollTop=0;const largeTextHome=focusHomeActive()&&parseFloat(getComputedStyle(document.documentElement).fontSize)>20;document.body.toggleAttribute("data-mobile-large-text",largeTextHome);const measure=mapMeasurementRect();mapFieldBounds=mapNodesRoot?measure(mapNodesRoot):null;mapTargetSize=parseFloat(getComputedStyle(mapNodesRoot).getPropertyValue("--map-target-size"))||24;mapTargetScale=parseFloat(getComputedStyle(mapNodesRoot).getPropertyValue("--map-target-scale"))||1;mapTargetDiameters.clear();mapTargetHeights.clear();mapButtons.forEach((button,id)=>{const style=getComputedStyle(button);mapTargetDiameters.set(id,parseFloat(style.width));mapTargetHeights.set(id,parseFloat(style.height));});const selectors=[".site-header",".map-axis-label"];if(pane.width>900)selectors.push(".map-controls",".map-control > span",".display-control",".control-console");else selectors.push(".command-dock",".focused-return",".mobile-first-dock");mapConsoleBounds=[...document.querySelectorAll(selectors.join(","))].map(measure).filter(rect=>rect.width&&rect.height);measureMapSpace();mapYearBounds=timeModeActive?[...document.querySelectorAll(".orbital-radar i span")].map(measure).filter(rect=>rect.width):[];mapClearancePositions.clear();/* On compact timelines only interactive points reserve space. Undated silhouettes are inert. */if(timeModeActive&&pane.width>900)mapItems.filter(item=>!Number.isFinite(item.timeYear)).forEach(item=>mapClearancePositions.set(item.id,getMapLayout(item)));if(focusHomeActive()){const points=largeTextHome?focusHomeLargeTextPoints:pane.width<360?focusHomeNarrowPoints:focusHomePoints;const shortField=!largeTextHome&&mapFieldBounds.height<=420;const museumTop=(mapLabels.get('garage').offsetHeight+mapTargetDiameters.get('garage')/2+6+(shortField?20:40))/mapFieldBounds.height*100;const topShift=Math.max(0,museumTop-points.get('garage').y);const tightField=!largeTextHome&&mapFieldBounds.height<320;points.forEach((position,id)=>{let y=position.y+(shortField?0:topShift*Math.max(0,(86-position.y)/(86-points.get('garage').y)));if(shortField&&id==='garage')y=Math.max(y,museumTop);if(shortField&&id==='private-practice')y=63;if(shortField&&id==='running')y=88;if(shortField&&id==='youtube')y=88;if(tightField&&id==='narkomfin')y=22;if(tightField&&id==='private-practice')y=65;
 // In shallow fields the museum moves down to clear its title. Leave its full hit area free.
-const x=shortField&&id==='a-house'?Math.max(position.x,46):tightField&&id==='running'?65:tightField&&id==='private-practice'?72:position.x;mapClearancePositions.set(id,{x,y});});return;}const mobileTitles=pane.width<=900&&!timeModeActive;if(!mobileTitles)mapLabels.forEach(label=>label.removeAttribute('data-mobile-no-space'));const priorities=["garage","private-practice","running","narkomfin","eleven","ks-fish","principle-data-intuition"];const sorted=mapItems.filter(item=>!timeModeActive||Number.isFinite(item.timeYear)).sort((a,b)=>{if(timeModeActive)return(a.parent||'').localeCompare(b.parent||'')||(a.parent?Math.abs(getTimeLayout(a,pane.width<=900).angle+Math.PI/2)-Math.abs(getTimeLayout(b,pane.width<=900).angle+Math.PI/2):b.size-a.size);const rank=item=>mobileTitles&&priorities.includes(item.id)?priorities.indexOf(item.id):100;return rank(a)-rank(b)||b.size-a.size;});sorted.forEach(item=>{if(mapButtons.get(item.id)?.classList.contains('project-satellite'))return;const position=clearMapConsoles(item,getMapLayout(item));mapClearancePositions.set(item.id,position);const label=mapLabels.get(item.id);if(!mobileTitles||!label?.classList.contains("mobile-landmark")||label.hasAttribute("data-mobile-hidden"))return;const{left,top,width,height}=mapFieldBounds;const labelBounds=mapLabelsRoot.getBoundingClientRect();const x=labelBounds.left+position.x*labelBounds.width/100;const y=labelBounds.top+position.y*labelBounds.height/100;const targetX=left+position.x*width/100;const targetY=top+position.y*height/100;const labelWidth=label.offsetWidth,labelHeight=label.offsetHeight;const radius=mapTargetDiameter(item)*width/mapNodesRoot.clientWidth/2;const radiusY=mapTargetHeight(item)*width/mapNodesRoot.clientWidth/2;const gapX=radius+Math.abs(targetX-x)+6;const gapY=radiusY+Math.abs(targetY-y)+6;const sides={north:[-labelWidth/2,-gapY-labelHeight],south:[-labelWidth/2,gapY],west:[-gapX-labelWidth,-labelHeight/2],east:[gapX,-labelHeight/2],};const preferred=item.id==="garage"||item.id==="private-practice"?"north":item.id==="ks-fish"?"west":item.id==="principle-data-intuition"?"north":"east";const occupied=[...mapConsoleBounds];mapClearancePositions.forEach((other,id)=>{if(id===item.id)return;const radius=(mapTargetDiameters.get(id)||24)*width/mapNodesRoot.clientWidth/2;const radiusY=(mapTargetHeights.get(id)||24)*width/mapNodesRoot.clientWidth/2;const cx=left+other.x*width/100,cy=top+other.y*height/100;occupied.push({left:cx-radius,right:cx+radius,top:cy-radiusY,bottom:cy+radiusY});});const collides=a=>occupied.some(b=>a.left<b.right+6&&a.right>b.left-6&&a.top<b.bottom+6&&a.bottom>b.top-6);let chosen=null;for(const side of[preferred,...Object.keys(sides).filter(side=>side!==preferred)]){const[baseDx,dy]=sides[side];
+const x=shortField&&id==='a-house'?Math.max(position.x,46):tightField&&id==='running'?65:tightField&&id==='private-practice'?72:position.x;mapClearancePositions.set(id,{x,y});});return;}const mobileTitles=pane.width<=900&&!timeModeActive;if(!mobileTitles)mapLabels.forEach(label=>label.removeAttribute('data-mobile-no-space'));const priorities=["garage","private-practice","running","narkomfin","eleven","ks-fish","principle-data-intuition"];const sorted=mapItems.filter(item=>!timeModeActive||Number.isFinite(item.timeYear)).sort((a,b)=>{if(timeModeActive)return(a.parent||'').localeCompare(b.parent||'')||(a.parent?Math.abs(getTimeLayout(a,pane.width<=900).angle+Math.PI/2)-Math.abs(getTimeLayout(b,pane.width<=900).angle+Math.PI/2):b.size-a.size);const rank=item=>mobileTitles&&priorities.includes(item.id)?priorities.indexOf(item.id):100;return rank(a)-rank(b)||b.size-a.size;});sorted.forEach(item=>{if(mapButtons.get(item.id)?.matches('.project-satellite,[data-outside-map]'))return;const position=clearMapConsoles(item,getMapLayout(item));mapClearancePositions.set(item.id,position);const label=mapLabels.get(item.id);if(!mobileTitles||!label?.matches(".mobile-landmark,[data-density=a] [data-priority=s]")||label.hasAttribute("data-mobile-hidden"))return;const{left,top,width,height}=mapFieldBounds;const labelBounds=mapLabelsRoot.getBoundingClientRect();const x=labelBounds.left+position.x*labelBounds.width/100;const y=labelBounds.top+position.y*labelBounds.height/100;const targetX=left+position.x*width/100;const targetY=top+position.y*height/100;const labelWidth=label.offsetWidth,labelHeight=label.offsetHeight;const radius=mapTargetDiameter(item)*width/mapNodesRoot.clientWidth/2;const radiusY=mapTargetHeight(item)*width/mapNodesRoot.clientWidth/2;const gapX=radius+Math.abs(targetX-x)+6;const gapY=radiusY+Math.abs(targetY-y)+6;const sides={north:[-labelWidth/2,-gapY-labelHeight],south:[-labelWidth/2,gapY],west:[-gapX-labelWidth,-labelHeight/2],east:[gapX,-labelHeight/2],};const preferred=item.id==="a-house"?"south":item.id==="garage"||item.id==="private-practice"?"north":item.id==="ks-fish"?"west":item.id==="principle-data-intuition"?"north":"east";const occupied=[...mapConsoleBounds];mapClearancePositions.forEach((other,id)=>{if(id===item.id)return;const radius=(mapTargetDiameters.get(id)||24)*width/mapNodesRoot.clientWidth/2;const radiusY=(mapTargetHeights.get(id)||24)*width/mapNodesRoot.clientWidth/2;const cx=left+other.x*width/100,cy=top+other.y*height/100;occupied.push({left:cx-radius,right:cx+radius,top:cy-radiusY,bottom:cy+radiusY});});const collides=a=>occupied.some(b=>a.left<b.right+6&&a.right>b.left-6&&a.top<b.bottom+6&&a.bottom>b.top-6);let chosen=null;for(const side of[preferred,...Object.keys(sides).filter(side=>side!==preferred)]){const[baseDx,dy]=sides[side];
 /* Keep the point under the caption while allowing it to slide past*/
 
 /* neighbouring labels and complete orbit bounds on a narrow screen.*/
@@ -178,8 +178,39 @@ label.classList.toggle("map-node-label--west",preferWest);
 if(resetSide){label.getBoundingClientRect();label.style.transition=transition;}
 };
 const placeMapRestLabels=()=>{mapLabels.forEach(label=>label.classList.remove("map-space-label","map-space-label--north","map-space-label--south"));if(pane.width<=900||timeModeActive||!document.documentElement.dataset.mapControlsReady)return;const field=mapLabelsRoot.getBoundingClientRect();const scale=field.width/mapLabelsRoot.clientWidth;const overlaps=(a,b,gap=12)=>a.left<b.right+gap&&a.right>b.left-gap&&a.top<b.bottom+gap&&a.bottom>b.top-gap;const occupied=[...mapConsoleBounds];mapItems.forEach(item=>{const{x,y}=resolveMapLayout(item);const radius=Math.max(24,item.size)*scale/2;const cx=field.left+x*field.width/100,cy=field.top+y*field.height/100;occupied.push({left:cx-radius,right:cx+radius,top:cy-radius,bottom:cy+radius,id:item.id});});const labelRect=(item,side)=>{const label=mapLabels.get(item.id),position=resolveMapLayout(item);const width=label.offsetWidth*scale,height=label.offsetHeight*scale;const offset=parseFloat(label.style.getPropertyValue(item.id==="garage"?"--garage-label-offset":"--label-offset"))*scale;const x=field.left+position.x*field.width/100,y=field.top+position.y*field.height/100;const centered=["garage","private-practice"].includes(item.id)||side==="north"||side==="south";const left=centered?x-width/2:side==="west"?x-offset-width:x+offset;const top=item.id === "garage" ? y + offset:item.id==="private-practice"||side==="north"?y-offset-height:side==="south"?y+offset:y-height/2;return{left,right:left+width,top,bottom:top+height};};["garage","private-practice","running"].forEach(id=>occupied.push(labelRect(mapItems.find(item=>item.id===id),"west")));const featured=["a-house","early-career","ilmix","narkomfin","eleven","ks-fish","principle-data-intuition","herman"];let placed=0;for(const id of featured){const item=mapItems.find(candidate=>candidate.id===id);const label=mapLabels.get(item.id);const sides=item.x>=72?["west","east","north","south"]:["east","west","north","south"];for(const side of sides){const rect=labelRect(item,side);if(rect.left<24||rect.right>pane.width-24||rect.top<24||rect.bottom>pane.height-24||occupied.some(obstacle=>obstacle.id!==item.id&&overlaps(rect,obstacle)))continue;label.classList.toggle("map-node-label--west",side==="west");label.classList.toggle("map-space-label--north",side==="north");label.classList.toggle("map-space-label--south",side==="south");label.classList.add("map-space-label");occupied.push(rect);if(++placed===7)return;break;}}};
-const applyMapLayout=()=>{if(!timeModeActive&&signalField.hasAttribute("data-time-scroll"))timeScroller.scrollTop=0;measureMapClearance();mapItems.forEach((item)=>{const position=resolveMapLayout(item);const button=mapButtons.get(item.id);const label=mapLabels.get(item.id);button?.style.setProperty("--x",`${position.x}%`);button?.style.setProperty("--y",`${position.y}%`);label?.style.setProperty("--x",`${position.x}%`);label?.style.setProperty("--y",`${position.y}%`);label?.classList.toggle("is-time-undated",timeModeActive&&!Number.isFinite(item.timeYear));if(label?.classList.contains("is-visible"))placeMapLabel(item,label);});if(!focusHomeActive())placeMapRestLabels();syncMapAtmospherePosition();window.dispatchEvent(new Event("map-layout"));};
-const syncMapRelationships=()=>{if(!mapLinksRoot){return;}const relationshipId=searchRelationshipId||atmosphereMapId;const paths=Array.from(mapLinksRoot.querySelectorAll("path"));let hasVisibleRelationship=false;paths.forEach((path)=>{const parentId=path.dataset.parentId;const childId=path.dataset.childId;const parentButton=mapButtons.get(parentId);const childButton=mapButtons.get(childId);const parentKind=parentButton?.dataset.mapKind;const childKind=childButton?.dataset.mapKind;const isFilterVisible=activeMapFilters.has(parentKind)&&activeMapFilters.has(childKind);const isTimeVisible=!timeModeActive||(parentButton?.hasAttribute("data-time-year")&&childButton?.hasAttribute("data-time-year"));const isActive=Boolean(relationshipId&&(relationshipId===parentId||relationshipId===childId),);const isVisibleRelationship=isActive&&isFilterVisible&&isTimeVisible;path.classList.toggle("is-filter-hidden",!isFilterVisible);path.toggleAttribute("hidden",!isTimeVisible);path.style.display=isTimeVisible?"":"none";path.classList.toggle("is-active-relation",isVisibleRelationship);setMapLinkReactiveState(path,isVisibleRelationship);hasVisibleRelationship||=isVisibleRelationship;});mapLinksRoot.classList.toggle("has-active-relation",hasVisibleRelationship);if(hasVisibleRelationship){mapLinksRoot.dataset.relationshipId=relationshipId;}else{delete mapLinksRoot.dataset.relationshipId;}};
+const applyMapLayout=()=>{syncMapDensity();if(!timeModeActive&&signalField.hasAttribute("data-time-scroll"))timeScroller.scrollTop=0;measureMapClearance();mapItems.forEach((item)=>{const position=resolveMapLayout(item);const button=mapButtons.get(item.id);const label=mapLabels.get(item.id);button?.style.setProperty("--x",`${position.x}%`);button?.style.setProperty("--y",`${position.y}%`);label?.style.setProperty("--x",`${position.x}%`);label?.style.setProperty("--y",`${position.y}%`);label?.classList.toggle("is-time-undated",timeModeActive&&!Number.isFinite(item.timeYear));if(label?.classList.contains("is-visible"))placeMapLabel(item,label);});if(!focusHomeActive())placeMapRestLabels();syncMapAtmospherePosition();window.dispatchEvent(new Event("map-layout"));};
+const syncMapRelationships = () => {
+  if (!mapLinksRoot) return;
+  const sourceId = searchRelationshipId || atmosphereMapId;
+  const peerIds = new Set();
+
+  for (const path of mapLinksRoot.querySelectorAll("path")) {
+    const { parentId, childId } = path.dataset;
+    const parent = mapButtons.get(parentId);
+    const child = mapButtons.get(childId);
+    const filterMatches = activeMapFilters.has(parent?.dataset.mapKind)
+      && activeMapFilters.has(child?.dataset.mapKind);
+    const timeMatches = !parent?.hasAttribute("data-outside-map") && !child?.hasAttribute("data-outside-map") && (!timeModeActive
+      || (parent?.hasAttribute("data-time-year") && child?.hasAttribute("data-time-year")));
+    const isActive = Boolean(sourceId && (sourceId === parentId || sourceId === childId)
+      && filterMatches && timeMatches);
+
+    path.classList.toggle("is-filter-hidden", !filterMatches);
+    path.toggleAttribute("hidden", !timeMatches);
+    path.style.display = timeMatches ? "" : "none";
+    path.classList.toggle("is-active-relation", isActive);
+    setMapLinkReactiveState(path, isActive);
+    if (isActive) peerIds.add(sourceId === parentId ? childId : parentId);
+  }
+
+  for (const [id, button] of mapButtons) {
+    button.toggleAttribute("data-relation-peer", peerIds.has(id));
+  }
+
+  mapLinksRoot.classList.toggle("has-active-relation", peerIds.size > 0);
+  if (peerIds.size > 0) mapLinksRoot.dataset.relationshipId = sourceId;
+  else delete mapLinksRoot.dataset.relationshipId;
+};
 const setSearchRelationshipPreview=(id=null)=>{searchRelationshipId=id;syncMapRelationships();};
 const atmosphere=Object.assign(document.createElement("canvas"),{className:"map-atmosphere",ariaHidden:"true"}).getContext("2d");
 signalField.prepend(atmosphere.canvas);
@@ -208,9 +239,28 @@ const setMapAtmosphere=(item=null)=>{if(!signalField){return;}if(!item){atmosphe
 const restoreSelectedMapAtmosphere=()=>{setMapAtmosphere(mapItems.find((item)=>item.id===selectedMapId)||null,);};
 const syncMapMetaOverflow=()=>{const track=mapMeta?.querySelector(".map-readout__meta-track");if(!mapMeta||!track){return;}const travel=Math.max(0,track.scrollWidth-mapMeta.clientWidth+8);const shouldMarquee=travel>8;mapMeta.classList.toggle("is-marquee",shouldMarquee);mapMeta.style.setProperty("--map-meta-travel",`${-travel}px`);mapMeta.style.setProperty("--map-meta-duration",`${Math.min(16,Math.max(10,8+travel/48)).toFixed(2)}s`,);};
 const setMapMetaText=(value)=>{if(!mapMeta){return;}const text=typographUiText(value);const track=document.createElement("span");mapMeta.hidden=!text;track.className="map-readout__meta-track";track.textContent=text;mapMeta.classList.remove("is-marquee");mapMeta.removeAttribute("aria-label");mapMeta.replaceChildren(track);window.requestAnimationFrame(syncMapMetaOverflow);};
-const getNavigableMapItems=()=>(mapItems.filter((item)=>{const button=mapButtons.get(item.id);return button&&!button.hasAttribute("data-orbit-decorative")&&(!focusHomeActive()||focusHomePoints.has(item.id))&&(!timeModeActive||Number.isFinite(item.timeYear))&&!button.classList.contains("is-search-miss")&&(focusHomeActive()||activeMapFilters.has(item.kind));}));
-const syncMapNodeAvailability=()=>{const hasCustomFilters=activeMapFilters.size<mapFilterKinds.length;mapItems.forEach((item)=>{const button=mapButtons.get(item.id);if(!button){return;}const isAvailable=!button.hasAttribute("data-orbit-decorative")&&(!focusHomeActive()||focusHomePoints.has(item.id))&&(!timeModeActive||Number.isFinite(item.timeYear))&&!button.classList.contains("is-search-miss")&&(focusHomeActive()||activeMapFilters.has(item.kind));button.inert=!isAvailable;button.setAttribute("aria-hidden",String(!isAvailable));mapLabels.get(item.id)?.classList.toggle("map-label-unavailable",!isAvailable);button.classList.toggle("is-filter-miss",!focusHomeActive()&&!activeMapFilters.has(item.kind));button.classList.toggle("is-filter-match",hasCustomFilters&&(focusHomeActive()||activeMapFilters.has(item.kind)),);});};
-const setMapRovingId=(id,{focus=false}={})=>{if(mapButtons.get(id)?.hasAttribute("data-orbit-decorative"))id="private-practice";const target=mapButtons.get(id);if(!target){return;}rovingMapId=id;mapButtons.forEach((button,buttonId)=>{button.tabIndex=buttonId===rovingMapId?0:-1;});if(focus){target.focus();}};
+const availableOnMap = item => {
+  const button = mapButtons.get(item.id);
+  if (!button || button.hasAttribute("data-orbit-decorative") || button.classList.contains("is-search-miss")) return false;
+  if (focusHomeActive()) return focusHomePoints.has(item.id);
+  return activeMapFilters.has(item.kind) && (timeModeActive ? Number.isFinite(item.timeYear) : !button.hasAttribute("data-outside-map"));
+};
+const getNavigableMapItems = () => mapItems.filter(availableOnMap);
+const syncMapNodeAvailability = () => {
+  const custom = activeMapFilters.size < mapFilterKinds.length;
+  for (const item of mapItems) {
+    const button = mapButtons.get(item.id);
+    if (!button) continue;
+    const available = availableOnMap(item);
+    button.inert = !available;
+    button.setAttribute("aria-hidden", String(!available));
+    mapLabels.get(item.id)?.classList.toggle("map-label-unavailable", !available);
+    const matches = focusHomeActive() || activeMapFilters.has(item.kind);
+    button.classList.toggle("is-filter-miss", !matches);
+    button.classList.toggle("is-filter-match", custom && matches);
+  }
+};
+const setMapRovingId=(id,{focus=false}={})=>{if(mapButtons.get(id)?.hasAttribute("data-orbit-decorative"))id="private-practice";if(mapButtons.get(id)?.hasAttribute("data-outside-map"))id=getNavigableMapItems()[0]?.id;const target=mapButtons.get(id);if(!target){return;}rovingMapId=id;mapButtons.forEach((button,buttonId)=>{button.tabIndex=buttonId===rovingMapId?0:-1;});if(focus){target.focus();}};
 const getDirectionalMapItem=(id,key)=>{const current=mapItems.find((item)=>item.id===id);const candidates=getNavigableMapItems();if(!current||!candidates.length){return null;}if(key==="Home"){return candidates.find((item)=>item.id==="garage")||candidates[0];}if(key==="End"){return candidates[candidates.length-1];}const isHorizontal=key==="ArrowLeft"||key==="ArrowRight";const direction=key==="ArrowLeft"||key==="ArrowUp"?-1:1;const screenPosition=item=>{const rect=mapButtons.get(item.id).getBoundingClientRect();return{x:(rect.left+rect.width/2)/pane.width*100,y:(rect.top+rect.height/2)/pane.height*100};};const currentPosition=screenPosition(current);return candidates.filter((item)=>item.id!==id).map((item)=>{const position=screenPosition(item);const dx=((position.x-currentPosition.x)/100)*pane.width;const dy=((position.y-currentPosition.y)/100)*pane.height;const primary=isHorizontal?dx:dy;const cross=isHorizontal?dy:dx;if(Math.sign(primary)!==direction||Math.abs(primary)<1){return null;}const distance=Math.hypot(dx,dy);const anglePenalty=Math.abs(cross)/Math.max(Math.abs(primary),1);return{item,score:distance*(1+anglePenalty*1.6),};}).filter(Boolean).sort((a,b)=>a.score-b.score)[0]?.item||null;};
 const setMapEvidence=(evidence=null,item=null)=>{
   mapEvidence.hidden=!evidenceRows.some(([,field])=>evidence?.[field]);
@@ -277,7 +327,7 @@ let dismissedMapHover = null;
 let mapPointerPosition = null;
 const restoreMapFocus = button => {
   restoringMapFocus = true;
-  try { button?.focus({ preventScroll: true }); }
+  try { (button?.hasAttribute("data-outside-map") ? mapButtons.get(rovingMapId) : button)?.focus({ preventScroll: true }); }
   finally { restoringMapFocus = false; }
 };
 inspectorClose?.addEventListener("click", () => {
@@ -344,8 +394,53 @@ const practiceMap=document.querySelector("[data-practice-map]");
 const mapFilterButtons=Array.from(document.querySelectorAll("[data-map-filter]"));
 const normalizeMapFilters=(filters)=>{if(filters==="all"||filters===null||filters===undefined||filters===""){return new Set(mapFilterKinds);}const values=filters instanceof Set?[...filters]:Array.isArray(filters)?filters:String(filters).split(",");const normalized=values.filter((kind)=>mapFilterKinds.includes(kind));return new Set(normalized.length?normalized:mapFilterKinds);};
 const allMapFiltersActive=()=>(activeMapFilters.size===mapFilterKinds.length&&mapFilterKinds.every((kind)=>activeMapFilters.has(kind)));
-const serializeMapFilters=()=>(allMapFiltersActive()?null:mapFilterKinds.filter((kind)=>activeMapFilters.has(kind)).join(","));
-const setMapFilter=(filters,{updateHistory=true,replaceHistory=false,}={},)=>{activeMapFilters=normalizeMapFilters(filters);const isAll=allMapFiltersActive();if(practiceMap){practiceMap.dataset.activeKind=isAll?"all":"custom";practiceMap.dataset.activeKinds=mapFilterKinds.filter((kind)=>activeMapFilters.has(kind)).join(",");}mapFilterButtons.forEach((button)=>{const kind=button.dataset.mapFilter;const isReset=kind==="all";const isActive=isReset?isAll:activeMapFilters.has(kind);button.classList.toggle("is-active",isActive);button.setAttribute("aria-pressed",String(isActive));});document.querySelectorAll(".map-speck").forEach((speck)=>{const kind=mapFilterKinds.find((candidate)=>(speck.classList.contains(`map-speck--${candidate}`)));speck.classList.toggle("is-filter-miss",Boolean(kind&&!activeMapFilters.has(kind)),);speck.classList.toggle("is-filter-match",Boolean(kind&&!isAll&&activeMapFilters.has(kind)),);});syncMapNodeAvailability();syncMapRelationships();const navigableItems=getNavigableMapItems();const selectedItemIsAvailable=navigableItems.some((item)=>item.id===selectedMapId,);let clearedSelectedPoint=false;if(selectedMapId&&!selectedItemIsAvailable){clearMapSelection();clearedSelectedPoint=true;}if(!navigableItems.some((item)=>item.id===rovingMapId)&&navigableItems[0]){setMapRovingId(navigableItems[0].id);}if(updateHistory){const changes={filter:serializeMapFilters(),};if(clearedSelectedPoint){changes.point=null;}writeUrlState(changes,{replace:replaceHistory},);}};
+const serializeMapFilters=()=>(allMapFiltersActive()?(compactMapViewport.matches&&new URLSearchParams(location.search).get("filter")==="all"?"all":null):mapFilterKinds.filter((kind)=>activeMapFilters.has(kind)).join(","));
+// Only the spatial map is progressive. Search, the project picker, chronology
+// and explicit groups always use the complete collection.
+for (const item of mapItems) {
+  const priority = ["garage", "a-house", "private-practice"].includes(item.id) ? "s"
+    : item.kind === "company" || item.parent === "garage" || item.kind === "personal" ? "a" : "b";
+  mapButtons.get(item.id).dataset.priority = mapLabels.get(item.id).dataset.priority = priority;
+}
+const mapDock = document.querySelector(".mobile-first-dock");
+const mapAuthor = document.querySelector(".site-header");
+function automaticDensity() {
+  if (!compactMapViewport.matches || !document.body.classList.contains("has-full-mobile-map")
+    || timeModeActive || signalField.hasAttribute("data-observation-active")
+    || !allMapFiltersActive() || new URLSearchParams(location.search).get("filter") === "all") return;
+  const room = mapDock.getBoundingClientRect().top - mapAuthor.getBoundingClientRect().bottom;
+  return pane.width < 360 || room < 510 ? "s" : room < 645 ? "a" : undefined;
+}
+function reflectMapFilters() {
+  const limited = document.documentElement.hasAttribute("data-density");
+  for (const button of mapFilterButtons) {
+    const kind = button.dataset.mapFilter;
+    const active = !limited && (kind === "all" ? allMapFiltersActive() : activeMapFilters.has(kind));
+    button.classList.toggle("is-active", active);
+    button.setAttribute("aria-pressed", String(active));
+  }
+}
+function syncMapDensity() {
+  const root = document.documentElement;
+  const next = automaticDensity();
+  if (next === root.dataset.density) return;
+  if (next) root.dataset.density = next;
+  else delete root.dataset.density;
+  for (const [id, button] of mapButtons) {
+    const rank = button.dataset.priority;
+    const hidden = !!next && button.dataset.mapParent !== "private-practice" && (rank === "b" || next === "s" && rank === "a");
+    button.toggleAttribute("data-outside-map", hidden);
+    mapLabels.get(id).toggleAttribute("data-outside-map", hidden);
+  }
+  reflectMapFilters();
+  syncMapNodeAvailability();
+  if (mapButtons.get(rovingMapId)?.inert) {
+    const first = getNavigableMapItems()[0];
+    if (first) setMapRovingId(first.id);
+  }
+}
+new MutationObserver(scheduleMapLinksRender).observe(signalField, { attributes: true, attributeFilter: ["data-observation-active"] });
+const setMapFilter=(filters,{updateHistory=true,replaceHistory=false,}={},)=>{activeMapFilters=normalizeMapFilters(filters);const isAll=allMapFiltersActive();if(practiceMap){practiceMap.dataset.activeKind=isAll?"all":"custom";practiceMap.dataset.activeKinds=mapFilterKinds.filter((kind)=>activeMapFilters.has(kind)).join(",");}reflectMapFilters();document.querySelectorAll(".map-speck").forEach((speck)=>{const kind=mapFilterKinds.find((candidate)=>(speck.classList.contains(`map-speck--${candidate}`)));speck.classList.toggle("is-filter-miss",Boolean(kind&&!activeMapFilters.has(kind)),);speck.classList.toggle("is-filter-match",Boolean(kind&&!isAll&&activeMapFilters.has(kind)),);});syncMapNodeAvailability();syncMapRelationships();const navigableItems=getNavigableMapItems();const selectedItemIsAvailable=navigableItems.some((item)=>item.id===selectedMapId,);let clearedSelectedPoint=false;if(selectedMapId&&!selectedItemIsAvailable){clearMapSelection();clearedSelectedPoint=true;}if(!navigableItems.some((item)=>item.id===rovingMapId)&&navigableItems[0]){setMapRovingId(navigableItems[0].id);}if(updateHistory){const changes={filter:serializeMapFilters()??(compactMapViewport.matches?"all":null)};if(clearedSelectedPoint){changes.point=null;}writeUrlState(changes,{replace:replaceHistory},);}if(compactMapViewport.matches)scheduleMapLinksRender();};
 const toggleMapFilter=(kind)=>{if(kind==="all"){setMapFilter("all");return;}if(!mapFilterKinds.includes(kind)){return;}const nextFilters=new Set(allMapFiltersActive()?[]:activeMapFilters);if(nextFilters.has(kind)){if(nextFilters.size===1){return;}nextFilters.delete(kind);}else{nextFilters.add(kind);}setMapFilter(nextFilters);};
 mapFilterButtons.forEach((button)=>{button.addEventListener("click",()=>{toggleMapFilter(button.dataset.mapFilter||"all");trackPortfolioEvent("map_filter_change",{filters:serializeMapFilters()||"all",});});});
 // Only chronology changes suppress labels; hover and responsive measurement stay immediate.

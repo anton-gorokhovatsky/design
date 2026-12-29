@@ -52,7 +52,12 @@ try {
   // Mobile layout uses both screen and viewport. A tall phone may have very
   // little room left between the author panel and the bottom controls.
   const expectedPoints = mapItems.filter(item => item.parent !== "private-practice").map(item => item.id).sort();
-  for (const [width, height, screenWidth, screenHeight] of [[402, 443, 414, 896], [320, 460, 320, 568]]) {
+  const primary = ["a-house", "garage", "private-practice"];
+  const expanded = mapItems.filter(item => primary.includes(item.id) || item.parent === "garage"
+    || item.kind === "personal" || item.kind === "company").map(item => item.id).sort();
+  for (const [width, height, screenWidth, screenHeight, visible] of [
+    [402, 443, 414, 896, primary], [320, 460, 320, 568, primary], [390, 673, 390, 844, expanded],
+  ]) {
     const page = await browser.newPage({ viewport: { width, height }, screen: { width: screenWidth, height: screenHeight },
       isMobile: true, hasTouch: true, reducedMotion: "reduce" });
     page.on("pageerror", error => errors.push(error.message));
@@ -76,6 +81,19 @@ try {
     await page.locator(".point-preview__close").tap();
     await page.locator("[data-focused-map-open]").tap();
     await page.locator("[data-focused-return]").waitFor();
+    assert.deepEqual(await checkTaps("adaptive map"), visible, label);
+    assert.deepEqual(await page.locator(".map-node:not([inert])").evaluateAll(nodes =>
+      nodes.map(node => node.dataset.mapId).sort()), visible, "The keyboard never visits omitted points");
+    assert.equal(await page.locator(".project-satellite:visible").count(), 10, "The practice orbit keeps all ten satellites");
+    const all = page.locator('[data-map-filter="all"]');
+    await page.locator('[data-mobile-composition]').tap();
+    assert.equal(await all.getAttribute("aria-pressed"), "false");
+    await all.tap();
+    await page.locator('[data-mobile-composition-close]').tap();
+    await page.waitForURL(url => url.searchParams.get("filter") === "all");
+    assert.deepEqual(await checkTaps("manual selection"), expectedPoints, label);
+    await page.reload();
+    await page.waitForFunction(() => document.querySelector("[data-whoop-recovery]").textContent.includes("77"));
     assert.deepEqual(await checkTaps("map"), expectedPoints, `${label}: all full-map points are available`);
     await page.locator('.map-node[data-map-id="dance"]').tap();
     await page.locator(".point-preview__link").tap();
@@ -84,15 +102,18 @@ try {
     await page.locator(".point-preview__close").tap();
     await page.locator("[data-focused-return]").tap();
     await page.locator("[data-focused-map-open]").waitFor();
+    await page.locator("[data-focused-map-open]").tap();
+    await page.locator("[data-focused-return]").waitFor();
+    assert.deepEqual(await checkTaps("new visit"), visible, "Returning to the anchors resets the explicit All choice");
     await page.close();
-    console.log(`PASS ${label}: ${anchors.length} anchors, ${expectedPoints.length} map points, dance course and return.`);
+    console.log(`PASS ${label}: ${anchors.length} anchors, ${visible.length} adaptive and ${expectedPoints.length} full map points, dance course and return.`);
   }
   for (const width of [320, 390, 680, 1024, 1440]) {
     const page = await browser.newPage({ viewport: { width, height: width === 320 ? 568 : 900 },
       isMobile: width <= 680, hasTouch: width <= 680, reducedMotion: "no-preference" });
     page.on("pageerror", error => errors.push(error.message));
     for (const view of ["map", "time"]) {
-      await page.goto(`${origin}/?scene=map&view=${view}`);
+      await page.goto(`${origin}/?scene=map&view=${view}${view === "map" && width === 320 ? "&filter=all" : ""}`);
       await declineAnalyticsNotice(page);
       await page.evaluate(() => document.fonts.ready);
       await page.waitForFunction(() => document.querySelector('[data-whoop-recovery]').textContent.includes('77')

@@ -128,6 +128,16 @@ try {
     if (width <= 390) {
       await page.locator('[data-focused-map-open]').click();
       await settle(page);
+      if (width === 320) {
+        const primary = await readMapTargets(page);
+        assert.deepEqual(primary.map(t => t.id).sort(), ["a-house", "garage", "private-practice"]);
+        assert.deepEqual(primary.filter(t => t.misses.length || t.width < 24 || t.height < 24), []);
+        await capture(page, `primary-${name}`);
+        await page.locator('[data-mobile-composition]').click();
+        await page.locator('[data-map-filter="all"]').click();
+        await page.locator('[data-mobile-composition-close]').click();
+        await settle(page);
+      }
       const fullTargets = await readMapTargets(page);
       const orbitalProjects = mapItems.filter(item => item.parent === 'private-practice');
       const nativePoints = mapItems.filter(item => item.parent !== 'private-practice');

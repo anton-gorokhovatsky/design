@@ -230,7 +230,7 @@ function setScene(focused, { write = false, focus = false } = {}) {
     closePreview({ focus: false, write: false });
     const url = new URL(location.href);
     url.searchParams.delete('preview');
-    if (focused) { url.searchParams.delete('scene'); url.searchParams.delete('view'); }
+    if (focused) { url.searchParams.delete('scene'); url.searchParams.delete('view'); if (url.searchParams.get('filter') === 'all') url.searchParams.delete('filter'); }
     else url.searchParams.set('scene', 'map');
     history.pushState(null, '', url);
   }

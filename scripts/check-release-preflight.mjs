@@ -110,7 +110,7 @@ const checkPreferences = async (browser, mobile) => {
 const checkGlyphs = async browser => {
   for (const [width, height, colorScheme] of [[320, 568, "dark"], [390, 844, "light"]]) {
     const options = { ...devices["iPhone 13"], viewport: { width, height }, colorScheme };
-    await visit(browser, options, "/?scene=map", async page => {
+    await visit(browser, options, "/?scene=map&filter=all", async page => {
       await page.locator("[data-spatial-search]").tap();
       await page.locator("[data-command-input]").waitFor({ state: "visible" });
       await page.keyboard.press("Escape");
