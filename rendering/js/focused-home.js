@@ -1,4 +1,4 @@
-import {pane} from './pane-viewport.js';
+import {pane, watchReading} from './pane-viewport.js';
 import { mapItems, getMapPreviewPoster, principleItems } from './map-data.js';
 import { updateWorkTags } from './work-tags.js';
 import { setLinkedText } from './preferences.js';
@@ -192,14 +192,14 @@ function hidePreview() {
 function closePreview({ focus = true, write = true } = {}) {
   const previous = previewId;
   if (focus && write && previous && history.state?.previewEntry === previous) {
-    window.addEventListener('popstate', () => setMapRovingId(previous, { focus: true }), { once: true });
+    window.addEventListener('popstate', () => setMapRovingId(previous, { focus: true, preventScroll: enlargedMap() }), { once: true });
     history.back();
     return;
   }
   hidePreview();
   clearMapSelection({ updateHistory: false });
   if (write) writePreview(null, true);
-  if (focus && previous) setMapRovingId(previous, { focus: true });
+  if (focus && previous) setMapRovingId(previous, { focus: true, preventScroll: enlargedMap() });
 }
 function describePrincipleLandmark(focused) {
   const button = mapButtons.get(principleLandmarkId);
@@ -352,3 +352,112 @@ new ResizeObserver(() => {
   measurementFrame = requestAnimationFrame(() => { measurementFrame = 0; syncMeasurements(); });
 }).observe(header);
 restoreScene();
+
+// Keep the map geometry intact while controls and text cover it.
+const mapViewport = document.querySelector("[data-time-scroller]");
+const enlargedMap = () => document.documentElement.hasAttribute("data-label-scroll");
+// Record this history entry only, excluding the independent timeline.
+watchReading(mapViewport, top => {
+  if (enlargedMap() && top !== (history.state?.mapTop || 0))
+    history.replaceState({...history.state, mapTop: top}, "");
+});
+let pendingMapTop = history.state?.mapTop;
+function restoreMapTop() {
+  if (pendingMapTop == null || !enlargedMap() || !mapViewport.clientHeight) return;
+  mapViewport.scrollTop = pendingMapTop;
+  pendingMapTop = null;
+}
+window.addEventListener("popstate", () => {
+  pendingMapTop = history.state?.mapTop;
+  requestAnimationFrame(restoreMapTop);
+});
+window.addEventListener("map-layout", restoreMapTop);
+
+const mapIntro = home.querySelector(".spatial-intro");
+const mapMenu = document.querySelector("[data-constellation-nav]");
+const mapFilters = document.getElementById("mobile-map-composition");
+const searchResults = document.querySelector("[data-command-results]");
+const searchStatus = document.querySelector("[data-command-status]");
+const mapWindows = [preview, mapMenu, mapFilters, searchResults, searchStatus];
+let coveredItems = new Set();
+let watchedCaption;
+
+function activeMapWindow() {
+  const state = document.body.classList;
+  if (!compact.matches) {
+    if (document.body.hasAttribute("data-case-open")) {
+      return document.querySelector(".case-layout > .case-media figcaption");
+    }
+    return;
+  }
+  if (state.contains("has-constellation-nav")) return mapMenu;
+  if (state.contains("has-mobile-composition")) return mapFilters;
+  if (state.contains("has-command-focus")) {
+    return [searchResults, searchStatus].find(item => item.classList.contains("is-open"));
+  }
+  if (!preview.hidden && state.contains("has-point-preview")) return preview;
+}
+
+const overlaps = (rect, box) => rect.width && rect.height && rect.top < box.bottom
+  && rect.bottom > box.top && rect.left < box.right && rect.right > box.left;
+
+function syncMapCoverage() {
+  const panel = activeMapWindow();
+  if (!panel && !coveredItems.size) return;
+  const covered = new Set();
+  if (panel) {
+    const box = panel.getBoundingClientRect();
+    const caption = panel.matches("figcaption");
+    if (panel === preview && (enlargedMap() || document.body.hasAttribute("data-mobile-large-text"))) {
+      // The short-screen preview can occupy the space above the return link.
+      for (const control of [header, mapMenu])
+        if (overlaps(control.getBoundingClientRect(), box)) covered.add(control);
+    }
+    const obstacles = caption ? [] : [mapIntro, returnHome, ...labels.querySelectorAll(".mobile-landmark, .direction-landmark"),
+      ...camera.querySelectorAll(".orbital-radar i span"), ...header.children];
+    for (const label of obstacles) {
+      const rect = label.getBoundingClientRect();
+      if (overlaps(rect, box)) covered.add(label);
+    }
+    // Keep a marker outside the preview visible, but never let a large
+    // planet centred under the preview show through its last line.
+    if (panel === preview || caption) {
+      const controls = [];
+      if (caption) {
+        // The caption and playback control can change width independently.
+        if (watchedCaption !== panel) {
+          watchedCaption = panel;
+          for (const control of panel.children) windowSize.observe(control);
+        }
+        for (const control of panel.children) if (!control.hidden) controls.push(control.getBoundingClientRect());
+      }
+      for (const glyph of document.querySelectorAll(".map-node__glyph")) {
+        const rect = glyph.getBoundingClientRect();
+        const blocked = caption
+          ? controls.some(control => overlaps(rect, control))
+          : rect.y + rect.height / 2 >= box.top && rect.y + rect.height / 2 <= box.bottom
+            && rect.x + rect.width / 2 >= box.left && rect.x + rect.width / 2 <= box.right;
+        if (blocked) covered.add(glyph);
+      }
+    }
+  }
+  for (const item of coveredItems) if (!covered.has(item)) item.removeAttribute("data-map-covered");
+  for (const item of covered) if (!coveredItems.has(item)) item.setAttribute("data-map-covered", "");
+  coveredItems = covered;
+}
+
+const windowSize = new ResizeObserver(syncMapCoverage);
+mapWindows.forEach(panel => windowSize.observe(panel));
+const windowState = new MutationObserver(syncMapCoverage);
+windowState.observe(document.body, {attributes: true, attributeFilter: ["class", "data-case-open"]});
+mapWindows.forEach(panel => windowState.observe(panel, {
+  attributes: true, attributeFilter: ["class", "hidden", "data-placement", "style"]
+}));
+const inspector = document.querySelector("[data-map-inspector]");
+windowSize.observe(inspector);
+inspector.addEventListener("animationend", event => {
+  if (event.target === inspector || event.target.matches("figcaption")) syncMapCoverage();
+});
+window.addEventListener("map-layout", syncMapCoverage);
+window.addEventListener("resize", syncMapCoverage);
+for (const field of [home,mapViewport]) field.addEventListener("scroll", syncMapCoverage, { passive: true });

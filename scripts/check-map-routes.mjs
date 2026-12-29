@@ -57,7 +57,7 @@ try {
   const expanded = mapItems.filter(item => primary.includes(item.id) || item.parent === "garage"
     || item.kind === "personal" || item.kind === "company").map(item => item.id).sort();
   for (const [width, height, screenWidth, screenHeight, intro] of [
-    [402, 443, 414, 896, primary], [320, 460, 320, 568, primary], [390, 673, 390, 844, regular],
+    [402, 714, 414, 896, regular], [402, 443, 414, 896, primary], [320, 460, 320, 568, primary], [390, 673, 390, 844, regular],
   ]) {
     const page = await browser.newPage({ viewport: { width, height }, screen: { width: screenWidth, height: screenHeight },
       isMobile: true, hasTouch: true, reducedMotion: "reduce" });
@@ -110,8 +110,88 @@ try {
     await page.locator("[data-focused-map-open]").tap();
     await page.locator("[data-focused-return]").waitFor();
     assert.deepEqual(await checkTaps("new visit"), visible, "Returning to the anchors resets the explicit All choice");
+    // The accessible name alone is not enough. Preserve the actual, tappable
+    // lettering when text is enlarged while the map is already open.
+    const captions = () => page.locator(".map-labels .direction-landmark").evaluateAll(labels =>
+      labels.filter(el => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
+        .map(el => [el.dataset.mapLabelId, parseFloat(getComputedStyle(el).fontSize)]));
+    const normal = await captions();
+    await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+    await page.waitForFunction(() => document.querySelector("[data-time-scroller]").clientHeight > 0
+      && !document.querySelector("[data-map-links][data-layout-pending]"));
+    const enlarged = new Map(await captions());
+    for (const id of primary) assert.ok(enlarged.has(id), label + ": missing caption " + id);
+    for (const [id, size] of normal) assert.ok(enlarged.get(id) >= 2 * size - .1, label + ": enlarge " + id);
+    const collisions = await page.locator("[data-time-scroller]").evaluate(field => {
+      const nodes = [...field.querySelectorAll(".map-node:not([inert]), .direction-landmark")]
+        .filter(el => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }));
+      const errors = [];
+      for (const node of nodes) {
+        const id = node.dataset.mapId || node.dataset.mapLabelId;
+        node.scrollIntoView({ block: "center", inline: "nearest" });
+        const rect = node.getBoundingClientRect();
+        const clip = field.getBoundingClientRect();
+        if (node.dataset.mapLabelId && (rect.top < clip.top - 1 || rect.bottom > clip.bottom + 1
+            || rect.left < clip.left || rect.right > clip.right || node.scrollWidth > node.clientWidth + 1))
+          errors.push([id, "clipped"]);
+        for (const dx of [-11.9, 0, 11.9]) for (const dy of [-11.9, 0, 11.9]) {
+          const hit = document.elementFromPoint(rect.x + rect.width / 2 + dx, rect.y + rect.height / 2 + dy);
+          if (!node.contains(hit)) errors.push([id, dx, dy]);
+        }
+      }
+      return errors;
+    });
+    assert.deepEqual(collisions, [], label + ": 200% zoom preserves labels and touch targets");
+    const orbit = page.locator('[data-map-label-id="private-practice"]');
+    await orbit.evaluate(el => el.scrollIntoView({ block: "center" }));
+    const offset = () => page.locator("[data-time-scroller]").evaluate(el => el.scrollTop);
+    const before = await offset();
+    await orbit.tap();
+    await page.locator(".project-orbit-picker").waitFor();
+    await page.locator(".point-preview__close").tap();
+    await page.locator(".point-preview:visible").waitFor({ state: "hidden" });
+    assert.ok(Math.abs(await offset() - before) <= 1, label + ": closing returns to the same caption");
+    await page.evaluate(() => { document.documentElement.style.removeProperty("font-size"); });
+    await page.waitForFunction(() => !document.querySelector("[data-time-scroller]").clientHeight);
+    assert.deepEqual(await checkTaps("reset text"), visible, label + ": restore the original map");
     await page.close();
     console.log(`PASS ${label}: ${anchors.length} anchors, ${visible.length} adaptive and ${expectedPoints.length} full map points, dance course and return.`);
+  }
+  // Text-only zoom keeps the same viewport. Every resting desktop name
+  // must still fit, even when the controls and long captions have grown.
+  for (const [width, height] of [[1440, 900], [1024, 768]]) {
+    const page = await browser.newPage({ viewport: { width, height }, reducedMotion: "reduce" });
+    page.on("pageerror", error => errors.push(error.message));
+    await page.goto(origin);
+    await declineAnalyticsNotice(page);
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForFunction(() => document.querySelector(".map-space-label")
+      && !document.querySelector("[data-map-links][data-layout-pending]"));
+    const readLabels = () => page.locator(".map-labels [data-map-label-id]").evaluateAll(elements =>
+      elements.filter(el => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
+        .map(el => ({ id: el.dataset.mapLabelId, size: parseFloat(getComputedStyle(el).fontSize),
+          rect: el.getBoundingClientRect().toJSON(), clipped: el.scrollWidth > el.clientWidth + 1 })));
+    const baseline = await readLabels();
+    assert.ok(baseline.length >= (width === 1440 ? 8 : 6), engine + " " + width + " baseline captions");
+    await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+    await page.waitForFunction(() => document.documentElement.hasAttribute("data-large-map")
+      && !document.querySelector("[data-map-links][data-layout-pending]"));
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    const enlarged = await readLabels();
+    for (const { id, size } of baseline) {
+      const current = enlarged.find(label => label.id === id);
+      assert.ok(current && current.size >= 2 * size - .1, engine + " " + width + " enlarged " + id);
+    }
+    for (const { id, rect, clipped } of enlarged) {
+      assert.ok(!clipped && rect.left >= 0 && rect.right <= width && rect.top >= 0 && rect.bottom <= height, id);
+      for (const other of enlarged) {
+        const b = other.rect;
+        assert.ok(id === other.id || rect.right <= b.left || rect.left >= b.right
+          || rect.bottom <= b.top || rect.top >= b.bottom, id + " overlaps " + other.id);
+      }
+    }
+    await page.close();
+    console.log(`PASS ${engine} ${width}×${height}: retained ${baseline.length} desktop captions at 200%`);
   }
   for (const width of [320, 390, 680, 1024, 1440]) {
     const page = await browser.newPage({ viewport: { width, height: width === 320 ? 568 : 900 },

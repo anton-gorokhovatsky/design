@@ -39,7 +39,7 @@ function initializePracticeOrbits() {
     tooltip.dataset.materialSurface='map-node-label';tooltip.dataset.materialActive='always';
     const mobile=pane.media('(max-width:900px)');
     const nativeRoot=doc.querySelector('[data-map-nodes]'), map=doc.querySelector('[data-practice-map]');
-    const home=doc.querySelector('.focused-home');
+    const home=doc.querySelector('.focused-home'),viewport=map.querySelector('[data-time-scroller]');
     (doc.querySelector('main')||doc.body).append(layer,tooltip);
     let enabled=true;
     const ctx = canvas.getContext('2d');
@@ -243,7 +243,7 @@ function initializePracticeOrbits() {
     const captionObstacle={entry:doc.querySelector('.overview-entry'),key:'',rect:null,pane:null,label:null};
     const paint=()=>{
       const rect=canvas.getBoundingClientRect();
-      const bounds=doc.body.classList.contains('has-focused-home')?home.getBoundingClientRect():null;
+      const bounds=doc.body.classList.contains('has-focused-home')?home.getBoundingClientRect():doc.documentElement.hasAttribute('data-label-scroll')?viewport.getBoundingClientRect():null;
       const clip=bounds?`rect(${bounds.top}px,${bounds.right}px,${bounds.bottom}px,${bounds.left}px)`:'';
       if(layer.style.clip!==clip)layer.style.clip=clip;
       const blocked=doc.body.matches('.has-reading-surface,.has-command-focus,.has-constellation-nav,.has-settings-panel');
@@ -333,7 +333,7 @@ function initializePracticeOrbits() {
     const placement=new MutationObserver(schedule);
     for(const target of [node,doc.body])placement.observe(target,{attributes:true,attributeFilter:['style','class']});
     new ResizeObserver(schedule).observe(canvas);
-    home.addEventListener('scroll',schedule,{passive:true});
+    for(const field of [home,viewport])field.addEventListener('scroll',schedule,{passive:true});
     win.addEventListener('map-layout',schedule);doc.addEventListener('transitionrun',schedule);
     for(const type of ['pointerenter','pointerleave','focus','blur','click'])layer.addEventListener(type,schedule,true);
     new MutationObserver(sync).observe(doc.documentElement,{attributes:true,attributeFilter:['data-theme','data-reduce-motion']});
