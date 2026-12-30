@@ -238,7 +238,7 @@ function moveMedia(parent, node, before = null) {
     parent.insertBefore(node, before);
   }
 }
-function syncPlayback() {
+async function syncPlayback(opening = false) {
   if (!pinnedItem) return;
   const request = ++playbackRequest;
   const playing = wantsPlayback && !document.hidden;
@@ -248,6 +248,16 @@ function syncPlayback() {
   pause.textContent = playing ? "Пауза" : video.error ? "Попробовать снова"
     : deliberatelyPaused && !mediaCue ? "Продолжить" : "Смотреть фрагмент";
   pause.setAttribute("aria-label", `${pause.textContent}. Видео проекта`);
+  // Let the first frame arrive under the existing cover while the window opens.
+  // Never hold a user gesture or the handoff from an already running preview.
+  if (opening && playing && video.paused && !inlineMedia.matches) {
+    const entrance = mapInspector.getAnimations().find(a => a.animationName === "window-reveal");
+    if (entrance) await entrance.finished.catch(() => {});
+    if (request !== playbackRequest) return;
+    const cover = videoFrame.getAnimations({ subtree: true }).find(a => a.transitionProperty === "opacity");
+    if (cover) await cover.finished.catch(() => {});
+    if (request !== playbackRequest || !wantsPlayback || document.hidden) return;
+  }
   if (playing) video.play().catch(() => {
     if (request !== playbackRequest) return;
     wantsPlayback = false;
@@ -279,7 +289,17 @@ function setReelCaption() {
   mediaLabel.textContent = label + " / " + Math.round(phoneReel?.duration ?? pinnedItem.previewDuration) + " СЕК";
 }
 video.addEventListener("seeked", revealFrame);
-video.addEventListener("loadeddata", revealFrame);
+video.addEventListener("loadeddata", () => {
+  // A paused decoder may have metadata and pixels without a frame on screen.
+  // Request the opening frame, but never block play on its delivery.
+  if (!video.paused || !wantsPlayback || inlineMedia.matches || !video.requestVideoFrameCallback) {
+    return revealFrame();
+  }
+  const request = playbackRequest;
+  video.requestVideoFrameCallback(() => {
+    if (request === playbackRequest) revealFrame();
+  });
+});
 video.addEventListener("error", () => {
   if (!pinnedItem || !video.error) return;
   reel.removeAttribute("data-frame");
@@ -307,6 +327,7 @@ function restoreFrame() {
 }
 video.addEventListener("loadedmetadata", restoreFrame);
 video.addEventListener("playing", () => {
+  revealFrame();
   // A failed attempt to resume must not erase the user's place.
   if (pinnedItem && wantsPlayback && !video.paused && readPause(video.src) !== null) savePause(video.src, null);
 });
@@ -387,7 +408,7 @@ pause.addEventListener("click", () => {
 video.addEventListener("pause", () => {
   if (pinnedItem && wantsPlayback && !document.hidden) syncPlayback();
 });
-document.addEventListener("visibilitychange", syncPlayback);
+document.addEventListener("visibilitychange", () => syncPlayback());
 reducedMotion.addEventListener("change", () => {
   stopWaitingForFrame();
   startReel();
@@ -499,7 +520,7 @@ function pinReel(item) {
     if (hoverHandoff?.id === item.id && hoverHandoff.from.width) flyReel(hoverHandoff.from);
     hoverHandoff = null;
   }
-  syncPlayback();
+  syncPlayback(changed);
 }
 inlineMedia.addEventListener("change", placeReel);
 watchReading(viewport, scrollTop => {

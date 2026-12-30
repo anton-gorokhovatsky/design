@@ -295,8 +295,6 @@ left: 50%;
 
 
 pointer-events: none;
-
-transition: transform 900ms var(--motion-shift);
 }
 
 .map-depth-grid :is(path, line) {
@@ -5320,10 +5318,6 @@ white-space: normal;
 --map-focus-accent: var(--tone-company);
 }
 
-.practice-map[data-focus-kind="project"] {
---map-focus-accent: var(--tone-project);
-}
-
 .practice-map[data-focus-kind="personal"] {
 --map-focus-accent: var(--tone-personal);
 }
@@ -5338,70 +5332,31 @@ white-space: normal;
 }
 
 .practice-map::before {
-background:
-radial-gradient(
-circle at var(--focus-x) var(--focus-y),
-color-mix(in srgb, var(--map-spotlight,transparent) 12%, transparent) 0,
-transparent 22%
-),
-var(--map-center-glow,
-radial-gradient(circle at 50% 54%, color-mix(in srgb, var(--tone-project) 12%, transparent), transparent 21%),
-radial-gradient(ellipse at 50% 54%, color-mix(in srgb, var(--signal) 10%, transparent), transparent 42%)
-),
-radial-gradient(
-ellipse at 48% 91%,
-color-mix(in srgb, var(--tone-personal) 7%, transparent) 0,
-transparent 48%
-),
-linear-gradient(90deg, transparent 49.95%, var(--line-soft) 50%, transparent 50.05%),
-linear-gradient(transparent 49.95%, var(--line-soft) 50%, transparent 50.05%);
-transition: background-color 320ms var(--motion-shift);
+--spot:radial-gradient(circle at var(--focus-x) var(--focus-y),color-mix(in srgb,var(--map-spotlight,transparent) var(--intensity,12%),transparent) 0,transparent var(--reach));
+--center:var(--map-center-glow,
+radial-gradient(circle at 50% 54%,color-mix(in srgb,var(--tone-project) var(--intensity,12%),transparent),transparent 21%),
+radial-gradient(ellipse at 50% var(--center-y,54%),color-mix(in srgb,var(--signal) var(--halo,10%),transparent),transparent var(--falloff,42%)));
+--axes:linear-gradient(90deg,transparent 49.95%,var(--line-soft) 50%,transparent 50.05%),
+linear-gradient(transparent 49.95%,var(--line-soft) 50%,transparent 50.05%);
+--reach:22%;
+background:var(--spot),var(--center),
+radial-gradient(ellipse at 48% 91%,color-mix(in srgb,var(--tone-personal) 7%,transparent) 0,transparent 48%),var(--axes);
+transition:background-color 320ms var(--motion-shift);
 }
 
 html[data-theme="light"] .practice-map::before {
-background:
-radial-gradient(
-circle at var(--focus-x) var(--focus-y),
-color-mix(in srgb, var(--map-spotlight,transparent) 10%, transparent) 0,
-transparent 21%
-),
-radial-gradient(
-ellipse at 50% 51%,
-transparent 42%,
-color-mix(in srgb, var(--ink) 3%, transparent) 100%
-),
-var(--map-center-glow,
-radial-gradient(circle at 50% 54%, color-mix(in srgb, var(--tone-project) 10%, transparent), transparent 21%),
-radial-gradient(ellipse at 50% 53%, color-mix(in srgb, var(--signal) 7%, transparent), transparent 39%)
-),
-radial-gradient(
-ellipse at 49% 82%,
-color-mix(in srgb, var(--tone-personal) 6%, transparent) 0,
-transparent 46%
-),
-radial-gradient(
-ellipse at 50% 106%,
-color-mix(in srgb, var(--ink) 3%, transparent) 0,
-transparent 58%
-),
-linear-gradient(90deg, transparent 49.95%, var(--line-soft) 50%, transparent 50.05%),
-linear-gradient(transparent 49.95%, var(--line-soft) 50%, transparent 50.05%),
-var(--map-ground);
+--intensity:10%;--reach:21%;--center-y:53%;--halo:7%;--falloff:39%;
+background:var(--spot),
+radial-gradient(ellipse at 50% 51%,transparent 42%,color-mix(in srgb,var(--ink) 3%,transparent) 100%),
+var(--center),
+radial-gradient(ellipse at 49% 82%,color-mix(in srgb,var(--tone-personal) 6%,transparent) 0,transparent 46%),
+radial-gradient(ellipse at 50% 106%,color-mix(in srgb,var(--ink) 3%,transparent) 0,transparent 58%),
+var(--axes),var(--map-ground);
 }
 
 html[data-theme="dark"] .practice-map::before {
-background:
-radial-gradient(
-circle at var(--focus-x) var(--focus-y),
-color-mix(in srgb, var(--map-spotlight,transparent) 14%, transparent) 0,
-transparent 21%
-),
-var(--map-center-glow,
-radial-gradient(circle at 50% 54%, color-mix(in srgb, var(--tone-project) 14%, transparent), transparent 21%),
-radial-gradient(ellipse at 50% 54%, color-mix(in srgb, var(--signal) 12%, transparent), transparent 42%)
-),
-linear-gradient(90deg, transparent 49.95%, var(--line-soft) 50%, transparent 50.05%),
-linear-gradient(transparent 49.95%, var(--line-soft) 50%, transparent 50.05%);
+--intensity:14%;--reach:21%;--halo:12%;
+background:var(--spot),var(--center),var(--axes);
 }
 
 .map-camera {
@@ -5410,7 +5365,8 @@ z-index: var(--map-layer-field);
 inset: 0;
 transform: translate3d(0, 0, 0) scale(1);
 transform-origin: 50% 54%;
-perspective: 1100px;
+--camera-distance: 1100;
+perspective: calc(var(--camera-distance)*1px);
 perspective-origin: 50% 54%;
 opacity: 1;
 transition: transform 760ms var(--motion-shift), opacity 300ms var(--motion-exit);
@@ -5429,11 +5385,30 @@ transform: translate3d(1.5%, -0.5%, 0) scale(0.97);
 transform: translate3d(2.5%, 1.75%, 0) scale(1.035);
 }
 
-.map-grid {
-transform:
-translate3d(var(--layer-far-x), var(--layer-far-y), -70px)
-scale(1.07);
-transition: transform 900ms var(--motion-shift);
+.map-grid,.orbital-radar,.map-specks,.map-depth-grid,.map-links,.map-nodes {
+--pan:var(--layer-far-x),var(--layer-far-y);
+transform:var(--plane,translate3d(var(--pan),calc(var(--z)*1px))) scale(var(--zoom,1));
+transition:transform 900ms var(--motion-shift);
+/* Keep parallax moving independently of depth. WebKit paints these planes flat. */
+@supports not (-webkit-backdrop-filter:none) {
+@container map-viewport (min-width:901px){
+--plane:translate(var(--pan));
+translate:var(--projection,0 0 calc(var(--z)*1px));
+.map-hero:has(> .is-case-view[data-case-media=true]) & {
+--k:calc(var(--camera-distance)/(var(--camera-distance) - var(--z)));
+scale:var(--k);
+--projection:calc(var(--ox,0%)*(1 - var(--k))) calc(var(--oy,4%)*(1 - var(--k)));
+}
+}
+}
+}
+.map-grid { --z:-70; --zoom:1.07; }
+.orbital-radar { --z:-42; --zoom:1.035; }
+.map-specks { --z:-24; }
+.map-links,.map-nodes {
+--z:12;
+--pan:var(--layer-mid-x),var(--layer-mid-y);
+transition:opacity 180ms var(--motion-shift),transform 820ms var(--motion-shift);
 }
 
 .map-depth-grid {
@@ -5442,17 +5417,14 @@ width: min(70%, 980px);
 height: 88%;
 color: color-mix(in srgb, var(--signal) 36%, var(--line));
 opacity: 0.36;
-transform: translate3d(
-calc(-50% + var(--depth-x)),
-calc(-50% + var(--depth-y)),
--34px
-);
+--z:-34;
+--ox:-50%;--oy:-50%;
+--pan:calc(-50% + var(--depth-x)),calc(-50% + var(--depth-y));
 mask-image: radial-gradient(ellipse at center, #000 0 74%, transparent 100%);
 -webkit-mask-image: radial-gradient(ellipse at center, #000 0 74%, transparent 100%);
 }
 
 html[data-theme="dark"] .map-depth-grid {
-color: color-mix(in srgb, var(--signal) 36%, var(--line));
 opacity: 0.34;
 }
 
@@ -5475,19 +5447,6 @@ stroke-width: 0.5;
 
 .map-depth-grid__rays {
 opacity: 0.22;
-}
-
-.map-specks {
-transform: translate3d(var(--layer-far-x), var(--layer-far-y), -24px);
-transition: transform 900ms var(--motion-shift);
-}
-
-.map-links,
-.map-nodes {
-transform: translate3d(var(--layer-mid-x), var(--layer-mid-y), 12px);
-transition:
-opacity 180ms var(--motion-shift),
-transform 820ms var(--motion-shift);
 }
 
 .signal-constellation {
@@ -6888,10 +6847,6 @@ z-index: 0;
 inset: 0;
 overflow: hidden;
 pointer-events: none;
-transform:
-translate3d(var(--layer-far-x), var(--layer-far-y), -42px)
-scale(1.035);
-transition: transform 900ms var(--motion-shift);
 mask-image: linear-gradient(transparent 2%, #000 18% 68%, transparent 78%);
 -webkit-mask-image: linear-gradient(transparent 2%, #000 18% 68%, transparent 78%);
 }
