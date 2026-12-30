@@ -89,9 +89,11 @@ export async function checkHoverReel(browser, origin, { id = "collection", scree
         video.closest(".case-media") && !video.paused && video.currentTime > time
         && video.closest("[data-map-inspector]")?.dataset.selectedMapId === id,
       { video: player, time: before, id });
-      if (await player.evaluate(video => typeof video.moveBefore === "function")) {
-        assert.equal(await player.getAttribute("data-interrupted"), "", "Moving a playing video preserves the decoder");
-      }
+      // The insertBefore fallback must also keep the live preview playing.
+      await player.evaluate(async video => {
+        await Promise.all(video.parentElement.getAnimations().map(animation => animation.finished));
+      });
+      assert.equal(await player.getAttribute("data-interrupted"), "", "Opening the case does not pause, reload or seek the reel");
       await page.mouse.move(0, 0);
       await page.keyboard.press("Escape");
       await page.waitForFunction(video => video.closest("[data-map-preview]") && video.paused, player);

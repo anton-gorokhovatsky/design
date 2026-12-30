@@ -232,7 +232,9 @@ function moveMedia(parent, node, before = null) {
   if (typeof parent.moveBefore === "function" && node.isConnected && parent.isConnected) {
     parent.moveBefore(node, before);
   } else {
-    if ((node === video || node.contains(video)) && video.readyState && !pendingMediaTime) {
+    // A playing preview keeps its clock across this synchronous move. Restoring
+    // an earlier timestamp would seek and pause it before the case starts.
+    if (video.paused && node.contains(video) && video.readyState && !pendingMediaTime) {
       pendingMediaTime = { source: video.src, time: video.currentTime };
     }
     parent.insertBefore(node, before);

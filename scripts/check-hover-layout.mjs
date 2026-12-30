@@ -229,6 +229,17 @@ try {
     await page.waitForFunction(() => document.querySelector(".whoop-level"));
     await page.waitForFunction(() => !document.querySelector("[data-map-links][data-layout-pending]"));
     const initial = (await page.evaluate(inspect)).author;
+    if (width <= 900) {
+      // Short screens start with fewer points. Use the same controls as a
+      // visitor to reach every project before checking hover and focus.
+      const site = page.locator('[data-map-id="a-house-site"]');
+      assert.equal(await site.isVisible(), false, "The compact map initially omits secondary projects");
+      await page.locator("[data-mobile-composition]").click();
+      await page.locator('[data-map-filter="all"]').click();
+      await page.locator("[data-mobile-composition-close]").click();
+      await page.waitForURL(url => url.searchParams.get("filter") === "all");
+      await site.waitFor({ state: "visible" });
+    }
     await page.keyboard.press('Tab');
     const reels = mapItems.filter(item => item.previewVideo);
     for (const [index, item] of reels.entries()) {
