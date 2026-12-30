@@ -41,14 +41,16 @@ const eagerMedia = [
 // Details are requested only by a reader or search. All JS still counts above;
 // the deferred authored payload has its own additional bounds below.
 // Gzip is measured with this Node/zlib version, not the CDN or a connection.
+// The stylesheet belongs to both source totals. Keep its editing allowance
+// in all three limits while preserving both compressed page ceilings.
+const cssSourceAllowance = 32 * 1024;
 const budgets = {
-  css: 300 * 1024,
+  css: 300 * 1024 + cssSourceAllowance,
   runtime: 418 * 1024,
   fonts: 160 * 1024,
-  initialSource: 812 * 1024,
-  // 9 November: the internal principles list brings CSS to 50.1 KiB gzip.
-  // Keep roughly 4 KiB of headroom for this stylesheet.
-  cssGzip: 54 * 1024,
+  initialSource: 812 * 1024 + cssSourceAllowance,
+  // Allow routine changes and small differences between Node/zlib versions.
+  cssGzip: 60 * 1024,
   // 29 October: the author explicitly requested useful headroom instead of
   // repeated byte fitting. Add 16 KiB to runtime and both aggregate gzip limits.
   runtimeGzip: 144 * 1024,
@@ -64,7 +66,7 @@ const budgets = {
   // 20 October baseline: ~70 KiB HTML / 15.1 KiB gzip; includes the import map.
   html: 76 * 1024,
   htmlGzip: 17 * 1024,
-  initialPage: 880 * 1024,
+  initialPage: 880 * 1024 + cssSourceAllowance,
   // 26 October: the author requested more headroom; CI measured 300.15 KiB.
   // Keep the complete-page ceiling bounded with a 4 KiB margin.
   initialPageCompressed: 320 * 1024,

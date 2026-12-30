@@ -504,13 +504,14 @@ license is included at `assets/fonts/OFL-Akt.txt`.
 
 ### Initial-page budgets
 
-The performance gate retains all existing CSS, JavaScript, fonts and deferred-data
-ceilings. It also counts the complete `index.html`, including its import map:
-76 KiB source and 17 KiB gzip. The combined HTML/CSS/JS/preloaded-font ceilings
-are 880 KiB source and 300 KiB compressed. Fonts are already WOFF2; gzip is measured
-per text resource with Node/zlib, not claimed as a CDN transfer measurement.
-The original `initialSource`/`initialCompressed` subtotals remain enforced as well.
-Boundary fixtures reject HTML-only growth and combined-page overflows.
+The [performance gate](scripts/check-performance-budget.mjs) checks the stylesheet,
+JavaScript, fonts, deferred data and complete HTML, including its import map.
+The CSS source allowance also applies to the combined source totals so that
+routine edits fit within all three limits. The complete initial page still has
+a 320 KiB compressed limit. The check adds the preloaded WOFF2 files to the
+sizes of the individual text resources compressed with Node/zlib. Actual CDN
+transfer sizes can vary. [Boundary tests](scripts/check-performance-budget.test.mjs)
+cover individual resources and the combined page.
 
 Long CSS explanations live in [CSS rationale](docs/css-rationale.md); short
 comments remain beside the unchanged selectors and declarations.

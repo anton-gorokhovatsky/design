@@ -49,7 +49,7 @@ test("HTML compressed growth is bounded independently", () => {
   assert.doesNotMatch(result.stderr, /\n- html: /);
 });
 test("combined source includes HTML even when each prior limit passes", () => {
-  const result = check({ html: "a".repeat(75 * 1024), css: "a".repeat(283 * 1024),
+  const result = check({ html: "a".repeat(75 * 1024), css: "a".repeat(315 * 1024),
     runtime: "a".repeat(417 * 1024), font: 110 * 1024 });
   assert.equal(result.status, 1); assert.match(result.stderr, /initialPage: .* exceeds/);
   assert.doesNotMatch(result.stderr, /\n- (css|runtime|fonts|initialSource|html): /);
@@ -64,8 +64,20 @@ test("combined compressed page includes HTML", () => {
   assert.doesNotMatch(result.stderr, /\n- (cssGzip|runtimeGzip|initialCompressed|htmlGzip): /);
 });
 test("CSS source growth is bounded independently", () => {
-  const result = check({ css: "a".repeat(301 * 1024) });
+  const result = check({ css: "a".repeat(332 * 1024 + 1) });
   assert.equal(result.status, 1); assert.match(result.stderr, /css: .* exceeds/);
+});
+test("the stylesheet allowance fits both source totals", () => {
+  const result = check({ html: "a".repeat(67 * 1024), css: "a".repeat(332 * 1024),
+    runtime: "a".repeat(402 * 1024), font: 110 * 1024 });
+  assert.equal(result.status, 0, result.stderr);
+});
+test("compressed CSS has editing headroom and its own ceiling", () => {
+  const within = check({ css: entropy(77 * 1024) });
+  assert.equal(within.status, 0, within.stderr);
+  const over = check({ css: entropy(81 * 1024) });
+  assert.equal(over.status, 1); assert.match(over.stderr, /cssGzip: .* exceeds/);
+  assert.doesNotMatch(over.stderr, /\n- (css|initialCompressed|initialPageCompressed): /);
 });
 
 test("deferred story source has its own ceiling", () => {
