@@ -263,7 +263,7 @@ inset: 0;
 content: "";
 }
 
-/* The CSS gradient remains the colour source; publish complete canvas frames. */
+/* Buffer the CSS gradients. */
 .map-atmosphere { display: none; position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 @container map-viewport (min-width: 901px) {
 .map-atmosphere { display: block; }
@@ -5326,7 +5326,7 @@ white-space: normal;
 --map-focus-accent: var(--tone-practice);
 }
 
-/* The first gradient follows the point. Keep the centre in the fixed backdrop. */
+/* Only the spotlight tracks the pointer. */
 .practice-map[data-focus-id] {
 --map-spotlight: var(--map-focus-accent);
 }
@@ -5389,7 +5389,7 @@ transform: translate3d(2.5%, 1.75%, 0) scale(1.035);
 --pan:var(--layer-far-x),var(--layer-far-y);
 transform:var(--plane,translate3d(var(--pan),calc(var(--z)*1px))) scale(var(--zoom,1));
 transition:transform 900ms var(--motion-shift);
-/* Keep parallax moving independently of depth. WebKit paints these planes flat. */
+/* Separate depth from parallax except in WebKit. */
 @supports not (-webkit-backdrop-filter:none) {
 @container map-viewport (min-width:901px){
 --plane:translate(var(--pan));
@@ -8738,8 +8738,7 @@ backdrop-filter: none;
 -webkit-backdrop-filter: none;
 }
 }
-/* The map, phone controls and reader mount in separate modules. Keep the
-   themed background while they agree on the first screen. */
+/* Keep the themed background until all views mount. */
 html[data-starting] .map-surface * { transition: none !important; pointer-events: none !important; }
 html[data-starting] .map-surface { opacity: 0; }
 @keyframes window-reveal {
