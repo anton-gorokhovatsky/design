@@ -9030,6 +9030,8 @@ pointer-events: none;
 opacity: 0;
 transition: opacity 280ms ease-in-out;
 }
+/* The mosaic already showed this frame. Don't dissolve its poster over live footage. */
+.from-reel .case-media[data-frame] .map-hover-preview__mosaic-main::after { content: none; }
 .case-media[data-orientation="portrait"] video:not([src]) { background: var(--case-poster) center / contain no-repeat; }
 .case-media figcaption { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--case-space-medium); color: var(--content-muted); }
 .case-media button { --action-pad: 10px; flex: 0 0 auto; max-width: 100%; min-height: 44px; margin-inline-start: auto; padding-block: var(--action-pad); border: 0; background: transparent; cursor: pointer; }
