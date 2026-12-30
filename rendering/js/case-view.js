@@ -194,7 +194,14 @@ const waitForFrame = new IntersectionObserver(entries => {
     if (entry.intersectionRatio >= startVisibility) inView.add(entry.target);
     else inView.delete(entry.target);
   }
-  if (!inView.has(videoFrame) || !inView.has(pause)) return;
+  if (!inView.has(pause)) return;
+  if (!inView.has(videoFrame)) {
+    // A full-width film can be taller than the reader. Start when it fills
+    // the available space above the controls, still leaving pause in reach.
+    const frame = videoFrame.getBoundingClientRect();
+    const reader = viewport.getBoundingClientRect();
+    if (frame.top > reader.top || frame.bottom - reader.top < startVisibility * (reader.height - caption.offsetHeight)) return;
+  }
   stopWaitingForFrame();
   if (!deliberatelyPaused && !reducedMotion.matches) {
     wantsPlayback = true;

@@ -9032,7 +9032,6 @@ transition: opacity 280ms ease-in-out;
 }
 /* The mosaic already showed this frame. Don't dissolve its poster over live footage. */
 .from-reel .case-media[data-frame] .map-hover-preview__mosaic-main::after { content: none; }
-.case-media[data-orientation="portrait"] video:not([src]) { background: var(--case-poster) center / contain no-repeat; }
 .case-media figcaption { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--case-space-medium); color: var(--content-muted); }
 .case-media button { --action-pad: 10px; flex: 0 0 auto; max-width: 100%; min-height: 44px; margin-inline-start: auto; padding-block: var(--action-pad); border: 0; background: transparent; cursor: pointer; }
 [data-case-media-cue]:not([hidden]) {
@@ -9056,43 +9055,16 @@ text-align: start;
 .case-layout, .is-case-view[data-case-media="false"] .case-layout { grid-template-columns: minmax(0, 1fr); max-width: 680px; margin-inline: auto; }
 .case-header { width: 100%; max-width: 680px; margin-inline: auto; }
 .is-case-view[data-case-media="false"] .case-sheet { grid-template-columns: minmax(0, 1fr); }
+/* The scroll edge and the full-width film follow the same curve as the sheet. */
+.is-case-view[data-case-media="true"] .case-scroll { corner-shape: inherit; }
 .case-media, .case-media[data-orientation="portrait"] { position: static; width: 100%; }
 .case-inline-media { margin-inline: calc(-1 * var(--case-pad)); }
 .case-inline-media figcaption { padding-inline: var(--case-pad); container-type: inline-size; }
 .case-inline-media [data-case-pause] { min-width: min(9.5em, 100%); text-align: end; }
-/* Reader excludes safe areas and header. */
-.case-sheet:has(.case-inline-media [data-orientation="portrait"]) {
-align-self: stretch;
-container: case-reader / size;
-}
 }
 @container (width < 9.5rem) {
 /* Allow two lines at large type. */
 .case-inline-media [data-case-pause] { min-height: calc(2lh + 2 * var(--action-pad)); }
-}
-@container case-reader (min-height: 12rem) {
-/* Reserve 1px per edge for rounding. */
-.case-inline-media .case-media[data-orientation="portrait"]:not([hidden]) {
-display: grid;
-grid-template-columns: minmax(0, 1fr);
-grid-template-rows: minmax(0, 1fr) auto;
-max-height: calc(100cqh - 2 * (var(--reader-clearance) + 1px));
-}
-.case-media[data-orientation="portrait"] .map-hover-preview__mosaic-main {
-height: 100%;
-min-height: 0;
-}
-.case-media[data-orientation="portrait"] video {
-width: auto;
-max-width: 100%;
-aspect-ratio: var(--case-reel-ratio, 4 / 5);
-margin-inline: auto;
-border-radius: inherit;
-corner-shape: inherit;
-}
-}
-@container map-viewport (min-width: 481px) and (max-width: 900px) {
-.case-media[data-orientation="portrait"] { max-width: 20rem; margin-inline: auto; }
 }
 @container map-viewport (max-width: 480px) {
 .map-inspector.is-case-view { inset: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)); gap: 12px; }

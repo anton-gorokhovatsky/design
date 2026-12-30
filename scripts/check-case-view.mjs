@@ -3,6 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
+import { reelSpecs } from './reel-specs.mjs';
 const require = createRequire(import.meta.url);
 const { chromium, webkit } = require('playwright');
 const { startStaticServer, readMaterialAuditExpression, waitForCaseLayout, readRenderedFrameCorners, declineAnalyticsNotice } = require('./browser-contracts.cjs');
@@ -30,11 +31,11 @@ for (const engine of [process.argv[2] || 'chromium']) {
     page.setDefaultTimeout(5000);
     // Match case-flow: cold document startup has its own budget; UI stays at 5s.
     page.setDefaultNavigationTimeout(45_000);
-    const captureCorners = async () => {
+    const captureCorners = async (selector = '.case-sheet') => {
       // Allow native screenshot readback on Intel without widening UI waits.
       page.setDefaultTimeout(15_000);
       try {
-        return await readRenderedFrameCorners(page, '.case-sheet');
+        return await readRenderedFrameCorners(page, selector);
       } finally {
         page.setDefaultTimeout(5000);
       }
@@ -108,7 +109,7 @@ for (const engine of [process.argv[2] || 'chromium']) {
         const b = document.querySelector('.case-sheet').getBoundingClientRect();
         const frame = document.querySelector('.case-sheet');
         const corners = [[b.left+1,b.top+1],[b.right-1,b.top+1],[b.left+1,b.bottom-1],[b.right-1,b.bottom-1]];
-        const media = document.querySelector('.case-media').getBoundingClientRect();
+        const media = document.querySelector('.case-media video').getBoundingClientRect();
         return {top:scroll.scrollTop,client:scroll.clientHeight,total:scroll.scrollHeight,
           sheet:{x:b.x,y:b.y,right:b.right,bottom:b.bottom},media:{x:media.x,y:media.y,width:media.width},
           rounded:parseFloat(getComputedStyle(frame).borderRadius)>=20 && getComputedStyle(frame).overflow==='hidden',
@@ -119,12 +120,15 @@ for (const engine of [process.argv[2] || 'chromium']) {
           scrollX:scroll.scrollWidth-scroll.clientWidth,pageX:document.documentElement.scrollWidth-innerWidth};
       });
       result.start = await measure();
-      const corners = await page.locator(".case-sheet, .case-media .map-hover-preview__mosaic-main").evaluateAll(elements => elements.map(element => {
+      const clip = '.case-media .map-hover-preview__mosaic-main';
+      const corners = await page.locator(width <= 900 ? `.case-sheet, .case-scroll, ${clip}` : `.case-sheet, ${clip}`).evaluateAll(elements => elements.map(element => {
         const style = getComputedStyle(element);
-        return { radius: style.borderTopLeftRadius, shape: style.cornerShape || "round", expected: style.getPropertyValue("--window-radius").trim() };
+        const shape = style.getPropertyValue('--corner-card-shape').trim();
+        return { radius: style.borderTopLeftRadius, shape: style.cornerShape || "round", expected: style.getPropertyValue("--window-radius").trim(),
+          expectedShape: CSS.supports('corner-shape', shape) ? shape : 'round' };
       }));
-      assert.equal(corners.length, 2);
-      assert.ok(corners.every(corner => corner.radius === corner.expected && corner.shape === corners[0].shape), "The media and text frame share the window radius and corner curve.");
+      assert.equal(corners.length, width <= 900 ? 3 : 2);
+      assert.ok(corners.every(corner => corner.radius === corner.expected && corner.shape === corner.expectedShape && corner.shape === corners[0].shape), "The media, reading edge and text frame share the window radius and corner curve.");
       result.type = await page.evaluate(() => {
         const size = selector => parseFloat(getComputedStyle(document.querySelector(selector)).fontSize);
         return {
@@ -240,39 +244,52 @@ for (const engine of [process.argv[2] || 'chromium']) {
         await waitForCaseLayout(page);
         const film = page.locator('.case-media');
         const action = film.locator('[data-case-pause]');
-        await film.evaluate(el => el.scrollIntoView({block:'center', behavior:'instant'}));
+        const recording = reelSpecs.find(spec => spec.itemId === 'garage-site').mobile;
+        const checkClip = async () => {
+          await film.locator('video').evaluate(el => el.scrollIntoView({block:'center', behavior:'instant'}));
+          const deltas = await captureCorners(clip);
+          assert.ok(deltas.every(delta => delta < 12), 'All four film corners reveal the sheet: '+deltas);
+        };
+        await checkClip();
+        // The caption can be below the fold. Scroll to the control without shrinking the film.
+        await film.evaluate(el => el.scrollIntoView({block:'end', behavior:'instant'}));
         const geometry = () => film.evaluate(el => {
           const reader = el.closest('.case-scroll');
           const bounds = reader.getBoundingClientRect();
           const frame = el.querySelector('video').getBoundingClientRect();
+          const cover = el.querySelector('.map-hover-preview__mosaic-main').getBoundingClientRect();
           const button = el.querySelector('[data-case-pause]').getBoundingClientRect();
           const inset = parseFloat(getComputedStyle(reader).scrollPaddingTop);
-          return { top:reader.scrollTop, video:frame.y, height:frame.height, action:button.y,
-            fits:frame.height > 0 && frame.top >= bounds.top + inset - 1 && button.bottom <= bounds.bottom - inset + 1 };
+          return { top:reader.scrollTop, video:frame.y, width:frame.width, height:frame.height, action:button.y,
+            aligned:[frame,cover].every(r => Math.abs(r.left-bounds.left)<1 && Math.abs(r.right-bounds.right)<1
+              && Math.abs(r.top-frame.top)<1 && Math.abs(r.bottom-frame.bottom)<1),
+            reachable:button.top >= bounds.top + inset - 1 && button.bottom <= bounds.bottom - inset + 1 };
         });
-        const centered = await geometry();
-        assert.ok(centered.fits,'The complete film and playback action fit between the reading edges');
+        const baseline = await geometry();
+        assert.ok(baseline.aligned && baseline.reachable, 'The cover and video fill the sheet and the entire action is in reach');
+        assert.ok(Math.abs(baseline.height - baseline.width * recording.height / recording.width)<1, 'The film retains the recorded aspect ratio');
         assert.equal(await film.locator('video').getAttribute('src'),null,'With no manual pause, reduced motion keeps the recording deferred');
         await action.tap();
         await page.waitForFunction(()=>document.querySelector('.case-media video').currentTime > .5);
-        assert.deepEqual(await geometry(),centered,'Starting the film keeps the centered frame and action still');
+        assert.deepEqual(await geometry(),baseline,'Starting the film keeps the full-width frame and action still');
         await action.tap();
         await page.waitForFunction(()=>document.querySelector('.case-media video').paused);
         const heldTime = await film.locator('video').evaluate(v=>v.currentTime);
-        assert.deepEqual(await geometry(),centered,'Pause keeps the frame and action still on short phones');
-        await page.waitForFunction(top=>history.state?.casePosition?.scrollTop===top, centered.top);
+        assert.deepEqual(await geometry(),baseline,'Pause keeps the frame and action still on short phones');
+        await page.waitForFunction(top=>history.state?.casePosition?.scrollTop===top, baseline.top);
         await page.goBack();
         await page.waitForFunction(()=>!document.body.hasAttribute('data-case-open'));
         await page.goForward();
         await page.waitForFunction(()=>document.activeElement?.matches('.case-scroll'));
         const outline = () => page.locator('.case-sheet').evaluate(el=>getComputedStyle(el).outlineStyle);
         assert.equal(await outline(),'none','Forward after touch restores the reader without a keyboard ring');
-        assert.deepEqual(await geometry(),centered,'Forward restores the film at the same reading position');
+        assert.deepEqual(await geometry(),baseline,'Forward restores the film at the same reading position');
         await checkHeldFrame(heldTime);
         await page.screenshot({path:dir+engine+'-compact-forward.png'});
         await page.reload({waitUntil:'domcontentloaded'});
         await checkHeldFrame(heldTime);
-        assert.deepEqual(await geometry(),centered,'Reload restores the paused frame and reading position together');
+        assert.deepEqual(await geometry(),baseline,'Reload restores the paused frame and reading position together');
+        await checkClip();
         const tab = engine==='webkit' && process.platform==='darwin' ? 'Alt+Tab' : 'Tab';
         await page.keyboard.press(tab);
         assert.ok(await scroll.evaluate(el=>el.contains(document.activeElement) && document.activeElement.matches(':focus-visible')),
