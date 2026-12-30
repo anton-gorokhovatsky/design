@@ -136,7 +136,7 @@
       type="font/woff2"
       crossorigin
     >
-    <link rel="stylesheet" href="styles.css?v=9de03ef7f5af">
+    <link rel="stylesheet" href="styles.css?v=a2b4332a028f">
     <style>
       .map-evidence [data-map-evidence-role-label]{font-family:var(--font-author);font-size:.6rem;font-weight:400;letter-spacing:0}
     </style>
@@ -160,22 +160,22 @@
           "./js/personal-media.js": "./js/personal-media.js?v=9a141b187399",
           "./js/sphere-surfaces.js": "./js/sphere-surfaces.js?v=019656696ae9",
           "./js/map-media.js": "./js/map-media.js?v=caebd06a7476",
-          "./js/map-engine.js": "./js/map-engine.js?v=d5e060aeab0c",
+          "./js/map-engine.js": "./js/map-engine.js?v=cc2d3923ba7a",
           "./js/map-chronology.js": "./js/map-chronology.js?v=1935aa529a43",
           "./js/celestial-bodies.js": "./js/celestial-bodies.js?v=e814a94a1018",
           "./js/map-controls.js": "./js/map-controls.js?v=3acd869d4d4e",
           "./js/viewport-ui.js": "./js/viewport-ui.js?v=71eff828959a",
           "./js/scroll-edges.js": "./js/scroll-edges.js?v=4042d85fcd5e",
-          "./js/panels.js": "./js/panels.js?v=de4f8696235f",
+          "./js/panels.js": "./js/panels.js?v=4729309ec754",
           "./js/case-view.js": "./js/case-view.js?v=2c06d4936a68",
           "./js/favicon.js": "./js/favicon.js?v=a2e586c2b2c1",
           "./js/work-tags.js": "./js/work-tags.js?v=e3b039a3a4b3",
           "./js/mobile-first.js": "./js/mobile-first.js?v=78b59cfa8add",
-          "./js/focused-home.js": "./js/focused-home.js?v=d9d1f6e68af6",
+          "./js/focused-home.js": "./js/focused-home.js?v=2bd0b6106eea",
           "./js/spatial-home.js": "./js/spatial-home.js?v=615787bcdf6c",
           "./js/orbit-physics.js": "./js/orbit-physics.js?v=19fb6f636266",
           "./js/practice-audience.js": "./js/practice-audience.js?v=e4bda87ecf57",
-          "./js/practice-orbits.js": "./js/practice-orbits.js?v=7daacfbcc13b",
+          "./js/practice-orbits.js": "./js/practice-orbits.js?v=8d0603c2a38b",
           "./js/case-content.json": "./js/case-content.json?v=966bb63442ce",
           "./js/case-search.json": "./js/case-search.json?v=8459c225a21c",
           "./assets/map-story/content.html": "./assets/map-story/content.html?v=a56be64dc840",
@@ -206,21 +206,21 @@
     <script type="module" src="js/sphere-surfaces.js?v=019656696ae9"></script>
     <script type="module" src="js/map-media.js?v=caebd06a7476"></script>
     <script type="module" src="js/map-chronology.js?v=1935aa529a43"></script>
-    <script type="module" src="js/map-engine.js?v=d5e060aeab0c"></script>
+    <script type="module" src="js/map-engine.js?v=cc2d3923ba7a"></script>
     <script type="module" src="js/celestial-bodies.js?v=e814a94a1018"></script>
     <script type="module" src="js/map-controls.js?v=3acd869d4d4e"></script>
     <script type="module" src="js/viewport-ui.js?v=71eff828959a"></script>
     <script type="module" src="js/scroll-edges.js?v=4042d85fcd5e"></script>
-    <script type="module" src="js/panels.js?v=de4f8696235f"></script>
+    <script type="module" src="js/panels.js?v=4729309ec754"></script>
     <script type="module" src="js/case-view.js?v=2c06d4936a68"></script>
     <script type="module" src="js/favicon.js?v=a2e586c2b2c1"></script>
     <script type="module" src="js/work-tags.js?v=e3b039a3a4b3"></script>
     <script type="module" src="js/mobile-first.js?v=78b59cfa8add"></script>
-    <script type="module" src="js/focused-home.js?v=d9d1f6e68af6"></script>
+    <script type="module" src="js/focused-home.js?v=2bd0b6106eea"></script>
     <script type="module" src="js/spatial-home.js?v=615787bcdf6c"></script>
     <script type="module" src="js/orbit-physics.js?v=19fb6f636266"></script>
     <script type="module" src="js/practice-audience.js?v=e4bda87ecf57"></script>
-    <script type="module" src="js/practice-orbits.js?v=7daacfbcc13b"></script>
+    <script type="module" src="js/practice-orbits.js?v=8d0603c2a38b"></script>
     <script type="module" src="js/pane-viewport.js?v=5729b8a915c8"></script>
     <script type="module" src="js/map-story.js?v=eefea8df4c49" blocking="render"></script>
     <script type="application/ld+json">
@@ -389,16 +389,10 @@
             <p class="spatial-intro"><span>Выберите точку — откроется описание.</span><span>Чтобы повернуть карту, потяните её вбок.</span></p>
             <div class="focused-home__map" role="group" aria-label="Опорные точки"></div>
           </section>
-          <aside class="point-preview" id="mobile-point-preview" role="dialog" aria-modal="false" aria-labelledby="point-preview-title" data-material-surface="map-preview" data-material-active="always" hidden>
-            <button class="point-preview__close" type="button" aria-label="Закрыть превью"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+          <aside class="point-preview" id="mobile-point-preview" data-map-picker="private-practice" role="dialog" aria-modal="false" aria-labelledby="point-preview-title" data-material-surface="map-preview" data-material-active="always" hidden>
+            <button class="point-preview__close" type="button" aria-label="Закрыть список проектов"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
             <div class="point-preview__head">
-              <img class="point-preview__image" width="128" height="85" alt="">
-              <div><p class="point-preview__kind"></p><h2 id="point-preview-title" tabindex="-1"></h2></div>
-            </div>
-            <p class="point-preview__description"></p>
-            <div class="point-preview__actions">
-              <a class="point-preview__action point-preview__link" href="#work"><span>Все работы</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 5l7 7-7 7"/></svg></a>
-              <a class="point-preview__action" href="#principles" data-open-principles hidden><span>Все принципы</span></a>
+              <h2 id="point-preview-title" tabindex="-1"></h2>
             </div>
           </aside>
           <button type="button" class="focused-return" data-focused-return><svg class="focused-return__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12h15M13 5l7 7-7 7"/></svg> Опорные точки</button>

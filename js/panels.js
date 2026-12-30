@@ -627,7 +627,7 @@ document.querySelector("[data-map-link]").addEventListener("click", event => {
   selectMapItem(point, { reveal: true });
 });
 
-// Both the compact preview and the full card lead to the same reading list.
+// Return to the existing list when the principle was opened there.
 document.addEventListener("click", event => {
   const link = event.target.closest?.("a[data-open-principles]");
   if (!link || event.defaultPrevented || event.button !== 0
@@ -1488,6 +1488,13 @@ const applyUrlState = () => {
       }
     }
     if (hasLegacyPoint) window.history.replaceState(window.history.state, "", url);
+    // Old mobile links can name the summary alone or both it and the full card.
+    const preview = url.searchParams.get("preview");
+    if (preview && (url.searchParams.has("point") || preview !== document.getElementById("mobile-point-preview").dataset.mapPicker)) {
+      if (!url.searchParams.has("point") && mapButtons.has(preview)) url.searchParams.set("point", preview);
+      url.searchParams.delete("preview");
+      history.replaceState(history.state, "", url);
+    }
     const panelView = url.hash.slice(1);
     const route = url.searchParams.get("route");
     const pointId = url.searchParams.get("point");
@@ -1515,7 +1522,6 @@ const applyUrlState = () => {
       return;
     }
 
-    const leavingPrinciples = activePanelView === "principles";
     const previous = mapInspector.dataset.selectedMapId;
     if (activePanelView) {
       closeContentPanel({
@@ -1582,9 +1588,6 @@ const applyUrlState = () => {
         if (button && !button.closest("[inert]")) restoreMapFocus(button);
         else restoreMapFocus(compactMapFrame.matches ? document.querySelector("[data-spatial-search]") : mapButtons.get(rovingMapId));
       });
-    }
-    if (leavingPrinciples && !point && url.searchParams.has("preview")) {
-      requestAnimationFrame(() => document.querySelector("#mobile-point-preview [data-open-principles]")?.focus({ preventScroll: true }));
     }
   } finally {
     setApplyingUrlState(false);

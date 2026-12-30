@@ -156,7 +156,8 @@ try {
         await row.click();
         assert.equal(await page.locator(`.map-node[data-map-id="${item.id}"]`).getAttribute('aria-expanded'), 'true',
           `The touch row opens ${item.id}, not its neighbour.`);
-        await page.locator('.project-orbit-back').click();
+        await page.locator('[data-map-inspector].is-open[data-selected-map-id="' + item.id + '"] [data-close-inspector]').click();
+        await page.waitForFunction(id => document.activeElement?.dataset.pickerProject === id, item.id);
       }
       await page.locator('.point-preview__close').click();
       await page.locator('[data-focused-return]').click();

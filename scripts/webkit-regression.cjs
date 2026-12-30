@@ -1287,7 +1287,7 @@ const accessibilityAcceptanceAudit = async (browser) => {
   }
 
   await page.keyboard.press("Enter");
-  await page.locator(".point-preview__link").click();
+  await page.locator("[data-map-inspector].is-open").waitFor();
   await waitForLayout(page, 220);
   const inspectorOpen = await page.evaluate((mapId) => {
     const active = document.activeElement;
@@ -1321,7 +1321,6 @@ const accessibilityAcceptanceAudit = async (browser) => {
     failures.push("Enter does not expose the selected point and its inspector");
   }
 
-  await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
   await waitForLayout(page, 180);
   const inspectorClosed = await page.evaluate((mapId) => ({

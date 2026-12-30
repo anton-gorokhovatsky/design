@@ -380,7 +380,8 @@ try {
     assert.equal(await page.locator('.point-preview').isVisible(), false, 'The folded map cannot cover its author/menu with a preview');
     await page.locator('#story-pane [data-close-story]').click();
     await page.locator('[data-picker-project="krainiuk"]').click();
-    await page.locator('.project-orbit-back').click();
+    await page.locator('[data-map-inspector].is-open[data-selected-map-id="krainiuk"] [data-close-inspector]').click();
+    await page.waitForFunction(() => document.activeElement?.dataset.pickerProject === 'krainiuk');
     assert.ok(await page.locator('.project-orbit-picker').isVisible(), 'Unfolding restores the working picker, including its last project');
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
     await page.close();

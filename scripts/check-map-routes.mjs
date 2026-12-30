@@ -78,8 +78,42 @@ try {
     const anchors = await checkTaps("intro");
     assert.deepEqual(anchors, intro, label);
     await page.locator('.map-node[data-map-id="a-house"]').tap();
-    await page.waitForURL(url => url.searchParams.get("preview") === "a-house");
-    await page.locator(".point-preview__close").tap();
+    const expectCard = async id => {
+      await page.locator('[data-map-inspector].is-open[data-selected-map-id="' + id + '"]').waitFor();
+      const address = new URL(page.url());
+      assert.equal(address.searchParams.get("point"), id);
+      assert.equal(address.searchParams.has("preview"), false);
+      assert.equal(await page.locator(".point-preview:visible").count(), 0);
+    };
+    await expectCard("a-house");
+    const related = page.locator('.map-related__item[href="?point=a-house-site"]');
+    await related.scrollIntoViewIfNeeded();
+    const row = await related.evaluate(link => {
+      const image = link.querySelector("img"), title = link.querySelector("strong");
+      const box = el => el.getBoundingClientRect();
+      const canvas = document.createElement("canvas").getContext("2d");
+      const css = getComputedStyle(title);
+      canvas.font = css.fontWeight + " " + css.fontSize + " " + css.fontFamily;
+      const cap = canvas.measureText("Н").actualBoundingBoxAscent;
+      const probe = document.createElement("i");
+      probe.style.cssText = "display:inline-block;width:0;height:0;vertical-align:baseline";
+      title.prepend(probe);
+      const offset = box(probe).top - cap - box(image).top;
+      probe.remove();
+      return { offset, width: box(image).width, y: box(link).top };
+    });
+    assert.ok(row.width > 0 && Math.abs(row.offset) < 2, label + " related image and capital: " + row.offset);
+    await related.tap();
+    await expectCard("a-house-site");
+    await page.goBack();
+    await expectCard("a-house");
+    await page.waitForFunction(y => {
+      const active = document.activeElement;
+      return active?.matches('.map-related__item[href="?point=a-house-site"]')
+        && Math.abs(active.getBoundingClientRect().top - y) < 2;
+    }, row.y);
+    await page.locator("[data-close-inspector]").tap();
+    await page.waitForFunction(() => document.activeElement?.dataset.mapId === 'a-house');
     await page.locator("[data-focused-map-open]").tap();
     await page.locator("[data-focused-return]").waitFor();
     const visible = await checkTaps("adaptive map");
@@ -100,10 +134,10 @@ try {
     await page.waitForFunction(() => document.querySelector("[data-whoop-recovery]").textContent.includes("77"));
     assert.deepEqual(await checkTaps("map"), expectedPoints, `${label}: all full-map points are available`);
     await page.locator('.map-node[data-map-id="dance"]').tap();
-    await page.locator(".point-preview__link").tap();
+    await expectCard("dance");
     await page.locator('[data-map-inspector].is-open .map-evidence a').last().scrollIntoViewIfNeeded();
     await page.locator("[data-close-inspector]").tap();
-    await page.locator(".point-preview__close").tap();
+    await page.waitForFunction(() => document.activeElement?.dataset.mapId === 'dance');
     await page.locator("[data-focused-return]").tap();
     await page.locator("[data-focused-map-open]").waitFor();
     assert.deepEqual(await checkTaps("return"), anchors, "Return to the original anchors");
@@ -340,8 +374,9 @@ try {
     assert.equal(await page.locator('[data-command-input]').inputValue(), 'обзор');
     assert.equal(await page.locator('.map-node.is-search-miss').count(), 0, 'Closing search releases the whole map.');
     await page.locator('[data-map-id="garage"]').tap();
-    await page.locator('.point-preview:not([hidden])').waitFor();
-    assert.equal(new URL(page.url()).searchParams.get('preview'), 'garage');
+    await page.locator('[data-map-inspector].is-open[data-selected-map-id="garage"]').waitFor();
+    assert.equal(new URL(page.url()).searchParams.get('point'), 'garage');
+    assert.equal(new URL(page.url()).searchParams.has('preview'), false);
     await page.close();
   }
   // Introductory captions use the projected map, including release momentum.
@@ -531,13 +566,12 @@ try {
     }
     await practice.tap();
     assert.ok(await page.locator('.project-orbit-picker').isVisible(), 'A tap still opens the project picker');
-    await page.locator('[data-picker-project="doronin"]').tap();
-    const allProjects = page.locator('.project-orbit-back');
-    await allProjects.waitFor();
-    const [back, close] = await Promise.all([allProjects.boundingBox(), page.locator('.point-preview__close').boundingBox()]);
-    assert.ok(back.height >= 44 && close.height >= 44
-      && Math.abs(back.y + back.height / 2 - close.y - close.height / 2) <= 1,
-    'All projects and Close share a row with full-size touch targets');
+    const picker = page.locator('.project-orbit-picker');
+    const project = page.locator('[data-picker-project="doronin"]');
+    await project.scrollIntoViewIfNeeded();
+    const pickerTop = await picker.evaluate(el => el.scrollTop);
+    const [row, close] = await Promise.all([project.boundingBox(), page.locator('.point-preview__close').boundingBox()]);
+    assert.ok(row.height >= 44 && close.height >= 44 && close.width >= 44, 'Picker rows and close are full-size touch targets');
     await page.waitForFunction(() => {
       const intro = document.querySelector('.spatial-intro');
       const hint = intro.getBoundingClientRect();
@@ -545,17 +579,24 @@ try {
       const overlaps = hint.top < preview.bottom && hint.bottom > preview.top;
       return (getComputedStyle(intro).visibility === 'hidden') === overlaps;
     });
-    await page.locator('.point-preview__link').tap();
-    await page.locator('[data-map-inspector].is-open[data-selected-map-id="doronin"]').waitFor();
+    const projectCard = page.locator('[data-map-inspector].is-open[data-selected-map-id="doronin"]');
+    const expectPicker = async () => {
+      await picker.waitFor();
+      await page.waitForFunction(top => document.activeElement?.dataset.pickerProject === 'doronin'
+        && Math.abs(document.querySelector('.project-orbit-picker').scrollTop - top) < 2, pickerTop);
+      assert.equal(new URL(page.url()).searchParams.get('preview'), 'private-practice');
+      assert.equal(new URL(page.url()).searchParams.has('point'), false);
+    };
+    await project.tap();
+    await projectCard.waitFor();
+    assert.equal(new URL(page.url()).searchParams.has('preview'), false);
+    assert.equal(await picker.isVisible(), false);
     await page.locator('[data-close-inspector]').tap();
-    await page.locator('[data-map-inspector].is-open').waitFor({ state: 'hidden' });
-    await allProjects.waitFor();
-    await page.goBack();
-    await page.locator('.project-orbit-picker').waitFor();
-    await page.waitForFunction(() => document.activeElement?.dataset.pickerProject === 'doronin');
+    await expectPicker();
     await page.goForward();
-    await allProjects.tap();
-    await page.locator('.project-orbit-picker').waitFor();
+    await projectCard.waitFor();
+    await page.goBack();
+    await expectPicker();
     await page.keyboard.press('Escape');
     await page.locator('.spatial-intro').waitFor();
     await checkCaptions();

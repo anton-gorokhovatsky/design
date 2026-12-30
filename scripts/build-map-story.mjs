@@ -1,7 +1,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { minify } from 'terser';
 
-for (const file of ['map-story', 'map-media', 'case-view', 'case-content', 'whoop-day', 'whoop-aura', 'signal-scene', 'celestial-bodies', 'practice-orbits', 'pane-viewport', 'analytics', 'favicon']) {
+for (const file of ['map-story', 'focused-home', 'map-media', 'case-view', 'case-content', 'whoop-day', 'whoop-aura', 'signal-scene', 'celestial-bodies', 'practice-orbits', 'pane-viewport', 'analytics', 'favicon']) {
   const folder = ['celestial-bodies', 'practice-orbits'].includes(file) ? '../rendering/' : '../rendering/js/';
   const source = new URL(folder + file + '.js', import.meta.url);
   const output = new URL('../js/' + file + '.js', import.meta.url);

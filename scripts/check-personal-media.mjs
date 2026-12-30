@@ -82,7 +82,7 @@ try {
       const authorBefore = await page.locator(".site-header").boundingBox();
       // The relocated point must be directly reachable, not only through search.
       await page.locator('[data-map-id="youtube"]').click();
-      if (width <= 900) await page.locator('.point-preview__link').click();
+      assert.equal(await page.locator('.point-preview:visible').count(), 0, 'A personal point opens its card in one action.');
       // The player opens over this map sector: clear pointer hover for an idle-material audit.
       await page.mouse.move(0, 0);
       await player.waitFor({ state: "visible" });
@@ -172,13 +172,8 @@ try {
       await page.keyboard.press("Escape");
       assert.equal(await player.isVisible(), false, "Escape closes the video with its card.");
       assert.equal(await frame.count(), 0, "Closing the card stops playback.");
-      await page.waitForFunction(mobile => mobile
-        ? document.activeElement?.matches('.point-preview__link')
-        : document.activeElement?.dataset.mapId === 'youtube', width <= 900);
-      assert.equal(await page.evaluate(mobile => mobile
-        ? document.activeElement?.matches('.point-preview__link')
-        : document.activeElement?.dataset.mapId === 'youtube', width <= 900), true,
-        "Closing returns focus to the originating preview or map point.");
+      await page.waitForFunction(() => document.activeElement?.dataset.mapId === 'youtube');
+      assert.equal(new URL(page.url()).searchParams.has('preview'), false, 'Escape goes straight back to the map.');
       await page.keyboard.press("Enter");
       await poster.waitFor({ state: "visible" });
       assert.equal(await originalDocument.evaluate(saved => saved === document), true,
@@ -258,10 +253,10 @@ try {
       if (theme === "light" && ["desktop", "mobile", "compact"].includes(label)) {
         const requestsBefore = thirdParty.length;
         // The player tests above switch cards directly, creating synthetic history.
-        // Start the Escape journey from the actual point and its mobile preview.
+        // Start the Escape journey from the actual map point.
         await page.goto(`${origin}/?scene=map`, { waitUntil: "load" });
         await page.locator('[data-map-id="parfenov"]').click();
-        if (width <= 900) await page.locator('.point-preview__link').click();
+        assert.equal(await page.locator('.point-preview:visible').count(), 0, 'A personal point opens its card in one action.');
         await page.locator('[data-map-inspector].is-open[data-selected-map-id="parfenov"]').waitFor();
         assert.equal(await player.isVisible(), false, "The film playlist opens externally, without an embedded player.");
         assert.equal(await player.locator("iframe").count(), 0);
@@ -275,14 +270,12 @@ try {
         await page.locator("[data-map-link]").focus();
         const quoteDocument = await page.evaluateHandle(() => document);
         await page.keyboard.press("Escape");
-        await page.waitForFunction(mobile => mobile
-          ? document.activeElement?.matches('.point-preview__link')
-          : document.activeElement?.dataset.mapId === 'parfenov', width <= 900);
+        await page.waitForFunction(() => document.activeElement?.dataset.mapId === 'parfenov');
         // Exercise the real keyboard transition after Escape rather than
         // re-importing the controller through Chromium's evaluation context.
         await page.locator('[data-map-id="youtube"]').focus();
         await page.keyboard.press("Enter");
-        if (width <= 900) await page.locator('.point-preview__link').click();
+        assert.equal(await page.locator('.point-preview:visible').count(), 0, 'A personal point opens its card in one action.');
         await player.waitFor({ state: "visible" });
         assert.equal(await quoteDocument.evaluate(saved => saved === document), true,
           "Leaving a quotation and opening another point preserves the document.");

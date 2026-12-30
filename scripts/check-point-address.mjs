@@ -43,20 +43,21 @@ try {
       }
       if (width <= 900) {
         await page.goto(`${origin}/?scene=map&preview=${from}#map`);
-        await page.locator('.point-preview').waitFor({ state: 'visible' });
-        assert.equal(new URL(page.url()).searchParams.get('preview'), to);
-        const link = new URL(await page.locator('.point-preview__link').getAttribute('href'));
-        assert.equal(link.searchParams.get('point'), to);
-        assert.equal(link.searchParams.get('preview'), to);
-        await page.locator('.point-preview__link').click();
+        await page.locator('[data-map-inspector].is-open').waitFor();
+        assert.equal(new URL(page.url()).searchParams.get('point'), to);
+        assert.equal(new URL(page.url()).searchParams.has('preview'), false);
+        assert.equal(await page.locator('.point-preview:visible').count(), 0);
+        await page.keyboard.press('Escape');
+        await page.waitForFunction(id => document.activeElement?.dataset.mapId === id, to);
+        await page.keyboard.press('Enter');
         await page.locator('[data-map-inspector].is-open').waitFor();
         await page.goBack();
-        await page.waitForFunction(() => !document.querySelector('[data-map-inspector]').classList.contains('is-open'));
-        assert.equal(new URL(page.url()).searchParams.get('preview'), to);
+        await page.waitForFunction(id => document.activeElement?.dataset.mapId === id, to);
         await page.goForward();
         await page.locator('[data-map-inspector].is-open').waitFor();
+        assert.equal(new URL(page.url()).searchParams.get('point'), to);
         await page.keyboard.press('Escape');
-        await page.waitForFunction(() => document.activeElement?.matches('.point-preview__link'));
+        await page.waitForFunction(id => document.activeElement?.dataset.mapId === id, to);
       }
       console.log(`PASS ${engine} ${width}px: ${from} → ${to}, direct link, reload and return`);
       await page.close();

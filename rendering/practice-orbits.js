@@ -90,7 +90,7 @@ function initializePracticeOrbits() {
       button.addEventListener('click',()=>{active=null;returnTo=mobile.matches?node:button;tooltip.hidden=true;});
       layer.append(button);return moon;
     }));
-    const preview=doc.querySelector('.point-preview'),picker=doc.createElement('div'),backButton=doc.createElement('button');
+    const preview=doc.querySelector('.point-preview'),picker=doc.createElement('div');
     picker.className='project-orbit-picker';picker.hidden=true;picker.tabIndex=-1;
     // Adjacent glass planes share one material; content scrolls behind the header.
     const pickerHead=preview.querySelector('.point-preview__head'),pickerGlass=doc.createElement('div');
@@ -114,21 +114,14 @@ function initializePracticeOrbits() {
       preview.addEventListener(type,()=>{pendingTop=null;},{passive:true});
     }
     const pickerSize=new ResizeObserver(sizePickerHead);pickerSize.observe(pickerHead);pickerSize.observe(preview);
-    backButton.type='button';backButton.className='project-orbit-back';backButton.textContent='Все проекты';backButton.hidden=true;
-    preview.querySelector('.point-preview__head').before(backButton);
-    preview.querySelector('.point-preview__description').before(picker);
+    preview.append(picker);
     const motionStatus=doc.createElement('p');motionStatus.hidden=true;motionStatus.setAttribute('role','status');
     motionStatus.textContent='Движение приостановлено. Проекты по-прежнему можно открыть.';
     picker.before(motionStatus);
     node.addEventListener('click',()=>{returnTo=node;});
-    backButton.addEventListener('click',()=>history.back());
     watchReading(picker,pickerTop=>{
       if(preview.inert||picker.hidden||pendingTop!=null||pickerTop===(history.state?.pickerTop??0))return;
       history.replaceState({...history.state,pickerRow:null,pickerTop},'');
-    });
-    watchReading(preview,previewTop=>{
-      if(preview.inert||!picker.hidden||previewTop===(history.state?.previewTop??0))return;
-      history.replaceState({...history.state,previewTop},'');
     });
     for(const group of groups){
       const section=doc.createElement('section'),heading=doc.createElement('h3');heading.textContent=group.title;
@@ -156,7 +149,6 @@ function initializePracticeOrbits() {
           returnTo=node;
           history.replaceState({...history.state,pickerRow:item.id,pickerTop:picker.scrollTop},'');
           doc.querySelector(`.map-node[data-map-id="${item.id}"]`)?.click();
-          history.replaceState({...history.state,pickerProject:item.id},'');
         });
         section.append(button);
       }
@@ -202,18 +194,12 @@ function initializePracticeOrbits() {
       preview.classList.toggle('is-project-picker',selected);picker.hidden=!selected;
       pickerGlass.hidden=headerGlass.hidden=!selected;preview.dataset.materialActive=selected?'none':'always';
       if(selected)sizePickerHead();
-      backButton.hidden=!mobile.matches||!history.state?.pickerProject||selected||preview.hidden;
       if(entering){
         const {pickerTop=0,pickerRow}=history.state||{};
         if(!preview.inert&&(pickerRow||pickerTop)){
           const row=pickerRow&&picker.querySelector('[data-picker-project="'+CSS.escape(pickerRow)+'"]');
           (row||picker).focus({preventScroll:true});
         }
-      }
-      if(!preview.hidden){
-        preview.scrollTop=selected?0:history.state?.previewTop||0;
-        if(preview.scrollTop&&!preview.inert&&doc.activeElement===doc.body)
-          preview.querySelector('h2').focus({preventScroll:true});
       }
       if(selected)scheduleAtlas();
     };

@@ -1,7 +1,5 @@
 import {pane, watchReading} from './pane-viewport.js';
-import { mapItems, getMapPreviewPoster, principleItems } from './map-data.js';
-import { updateWorkTags } from './work-tags.js';
-import { setLinkedText } from './preferences.js';
+import { principleItems } from './map-data.js';
 import { mapButtons, clearMapSelection, selectMapItem, requestMapLinksRender, syncMapNodeAvailability, setMapRovingId, setTimeMode } from './map-engine.js';
 
 const compact = pane.media('(max-width: 900px)');
@@ -21,16 +19,12 @@ const returnHome = document.querySelector('[data-focused-return]');
 const mobileDock = document.querySelector('.mobile-first-dock');
 const preview = document.querySelector('.point-preview');
 const previewTitle = preview.querySelector('h2');
-const previewActions = preview.querySelector('.point-preview__actions');
-const previewLink = previewActions.querySelector('.point-preview__link');
-const principlesLink = previewActions.querySelector('[data-open-principles]');
+const pickerId = preview.dataset.mapPicker;
 const previewClose = preview.querySelector('button');
 const map = document.querySelector('[data-practice-map]');
 // Keep the overlay in the main landmark, outside the map's isolated stack.
 map.after(preview);
 let previewId = null;
-let returnToPreview = false;
-let wasReading = false;
 let overviewReturn = false;
 let restoring = false;
 let sceneRevision = 0, sceneAnimations = [];
@@ -115,77 +109,30 @@ for (const [id, [direction, name]] of Object.entries(landmarks)) {
   sync();
 }
 
-const summaries = {
-  eleven: 'Сайт велопроекта Виктора Доронина: 11 111 км за 31 день. История заезда, маршрут и ритм дня и ночи.',
-  'ks-fish': 'Каталог, рецепты и «Судовой журнал» московской рыбной лавки.',
-  [principleLandmarkId]: 'О данных, интуиции и том, как рождается идея продукта.',
-  youtube: 'Игровые видео и любимый стрим Дмитрия Куплинова.',
-};
-const actionLabel = item => item.id === 'garage' ? 'О работе в Музее'
-  : item.id === 'private-practice' ? 'Проекты частной практики'
-  : item.kind === 'practice' ? 'Читать принцип'
-  : item.id === 'running' ? 'О беге'
-  : item.kind === 'personal' ? 'Подробнее'
-  : item.kind === 'project' ? 'Открыть кейс' : 'Подробнее о работе';
-
 function writePreview(id, replace = false) {
   const url = new URL(location.href);
   const previewEntry = !url.searchParams.has('preview') && id;
   if (id) url.searchParams.set('preview', id);
   else url.searchParams.delete('preview');
-  history[replace ? 'replaceState' : 'pushState']({...history.state, previewEntry, pickerProject:null, pickerRow:null, pickerTop:0, previewTop:0}, '', url);
+  history[replace ? 'replaceState' : 'pushState']({...history.state, previewEntry, pickerRow:null, pickerTop:0}, '', url);
 }
 function previewFromUrl(url) {
   return url.hash === '#principles' ? null : url.searchParams.get('preview');
 }
-function positionPreview() {
-  if (!previewId || preview.hidden) return;
-  const node = mapButtons.get(previewId)?.getBoundingClientRect();
-  const dockTop = document.querySelector('.mobile-first-dock').getBoundingClientRect().top;
-  const headerBottom = Math.max(12, Math.min(header.getBoundingClientRect().bottom, pane.height * .42));
-  const midpoint = (headerBottom + dockTop) / 2;
-  const above = node && node.y + node.height / 2 > midpoint;
-  preview.dataset.placement = above ? 'above' : 'below';
-  preview.style.setProperty('--preview-top', `${Math.max(68, headerBottom + 12)}px`);
-}
-function showPreview(id, { write = true, focus = true } = {}) {
-  const item = mapItems.find(item => item.id === id);
-  if (!item || !compact.matches) return;
-  previewId = id;
-  selectMapItem(id, { reveal: false, updateHistory: false });
-  previewTitle.textContent = landmarks[id]?.[1] || item.title;
-  preview.querySelector('.point-preview__kind').textContent = item.kindLabel;
-  const firstSentence = item.description.split(/(?<=[.!?])\s+/)[0];
-  const summary = summaries[id] || (firstSentence.length > 240 ? firstSentence.slice(0, 237).replace(/\s+\S*$/, '') + '…' : firstSentence);
-  setLinkedText(preview.querySelector('.point-preview__description'), summary, item.descriptionCredit);
-  updateWorkTags(preview, id);
-  const tags = preview.querySelector(':scope > .work-tags');
-  if (tags) previewActions.before(tags);
-  const image = preview.querySelector('img');
-  const poster = getMapPreviewPoster(item);
-  image.hidden = !poster;
-  preview.classList.toggle('has-image', Boolean(poster));
-  if (poster) image.src = poster;
-  else image.removeAttribute('src');
-  image.alt = '';
-  const url = new URL(location.href);
-  url.searchParams.set('point', id);
-  url.searchParams.set('preview', id);
-  url.hash = 'map';
-  previewLink.href = url;
-  previewLink.querySelector('span').textContent = actionLabel(item);
-  principlesLink.hidden = item.kind !== 'practice';
+function showPicker({ write = true, focus = true } = {}) {
+  if (!compact.matches) return;
+  previewId = pickerId;
+  selectMapItem(pickerId, { reveal: false, updateHistory: false });
+  previewTitle.textContent = landmarks[pickerId][1];
   preview.hidden = false;
   document.body.classList.add('has-point-preview');
-  mapButtons.forEach((button, key) => button.setAttribute('aria-expanded', String(key === id)));
-  if (write) writePreview(id);
-  positionPreview();
+  mapButtons.forEach((button, key) => button.setAttribute('aria-expanded', String(key === pickerId)));
+  if (write) writePreview(pickerId);
   syncReading();
   if (focus) previewTitle.focus({ preventScroll: true });
 }
 function hidePreview() {
   previewId = null;
-  returnToPreview = false;
   preview.hidden = true;
   document.body.classList.remove('has-point-preview');
 }
@@ -209,6 +156,16 @@ function describePrincipleLandmark(focused) {
   if (references.size) button.setAttribute('aria-describedby', [...references].join(' '));
   else button.removeAttribute('aria-describedby');
 }
+function syncLandmarkMaterials() {
+  const compactLabels = document.documentElement.hasAttribute('data-density');
+  const focused = document.body.classList.contains('has-focused-home');
+  for (const [id, [direction]] of Object.entries(landmarks)) {
+    const label = labels.querySelector(`[data-map-label-id="${id}"]`);
+    const plain = compactLabels || (focused && (direction || id === 'youtube'));
+    label.dataset.materialActive = plain ? 'none' : 'always';
+  }
+}
+new MutationObserver(syncLandmarkMaterials).observe(document.documentElement, { attributeFilter: ['data-density'] });
 function setScene(focused, { write = false, focus = false } = {}) {
   focused = focused && compact.matches;
   describePrincipleLandmark(focused);
@@ -217,11 +174,8 @@ function setScene(focused, { write = false, focus = false } = {}) {
   document.body.classList.toggle('has-full-mobile-map', compact.matches && !focused);
   document.body.toggleAttribute('data-mobile-preview-ui', compact.matches);
   pane.syncState();
-  for (const [id, [direction]] of Object.entries(landmarks)) {
-    const label = document.querySelector(`[data-map-label-id="${id}"]`);
-    if (id === 'a-house') label.classList.toggle('mobile-landmark', focused);
-    label.dataset.materialActive = focused && (direction || id === 'youtube') ? 'none' : 'always';
-  }
+  labels.querySelector('[data-map-label-id="a-house"]').classList.toggle('mobile-landmark', focused);
+  syncLandmarkMaterials();
   if (focused) {
     home.prepend(header);
     field.append(camera, labels);
@@ -236,7 +190,7 @@ function setScene(focused, { write = false, focus = false } = {}) {
   }
   syncMapNodeAvailability();
   setMapRovingId((previewId && !mapButtons.get(previewId)?.inert ? previewId : [...mapButtons].find(([, button]) => !button.inert)?.[0]) || 'garage');
-  mapButtons.forEach(button => button.setAttribute('aria-controls', compact.matches ? 'mobile-point-preview' : 'map-inspector'));
+  mapButtons.forEach((button, id) => button.setAttribute('aria-controls', compact.matches && id === pickerId ? preview.id : 'map-inspector'));
   requestMapLinksRender();
   syncMeasurements();
   window.dispatchEvent(new Event('resize'));
@@ -254,20 +208,9 @@ function syncReading() {
   labels.inert = folded || compact.matches && reading;
   mobileDock.inert = folded || compact.matches && document.body.classList.contains('has-constellation-nav');
   preview.inert = folded || reading || preview.hidden;
-  if (wasReading && !reading && returnToPreview && previewId) {
-    const id = previewId;
-    returnToPreview = false;
-    requestAnimationFrame(() => {
-      if (previewId !== id || preview.inert) return;
-      showPreview(id, { write: false, focus: false });
-      previewLink.focus({ preventScroll: true });
-    });
-  }
-  wasReading = reading;
 }
 function syncMeasurements() {
   document.documentElement.style.setProperty('--focused-author-bottom', `${Math.ceil(header.getBoundingClientRect().bottom)}px`);
-  positionPreview();
 }
 function restoreScene(event) {
   if (restoring) return;
@@ -283,20 +226,15 @@ function restoreScene(event) {
   const point = url.searchParams.get('point');
   const id = previewFromUrl(url);
   // A direct case link needs the complete map as its return destination.
-  // Preview links retain the introductory scene and its selected point.
   if (!event && compact.matches && point && history.state?.cardEntry !== point
     && !url.searchParams.has('preview') && url.hash !== '#principles') {
     url.searchParams.set('scene', 'map');
     history.replaceState(history.state, '', url);
   }
   setScene(url.searchParams.get('scene') !== 'map' && url.searchParams.get('view') !== 'time');
-  if (id && (!point || point === id)) {
-    if (point) returnToPreview = true;
-    showPreview(id, { write: false, focus: false });
-  } else if (previewId && previewId !== id) {
-    // The map router owns its selected point when a URL replaces the preview.
-    hidePreview();
-  }
+  if (compact.matches && id === pickerId && !point) {
+    showPicker({ write: false, focus: false });
+  } else if (previewId) hidePreview();
   restoring = false;
   if (responsive) requestAnimationFrame(() => requestAnimationFrame(() => {
     if (revision !== sceneRevision) return;
@@ -304,14 +242,8 @@ function restoreScene(event) {
     pane.syncState();
   }));
 }
-window.addEventListener('mobile-point-request', event => showPreview(event.detail.id));
+window.addEventListener('mobile-point-request', () => showPicker());
 previewClose.addEventListener('click', () => closePreview());
-previewLink.addEventListener('click', event => {
-  if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-  event.preventDefault();
-  returnToPreview = true;
-  selectMapItem(previewId, { reveal: true });
-});
 document.addEventListener('keydown', event => {
   if (event.key === 'Escape' && previewId && !preview.inert) {
     event.preventDefault();

@@ -208,7 +208,7 @@ for (const engine of [process.argv[2] || 'chromium']) {
       assert.equal(await page.locator('.ad-map-home,.ad-landmarks,.ad-utilities,.ad-intro').count(),0,'Rejected home/navigation experiment is absent');
       await declineAnalyticsNotice(page);
       await page.locator('[data-map-id="garage-site"]').click();
-      if (width <= 900) await page.locator('.point-preview__link').click();
+      assert.equal(await page.locator('.point-preview:visible').count(),0,'A case opens directly from its point');
       await page.waitForFunction(() => document.body.hasAttribute('data-case-open'));
       assert.equal((await measure()).top,0,'Reopening starts at the beginning');
       const checkHeldFrame = async time => {

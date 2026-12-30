@@ -542,9 +542,10 @@ try {
             'The project edge begins at the visible boundary below its pinned header');
           await selectionAndFocus(page, '.project-orbit-picker', '.project-atlas-name', '.project-orbit-picker [data-picker-project]');
           await page.locator('.project-orbit-picker [data-picker-project]').last().click();
-          await page.locator('.project-orbit-back').click();
+          await page.locator('[data-map-inspector].is-open [data-close-inspector]').click();
+          await page.waitForFunction(() => document.activeElement === [...document.querySelectorAll('[data-picker-project]')].at(-1));
           await picker.waitFor({ state: 'visible' });
-          await assertNative(page, '.project-orbit-picker', 'project index after preview return');
+          await assertNative(page, '.project-orbit-picker', 'project index after case return');
           assert.equal(await page.locator('.point-preview').getAttribute('data-scroll-edge'), null,
             'The preview material stays separate from the scrolling project list');
         } finally {

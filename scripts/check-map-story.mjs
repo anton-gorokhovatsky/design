@@ -494,8 +494,8 @@ try{
  await enlarged.waitForFunction(()=>!document.querySelector('[data-map-links]').hasAttribute('data-layout-pending'));
  assert.equal(await enlarged.locator('.orbital-radar i span:visible').count(),2);
  await enlarged.locator('[data-map-id="ilmix"]').focus();await enlarged.keyboard.press('Enter');
- await enlarged.locator('.point-preview:not([hidden])').waitFor();
- assert.equal(await enlarged.locator('.point-preview h2').evaluate(e=>e.scrollWidth>e.clientWidth+1),false,'A large-text point title stays readable beside or below its logo');
+ await enlarged.locator('[data-map-inspector].is-open[data-selected-map-id="ilmix"]').waitFor();
+ assert.equal(await enlarged.locator('[data-map-title]').evaluate(e=>e.scrollWidth>e.clientWidth+1),false,'A large-text point title stays readable after a single keypress');
  await enlarged.close();
  // Visible glyph centres share the menu axis at every supported compact/text size.
  const axisPage=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});
