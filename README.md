@@ -393,12 +393,8 @@ instead of adding Storybook:
   WCAG conformance or replace a screen-reader session.
 - `node scripts/check-performance-budget.mjs` keeps CSS, runtime, preloaded
   fonts, and their combined first-party source under explicit budgets and
-  forbids eager video. The 7 October baseline reserves about 6–8% for bounded
-  source maintenance: 256 KiB CSS, 352 KiB runtime and 720 KiB initial source.
-  Independently compressed assets also have limits: 48 KiB CSS, 108 KiB runtime,
-  272 KiB including preloaded fonts. Deterministic per-file gzip is a guardrail,
-  not a measurement of CDN transfer or real-user speed. Architecture/font changes need measured evidence beyond
-  this guardrail; line count alone is not a reason to rewrite working layers.
+  forbids eager video. The [budget reference](#initial-page-budgets) explains
+  how the gate measures complete pages, search and individual cases.
 - `node scripts/check-css-cascade.mjs --report-overridden` inventories earlier
   declarations that the same selector/media unconditionally replaces later.
   A bounded `--fix-overridden-range=<first>:<last>` is allowed only as one
@@ -493,6 +489,27 @@ Publication requires a successful Quality push run for the exact candidate
 and waits at most five minutes for it. After an interruption,
 `pnpm release --resume <full-SHA>` reuses the candidate from a clean checkout.
 The script advances `gh-pages` and verifies the public HTML and runtime bytes.
+On resume, successful local scenarios are reusable for 24 hours only for the
+same commit, tree, published base, check plan and local environment. Missing,
+invalid or expired results trigger the original checks. Quality and public
+verification always run. Local receipts stay under the Git directory.
+
+On the release Mac, add `--background` to the release command or use
+`pnpm release --resume <full-SHA> --background` during a queue. The terminal
+reports a pending release, not deployment. A private checkout and a per-commit
+LaunchAgent survive closing the terminal. While logged in, the Mac checks
+Quality once a minute for up to 24 hours. A failed run, a newer main, a
+different Pages baseline or a changed private checkout stops publication. Use
+`node scripts/release-background.mjs --status <full-SHA>` for the result
+or `--cancel <full-SHA>` to stop an outstanding wait. Cancellation cannot
+undo a push. Logs stay under
+`~/Library/Application Support/gorokhovatsky.tech/releases/<full-SHA>/`.
+A verified job removes its private checkout. The original checkout is untouched.
+
+Default release captures go to `.qa-artifacts/releases/`. On the release Mac,
+a later successful release in the same checkout moves untouched successful
+captures older than 14 days to Trash. Failed checks, changed directories, custom destinations and
+source material are excluded.
 
 Run browser checks locally on Anton’s Mac by default. For the full Chromium
 and WebKit matrix, run `pnpm check`. Use Actions → Quality → Run workflow
@@ -512,6 +529,11 @@ a 320 KiB compressed limit. The check adds the preloaded WOFF2 files to the
 sizes of the individual text resources compressed with Node/zlib. Actual CDN
 transfer sizes can vary. [Boundary tests](scripts/check-performance-budget.test.mjs)
 cover individual resources and the combined page.
+
+The deferred search index, shared links and largest case together have
+80 KiB of source and 26 KiB compressed. Each case also has a separate
+12 KiB source and 5 KiB compressed limit. The largest raw and compressed
+cases can differ. This allowance applies only after a visitor requests data.
 
 Long CSS explanations live in [CSS rationale](docs/css-rationale.md); short
 comments remain beside the unchanged selectors and declarations.

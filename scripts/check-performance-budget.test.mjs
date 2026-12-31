@@ -10,7 +10,7 @@ import { gzipSync } from "node:zlib";
 const entropy = length => Buffer.concat(Array.from({ length: Math.ceil(length / 40) },
   (_, index) => createHash("sha256").update(String(index)).digest()))
   .toString("base64").slice(0, length);
-const check = ({ html = "", css = "", runtime = "", font = 0, story = "", point = "" } = {}) => {
+const check = ({ html = "", css = "", runtime = "", font = 0, story = "", point = "", search = "{}" } = {}) => {
   const root = mkdtempSync(join(tmpdir(), "portfolio-budget-"));
   try {
     for (const dir of ["scripts", "js", "assets"]) mkdirSync(join(root, dir));
@@ -20,7 +20,7 @@ const check = ({ html = "", css = "", runtime = "", font = 0, story = "", point 
     writeFileSync(join(root, "styles.css"), css);
     writeFileSync(join(root, "assets/story.js"), story);
     writeFileSync(join(root, "js/test.js"), runtime);
-    writeFileSync(join(root, "js/test.json"), "{}");
+    writeFileSync(join(root, "js/test.json"), search);
     writeFileSync(join(root, "js/point.json"), point);
     writeFileSync(join(root, "assets/test.woff2"), Buffer.alloc(font));
     return spawnSync(process.execPath, [join(root, "scripts/check-performance-budget.mjs")], { encoding: "utf8" });
@@ -32,11 +32,21 @@ test("complete initial page includes HTML", () => {
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /70\.1 KiB initial HTML\/CSS\/JS\/fonts/);
 });
-test("search and the largest case share the existing source and gzip budgets", () => {
+test("one case cannot spend the search allowance", () => {
   const raw = check({ point: "a".repeat(56 * 1024) });
-  assert.equal(raw.status, 1); assert.match(raw.stderr, /deferredData: .* exceeds/);
+  assert.equal(raw.status, 1); assert.match(raw.stderr, /singleCase: .* exceeds/);
   const compressed = check({ point: entropy(36000) });
-  assert.equal(compressed.status, 1); assert.match(compressed.stderr, /deferredDataGzip: .* exceeds/);
+  assert.equal(compressed.status, 1); assert.match(compressed.stderr, /singleCaseGzip: .* exceeds/);
+});
+
+test("search and the largest case still have combined raw and gzip ceilings", () => {
+  const next = check({ search: entropy(25000) + "x".repeat(32 * 1024), point: entropy(4000) });
+  assert.equal(next.status, 0, next.stderr);
+  const raw = check({ search: "a".repeat(73 * 1024), point: "b".repeat(8 * 1024) });
+  assert.equal(raw.status, 1); assert.match(raw.stderr, /deferredData: .* exceeds/);
+  const gzip = check({ search: entropy(34000), point: entropy(4000) });
+  assert.equal(gzip.status, 1); assert.match(gzip.stderr, /deferredDataGzip: .* exceeds/);
+  assert.doesNotMatch(gzip.stderr, /singleCase|deferredData:/);
 });
 
 test("HTML source growth is bounded", () => {

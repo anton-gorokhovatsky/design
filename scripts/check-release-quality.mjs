@@ -101,3 +101,5 @@ const independent = getPublicationAssets(fileURLToPath(new URL('../', import.met
 assert.ok(independent.htmlHash && independent.html.includes('data-site-version'));
 assert.ok(!independent.assets.some(asset => asset.path.startsWith('js/')));
 console.log('PASS version serialization and independent HTML publication proof.');
+
+await import("./check-release-resume.mjs");

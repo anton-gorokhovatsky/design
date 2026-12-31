@@ -5,6 +5,9 @@ import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { candidateTree, environment, evidenceRoot, git, planKey, receipts, rejectFilteredChecks, requireCleanCandidate } from "./release-evidence.mjs";
+import { browserOutput, rotateOutputs } from "./release-artifacts.mjs";
+import { enqueue, qualityArgs } from "./release-background.mjs";
 import { waitForQuality } from "./release-quality.mjs";
 import { readPublishedVersion, prepareSiteVersion, verifyCandidateVersion } from "./release-version.mjs";
 import { onlyIndependentChecks, localScopeFor, localBrowserChecksFor, localContractChecksFor } from "./check-profiles.mjs";
@@ -81,6 +84,7 @@ const parseArguments = () => {
     message: "",
     publicUrl: defaultPublicUrl,
     resume: "",
+    background: false,
     includeUnpublished: false,
   };
 
@@ -93,6 +97,8 @@ const parseArguments = () => {
     } else if (argument === "--file" || argument === "-f") {
       options.files.push(args[index + 1] || "");
       index += 1;
+    } else if (argument === "--background") {
+      options.background = true;
     } else if (argument === "--resume") {
       options.resume = args[index + 1] || "";
       index += 1;
@@ -243,46 +249,80 @@ const ensureMainCandidate = async commit => {
     throw new Error("main changed during verification; refusing to publish an older commit.");
   }
 };
-const checkLocalBrowsers = async plan => {
-  const browserSmoke = localBrowserChecksFor(plan);
-  if (browserSmoke.length) {
-    await run(process.execPath, ["scripts/check-release-preflight.mjs", `--checks=${browserSmoke.join(",")}`], {
-      label: `Run local browser preflight: ${browserSmoke.join(",")}`,
-    });
+const checkLocalBrowsers = async (plan, cached, verify) => {
+  const results = new Map();
+  let complete;
+  const check = async (id, args) => {
+    const execute = async () => {
+      complete ??= browserOutput(projectRoot);
+      await run(process.execPath, args);
+    };
+    if (cached) return cached.check(id, execute, verify);
+    await execute();
+    results.set(id, Date.now());
+  };
+  // The preflight owns its two-engine checks, including the under-load
+  // variant. Only a complete successful invocation certifies a scenario.
+  const smoke = localBrowserChecksFor(plan);
+  const failures = [];
+  for (const name of smoke) {
+    try {
+      await check("preflight/" + name, ["scripts/check-release-preflight.mjs", "--checks=" + name]);
+    } catch (error) { failures.push(error.message); }
   }
-  const exactChecks = localContractChecksFor(plan);
-  if (exactChecks.length) {
-    const results = await Promise.allSettled(["chromium", "webkit"].map(browser => {
-      const selected = exactChecks.filter(id => browser === "chromium" || id !== "reels");
-      if (!selected.length) return;
-      return run(process.execPath, ["scripts/check-project.mjs", `--scope=${browser}`, `--checks=${selected.join(",")}`]);
-    }));
-    const failures = results.filter(result => result.status === "rejected");
-    if (failures.length) throw new Error(failures.map(result => result.reason.message).join("\n"));
+  const exact = localContractChecksFor(plan);
+  await Promise.all(["chromium", "webkit"].map(async browser => {
+    for (const name of exact) {
+      if (browser === "webkit" && name === "reels") continue;
+      try {
+        await check(browser + "/" + name, ["scripts/check-project.mjs", "--scope=" + browser, "--checks=" + name]);
+      } catch (error) { failures.push(error.message); }
+    }
+  }));
+  if (failures.length) throw new Error(failures.join("\n"));
+  complete?.();
+  return results;
+};
+
+const checkQuality = commit => waitForQuality({
+  commit,
+  readRuns: async timeoutMs => {
+    const { stdout } = await run("gh", qualityArgs(commit), { capture: true, label: "", timeoutMs });
+    return JSON.parse(stdout);
+  },
+});
+
+const testEnvironment = plan => localBrowserChecksFor(plan).length || localContractChecksFor(plan).length
+  ? environment(projectRoot) : null;
+const proofFor = (plan, commit, tree, env) => receipts(evidenceRoot(projectRoot),
+  { commit, tree, env, plan: planKey(plan) });
+
+const ensureBaseline = (base, commit) => {
+  const expected = process.env.RELEASE_EXPECTED_BASE;
+  if (expected && ((base !== expected && base !== commit) || !(Date.now() < Number(process.env.RELEASE_EXPIRES)))) {
+    throw new Error("The pending release expired or its published baseline changed.");
   }
 };
 
-const publishVerifiedCommit = async (commit, publicUrl, localRuntime, plan, resume = false) => {
-  await waitForQuality({
-    commit,
-    readRuns: async timeoutMs => {
-      const { stdout } = await run("gh", [
-        "run", "list", "--workflow", "quality.yml", "--branch", "main",
-        "--event", "push", "--commit", commit, "--limit", "10",
-        "--json", "databaseId,attempt,headSha,headBranch,event,workflowName,status,conclusion,url",
-      ], { capture: true, label: "", timeoutMs });
-      return JSON.parse(stdout);
-    },
-  });
+const publishVerifiedCommit = async (commit, publicUrl, localRuntime, plan, tree, resume = false) => {
+  await checkQuality(commit);
   const candidateHtml = (await run("git", ["show", `${commit}:index.html`], { capture: true })).stdout;
   verifyCandidateVersion(candidateHtml, commit, await publishedVersion(commit));
   await ensureMainCandidate(commit);
-  // The main refspec is a no-op on the expected SHA. If Git discovers a
-  // different main tip, its rejected lease also aborts the Pages update.
-  await run("git", [
-    "push", "--atomic", `--force-with-lease=refs/heads/main:${commit}`, "origin",
-    `${commit}:refs/heads/main`, `${commit}:refs/heads/gh-pages`,
-  ], { label: "Publish the exact Quality-approved commit" });
+  requireCleanCandidate(projectRoot, commit, tree);
+  ensureBaseline(plan.base, commit);
+  const published = git(projectRoot, ["ls-remote", "origin", "refs/heads/gh-pages"]).split(/\s+/)[0];
+  if (published !== plan.base) throw new Error("gh-pages changed during the release.");
+  if (published !== commit) {
+    git(projectRoot, ["merge-base", "--is-ancestor", plan.base, commit]);
+    // The main refspec is a no-op on the expected SHA. If Git discovers a
+    // different main tip, its rejected lease also aborts the Pages update.
+    await run("git", [
+      "push", "--atomic", "--force-with-lease=refs/heads/main:" + commit,
+      "--force-with-lease=refs/heads/gh-pages:" + plan.base, "origin",
+      `${commit}:refs/heads/main`, `${commit}:refs/heads/gh-pages`,
+    ], { label: "Publish the exact Quality-approved commit" });
+  }
   await verifyRemoteBranches(commit);
   await verifyPublicRelease(publicUrl, commit, localRuntime);
   if (localBrowserChecksFor(plan).length || (resume && !onlyIndependentChecks(plan))) {
@@ -290,9 +330,15 @@ const publishVerifiedCommit = async (commit, publicUrl, localRuntime, plan, resu
       label: "Open the published map in Chromium and WebKit",
     });
   }
+  try { rotateOutputs(projectRoot); }
+  catch (error) { console.warn("Kept older browser captures:", error.message); }
 };
 
 const options = parseArguments();
+rejectFilteredChecks(process.env);
+if (options.background && (options.publicUrl !== defaultPublicUrl || process.platform !== "darwin" || process.env.RELEASE_EXPECTED_BASE)) {
+  fail("Background release requires the local Mac and the canonical URL.");
+}
 if (options.resume) {
   const [head] = await readGitLines(["rev-parse", "HEAD"]);
   const status = await readGitLines(["status", "--porcelain=v1", "--untracked-files=all"]);
@@ -303,8 +349,23 @@ if (options.resume) {
     await fetchPublishedBaseline();
     const plan = planRelease({ projectRoot, target: head });
     if (!onlyIndependentChecks(plan)) verifyRuntimeAssetVersions(projectRoot);
-    await checkLocalBrowsers(plan);
-    await publishVerifiedCommit(head, options.publicUrl, getLocalRuntimeAssets(plan), plan, true);
+    const tree = git(projectRoot, ["rev-parse", "HEAD^{tree}"]);
+    await ensureMainCandidate(head);
+    ensureBaseline(plan.base, head);
+    if (options.background) {
+      enqueue(projectRoot, head, plan.base, tree);
+      process.exit(0);
+    }
+    // A pending or rejected candidate does not consume browser time.
+    await checkQuality(head);
+    const env = testEnvironment(plan);
+    const verify = () => {
+      requireCleanCandidate(projectRoot, head, tree);
+      if (testEnvironment(plan) !== env) throw new Error("Local test environment changed during verification.");
+    };
+    await checkLocalBrowsers(plan, proofFor(plan, head, tree, env), verify);
+    verify();
+    await publishVerifiedCommit(head, options.publicUrl, getLocalRuntimeAssets(plan), plan, tree, true);
     console.log(`\nRelease complete: ${head}`);
     process.exit(0);
   } catch (error) {
@@ -412,6 +473,8 @@ try {
     { label: "Verify the real GitHub push path" },
   );
   const plan = planRelease({ projectRoot });
+  const tree = candidateTree(projectRoot, options.files);
+  const env = testEnvironment(plan);
   console.log(`\nRelease checks: ${plan.mode}. ${plan.reason}`);
   // The blocking browser pass is local. GitHub's push run checks the
   // static contract of this exact commit. The matrix remains an audit plan.
@@ -419,7 +482,10 @@ try {
   await run(process.execPath, ["scripts/check-project.mjs", `--scope=${localScopeFor(plan)}`], {
     label: `Run the selected local preflight: ${localScopeFor(plan)}`,
   });
-  await checkLocalBrowsers(plan);
+  const passes = await checkLocalBrowsers(plan);
+  if (candidateTree(projectRoot, options.files) !== tree || testEnvironment(plan) !== env) {
+    throw new Error("The release tree or test environment changed during verification.");
+  }
   if (!onlyIndependentChecks(plan)) verifyRuntimeAssetVersions(projectRoot);
   console.log("\n✓ The selected publication assets are ready.");
   await run("git", ["add", "--", ...options.files], {
@@ -436,12 +502,21 @@ try {
     label: "Create the release commit",
   });
   const [commit] = await readGitLines(["rev-parse", "HEAD"]);
+  requireCleanCandidate(projectRoot, commit, tree);
+  const committed = planRelease({ projectRoot, target: commit });
+  if (planKey(committed) !== planKey(plan)) throw new Error("Committed release scope differs from preflight.");
+  const proof = proofFor(plan, commit, tree, env);
+  for (const [id, time] of passes) proof.save(id, time);
   const localRuntime = getLocalRuntimeAssets(plan);
 
   await run("git", ["push", "origin", `${commit}:refs/heads/main`], {
     label: "Send the candidate to Quality without changing production",
   });
-  await publishVerifiedCommit(commit, options.publicUrl, localRuntime, plan);
+  if (options.background) {
+    enqueue(projectRoot, commit, plan.base, tree);
+    process.exit(0);
+  }
+  await publishVerifiedCommit(commit, options.publicUrl, localRuntime, plan, tree);
 
   console.log(`\nRelease complete: ${commit}`);
   console.log(options.publicUrl);

@@ -60,8 +60,12 @@ const budgets = {
   // keep both bounds explicit without changing the initial-page budget.
   story: 112 * 1024,
   storyGzip: 40 * 1024,
-  deferredData: 56 * 1024,
-  deferredDataGzip: 18 * 1024,
+  // Grow the shared index without letting a single oversized record use
+  // the entire search allowance. Keep both the aggregate and case limits.
+  deferredData: 80 * 1024,
+  deferredDataGzip: 26 * 1024,
+  singleCase: 12 * 1024,
+  singleCaseGzip: 5 * 1024,
   // Add HTML and a complete-page ceiling; all prior ceilings remain unchanged.
   // 20 October baseline: ~70 KiB HTML / 15.1 KiB gzip; includes the import map.
   html: 76 * 1024,
@@ -79,15 +83,18 @@ const runtimeGzip = runtimeFiles.reduce((total, path) => total
 // the largest individual record. Raw and compressed leaders may differ.
 const largestCase = measure => Math.max(0, ...caseFiles.map(measure));
 const gzipBytes = path => gzipSync(readProjectFile(path), { level: 9 }).length;
+const singleCase = largestCase(fileBytes);
+const singleCaseGzip = largestCase(gzipBytes);
 const measured = {
+  singleCase, singleCaseGzip,
   story: storyFiles.reduce((sum,path)=>sum+fileBytes(path),0),
   storyGzip: storyFiles.reduce((sum,path)=>sum+gzipSync(readProjectFile(path),{level:9}).length,0),
   css: cssBytes, runtime: runtimeBytes, fonts: fontBytes, initialSource: initialSourceBytes,
   html: htmlBytes, htmlGzip, initialPage: initialSourceBytes + htmlBytes,
   initialPageCompressed: htmlGzip + cssGzip + runtimeGzip + fontBytes,
   cssGzip, runtimeGzip, initialCompressed: cssGzip + runtimeGzip + fontBytes,
-  deferredData: runtimeDataFiles.reduce((total, path) => total + fileBytes(path), largestCase(fileBytes)),
-  deferredDataGzip: runtimeDataFiles.reduce((total, path) => total + gzipBytes(path), largestCase(gzipBytes)),
+  deferredData: runtimeDataFiles.reduce((total, path) => total + fileBytes(path), singleCase),
+  deferredDataGzip: runtimeDataFiles.reduce((total, path) => total + gzipBytes(path), singleCaseGzip),
 };
 const failures = [];
 

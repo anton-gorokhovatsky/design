@@ -1,7 +1,8 @@
 # Runtime modules
 
-The portfolio has no build step, framework, or production dependency. Twenty-eight
-native ES modules keep top-level names out of the browser global scope.
+The browser loads native ES modules without a framework or production dependency.
+Edit compiled modules in [rendering](../rendering/README.md) and run
+`pnpm build:map-story` followed by `pnpm cache`.
 `scripts/runtime-files.mjs` is the complete, authoritative manifest. Core responsibilities:
 
 1. `preferences.js` — preferences, typography, theme, clock and the shared
@@ -95,8 +96,9 @@ loads the directory and its own record. The first nonempty query loads the
 search index independently. An early Enter can wait for evidence to arrive.
 Readers share requests per URL, with a ten-second timeout including the body.
 Retry requests only the failed file. Stale responses cannot reopen a closed
-card. The performance check charges the search index, directory and largest
-record together against the original deferred-data limits.
+card. The [performance check](../README.md#initial-page-budgets) limits the combined
+size of the search index, directory and largest record. It also caps each case
+separately.
 
 ## Native reading edges
 

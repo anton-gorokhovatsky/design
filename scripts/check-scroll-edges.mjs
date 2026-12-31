@@ -323,8 +323,12 @@ try {
         const ready = async selectors => {
           if (selectors.includes(story)) await page.locator('#story-pane[data-ready=true]').waitFor();
           if (selectors.includes(card)) await readyCase(page);
+          // Panel restoration runs in a frame after load. A stationary shell
+          // does not mean that its scroll position or content has settled.
+          await page.waitForLoadState('load');
           await page.evaluate(() => document.fonts.ready);
           await waitForSurfaceRest(page, selectors);
+          await Promise.all(selectors.map(selector => waitForScrollRest(page, selector)));
           if (selectors.includes(story)) {
             const readable = await page.locator('#story-pane .intro').evaluate(el =>
               el.clientWidth >= Math.min(300, el.closest('#story-pane').clientWidth * .4));
@@ -344,12 +348,31 @@ try {
               el.scrollTop = (el.scrollHeight - el.clientHeight) * .8;
             }
           }, selectors);
-          await settle(page);
+          await Promise.all(selectors.map(selector => waitForScrollRest(page, selector)));
+          const visibleWork = () => page.locator(panel).evaluate(body => {
+            const rect = body.getBoundingClientRect();
+            const row = [...body.querySelectorAll('.work-row')].find(el => {
+              const box = el.getBoundingClientRect();
+              return box.height && box.bottom > rect.top && box.top < rect.bottom;
+            });
+            return row && { id: row.dataset.mapPoint, offset: row.getBoundingClientRect().top - rect.top };
+          });
           const before = await positions();
+          const anchor = path === '/#work' ? await visibleWork() : null;
           await page.reload({ waitUntil: 'domcontentloaded' });
+          if (path === '/#work') {
+            await page.waitForFunction(selector => document.activeElement === document.querySelector(selector), panel);
+          }
           await ready(selectors);
           const after = await positions();
           result[path] = { before, after };
+          if (path === '/#work') {
+            const restored = await visibleWork();
+            Object.assign(result[path], { anchor, restored });
+            assert.ok(before[0] > 0 && anchor?.id, 'The works list was actually scrolled');
+            assert.equal(restored?.id, anchor.id, 'The same work stays in view after reload');
+            assert.ok(Math.abs(restored.offset - anchor.offset) < 2, 'The work stays at the same height');
+          }
           for (const [i, name] of selectors.entries()) {
             assert.ok(Math.abs(before[i] - after[i]) < 2, path + ' restores ' + name + ': ' + before[i] + ' -> ' + after[i]);
           }
