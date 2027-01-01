@@ -1,21 +1,21 @@
-// Monthly audience snapshot: visitors, November 2026.
+// Monthly audience snapshot: visitors, December 2026.
 // Refresh on each month's first day using the complete previous calendar month.
 // Metrica and Tilda monthly reports; source limits: docs/practice-audience.md.
-// Missing counters use the measured median, explicitly approved by the author.
+// Only the two camps use the median. Hotline Camp is archived.
 // These are relative weights, not live analytics and not a quality ranking.
-export const audiencePeriod = { start: '2026-11-01', end: '2026-11-30' };
-export const neutralAudienceProjects = ['dd-camp'];
+export const audiencePeriod = { start: '2026-12-01', end: '2026-12-31' };
+export const neutralAudienceProjects = ['dd-camp', 'hotline-camp'];
 export const audienceWeights = {
-  'ks-fish': 0.536173338230,
-  'eleven': 0.149467499082,
-  'herman': 0.014322438487,
-  'tarski': 0.024237972824,
-  'hotline-camp': 0.013955196474,
-  'krainiuk': 0.043701799486,
-  'shirokostup': 0.001101726037,
-  'dusty': 0.111641571796,
-  'dd-camp': 0.043701799486,
-  'doronin': 0.061696658098,
+  'ks-fish': 0.580569227477,
+  'eleven': 0.252514444682,
+  'herman': 0.006419858763,
+  'tarski': 0.007917825808,
+  'hotline-camp': 0.026321420929,
+  'krainiuk': 0.022469505671,
+  'shirokostup': 0.001069976461,
+  'dusty': 0.046222983094,
+  'dd-camp': 0.026321420929,
+  'doronin': 0.030173336187,
 };
 
 // Every project has a base mass; monthly audience adds a gentle logarithmic share.

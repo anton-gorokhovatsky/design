@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { copyFileSync, mkdirSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { chromium, webkit } from "playwright";
 import { mapItems } from "../js/map-data.js";
@@ -125,9 +126,13 @@ try {
     console.log(`PASS ${engine}: quiet mouse/Escape return, keyboard and hover preview, blank click, inside click, drag and split reader.`);
   }
   // Crossing ordinary map points must not flash the unrelated scene.
-  {
+  // On a sleeping Mac, WebKit can paint the page but emit no screencast.
+  // Only in that case repeat the same assertions and capture the live page directly.
+  for (const captureFrames of [false, true]) {
+    const output = `${directory}/${engine}-stable-map-hover.webm`;
+    const pictures = [];
     const page = await browser.newPage({ viewport: { width: 1512, height: 862 }, reducedMotion: "no-preference",
-      recordVideo: { dir: `${directory}/video`, size: { width: 1512, height: 862 } } });
+      recordVideo: captureFrames ? undefined : { dir: `${directory}/video`, size: { width: 1512, height: 862 } } });
     page.on("pageerror", error => errors.push(error.message));
     await page.goto(origin + '/?scene=map');
     await declineAnalyticsNotice(page);
@@ -146,9 +151,13 @@ try {
     const baseline = await page.locator('.map-space-label').evaluateAll(labels => labels.map(label => ({ id: label.dataset.mapLabelId, transform: getComputedStyle(label).transform })));
     const labelIds = baseline.map(label => label.id);
     assert.ok(labelIds.length > 0);
+    const recordHover = async () => {
+      for (let i = 0; i < 24; i++) pictures.push(await page.screenshot({ type: 'jpeg', quality: 90 }));
+    };
+    const started = performance.now();
     for (const id of ['snow', 'running', 'principle-data-intuition', 'snow']) {
       await page.locator(`[data-map-id="${id}"]`).hover();
-      const frames = await page.evaluate(async ids => {
+      const sampling = page.evaluate(async ids => {
         const frames = [];
         for (let index = 0; index < 24; index++) {
           await new Promise(requestAnimationFrame);
@@ -158,15 +167,32 @@ try {
         }
         return frames;
       }, labelIds);
+      const [frames] = await Promise.all([sampling, captureFrames && recordHover()]);
       assert.ok(frames.every(frame => frame.labels.every(opacity => opacity > .99)), `${id}: hovering a point keeps unrelated labels visible`);
       assert.ok(frames.every(frame => frame.object > .99), `${id}: hovering a point does not dim unrelated objects`);
       assert.ok(frames.every(frame => frame.transforms.every((transform, index) => transform === baseline[index].transform)),
         `${id}: a persistent label keeps its placement on hover`);
     }
+    const elapsed = performance.now() - started;
     await page.screenshot({ path: `${directory}/${engine}-stable-map-hover.png` });
     await page.close();
-    copyFileSync(await page.video().path(), `${directory}/${engine}-stable-map-hover.webm`);
+    if (captureFrames) {
+      assert.equal(pictures.length, 96);
+      execFileSync(process.env.PORTFOLIO_FFMPEG || 'ffmpeg', [
+        '-loglevel', 'error', '-xerror', '-y', '-f', 'image2pipe', '-framerate', String(1000 * pictures.length / elapsed),
+        '-c:v', 'mjpeg', '-i', 'pipe:0', '-an', '-c:v', 'libvpx', '-pix_fmt', 'yuv420p', '-b:v', '2M', output,
+      ], { input: Buffer.concat(pictures) });
+    } else {
+      const source = await page.video().path();
+      if (engine === 'webkit' && process.platform === 'darwin' && !statSync(source, { throwIfNoEntry: false })?.size) {
+        console.log('WebKit returned no video. Repeating the hover check with direct frame capture.');
+        continue;
+      }
+      copyFileSync(source, output);
+    }
+    assert.ok(statSync(output).size > 0, 'Hover recording is empty');
     console.log(`PASS ${engine}: ordinary hover keeps the surrounding map stable across 96 frames.`);
+    break;
   }
   // A short hover label must not cover the painted core of a neighbouring point.
   {
